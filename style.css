@@ -33,3 +33,6 @@
 .dl-pager{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;color:var(--muted);font-size:12px}
 .dl-pager div{display:flex;gap:8px;align-items:center}.dl-pager select{width:auto;padding:6px}.dl-pager button{padding:6px 12px}
 @media(max-width:1000px){.dl-filters{grid-template-columns:1fr 1fr}}
+.itemrow.edit{grid-template-columns:3fr 1fr 1fr 1.3fr 1.3fr 40px}
+.dl-btn.danger:disabled,.dl-btn.alt:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:700px){.itemrow.edit{grid-template-columns:1fr 1fr}}
