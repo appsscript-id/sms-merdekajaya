@@ -400,7 +400,7 @@ function dCan(r,page){const st=String(r.status||'').toUpperCase().trim();
  if(page==='invoices'&&st!=='OPEN')return 'Invoice sudah ada pembayaran, tidak dapat diubah.';
  return ''}
 async function editDoc(btn){const d=btn.dataset;
-if(d.type==='INVOICE'){const row=DOCSTATE.invoices&&DOCSTATE.invoices.rows.find(r=>String(r.invoice_id)===d.id);if(row){invoiceEdit({header:row});window.scrollTo(0,0);return}}
+if(d.type==='INVOICE'){if(MENYIMPAN.has(d.id)){alert('Perubahan Nota ini masih disimpan. Tunggu sebentar.');return}const row=DOCSTATE.invoices&&DOCSTATE.invoices.rows.find(r=>String(r.invoice_id)===d.id);if(row){invoiceEdit({header:row});window.scrollTo(0,0);return}}
 btn.disabled=true;btn.textContent='Membuka...';try{const doc=await api('webGetDocument',TOKEN,d.type,d.id);EDITDOC=doc;d.type==='INVOICE'?invoiceEdit(doc):deliveryEdit(doc)}catch(e){alert(e.message);btn.disabled=false;btn.textContent='Edit'}}
 function addEditRow(i={}){$('items').insertAdjacentHTML('beforeend',`<div class="itemrow edit" data-id="${esc(i.delivery_detail_id||'')}"><input class="i_desc" placeholder="Uraian barang" value="${esc(i.uraian||'')}"><input class="i_qty" type="number" min="0.01" step="any" placeholder="Qty" value="${i.qty||''}"><input class="i_unit" placeholder="Satuan" value="${esc(i.satuan||'')}"><input class="i_size" placeholder="Ukuran" value="${esc(i.ukuran||'')}"><input class="i_price" type="number" min="0" step="any" placeholder="Harga satuan" value="${i.harga_satuan||''}"><button class="danger" onclick="this.parentElement.remove()">×</button></div>`)}
 function deliveryEdit(doc){const h=doc.header;deliveryForm();
@@ -437,7 +437,8 @@ let EDIT_HARGA=null;
 function tampilHarga(id,items){
   $('iv_items').innerHTML=`<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>No. SJ</th><th>Uraian</th><th>Qty</th><th>Harga satuan</th><th>Jumlah</th></tr></thead><tbody>${items.map(i=>{const qty=Number(i.qty||0),harga=Number(i.harga_satuan||0)||(qty?Number(i.jumlah||0)/qty:0);return `<tr><td>${esc(i.sj)}</td><td>${esc(i.uraian)} ${esc(i.ukuran)}</td><td>${qty.toLocaleString('id-ID')} ${esc(i.satuan)}</td><td><input class="iv_price allocinput" type="number" min="0" step="any" aria-label="Harga satuan ${esc(i.uraian)}" data-id="${esc(i.delivery_detail_id)}" data-qty="${qty}" value="${harga}" oninput="hitungInvoice()"></td><td class="iv_sum"></td></tr>`}).join('')}</tbody></table></div><div id="iv_total" class="paytotal"></div>`;
   $('iv_sjlist').textContent=[...new Set(items.map(i=>i.sj))].join(', ')||'-';
-  IV_PRICE={};hitungInvoice();EDIT_HARGA={id,awal:JSON.stringify(bacaHarga())}}
+  IV_PRICE={};hitungInvoice();EDIT_HARGA={id,awal:JSON.stringify(bacaHarga())};
+  if(DRAFT[id]){document.querySelectorAll('.iv_price').forEach(el=>{const p=DRAFT[id].find(x=>x.delivery_detail_id===el.dataset.id);if(p)el.value=p.harga_satuan});hitungInvoice()}}
 async function muatHargaEdit(id){EDIT_HARGA=null;const box=$('iv_items');
   const semua=CACHE.get(JSON.stringify(['webInvoiceHarga',[TOKEN,{invoice_id:'*'}]]));
   if(semua&&semua.v&&semua.v[id]&&semua.v[id].length)tampilHarga(id,semua.v[id]);
@@ -446,9 +447,43 @@ async function muatHargaEdit(id){EDIT_HARGA=null;const box=$('iv_items');
     if(box.isConnected&&(!EDIT_HARGA||JSON.stringify(bacaHarga())===EDIT_HARGA.awal&&!box.contains(document.activeElement)))tampilHarga(id,items)}
   catch(e){if(box.isConnected&&!EDIT_HARGA)box.textContent=/Tanggal dan nama pelanggan/.test(e.message)?'Server masih memakai Harga.gs lama. Perbarui file itu, lalu deploy versi baru.':'Gagal mengambil rincian: '+e.message}}
 function bacaHarga(){return [...document.querySelectorAll('.iv_price')].map(x=>({delivery_detail_id:x.dataset.id,harga_satuan:x.value===''?null:Number(x.value)}))}
-async function saveInvoiceEdit(id){if(!$('iv_date').value){$('iv_msg').textContent='Tanggal wajib diisi.';return}
- const data={invoice_no:$('iv_no').value.trim(),tanggal:$('iv_date').value,customer_po:$('iv_po').value,sj_customer:$('iv_sj').value,jenis:$('iv_type').value,wilayah:$('iv_region').value};
- try{$('saveInvoiceEdit').disabled=true;if(EDIT_HARGA&&EDIT_HARGA.id===id){const prices=bacaHarga();if(prices.some(x=>x.harga_satuan===null||x.harga_satuan<0))throw new Error('Isi harga setiap baris.');if(JSON.stringify(prices)!==EDIT_HARGA.awal)await api('webInvoiceHarga',TOKEN,{invoice_id:id,prices})}await api('webUpdateInvoice',TOKEN,id,data);await listPage('invoices')}catch(e){$('iv_msg').textContent=e.message;$('saveInvoiceEdit').disabled=false}}
+/* Simpan di latar belakang: layar langsung kembali ke daftar. */
+const MENYIMPAN=new Set(),DRAFT={};
+window.addEventListener('beforeunload',e=>{if(MENYIMPAN.size){e.preventDefault();e.returnValue=''}});
+function kabar(teks,aksi){let el=$('kabar');if(!el){el=document.createElement('div');el.id='kabar';el.className='noprint';el.setAttribute('role','status');document.body.appendChild(el)}
+  clearTimeout(el.timer);el.textContent=teks;el.classList.remove('hidden');
+  if(aksi){const b=document.createElement('button');b.textContent='Buka lagi';b.onclick=()=>{el.classList.add('hidden');aksi()};el.appendChild(b)}
+  else if(!MENYIMPAN.size)el.timer=setTimeout(()=>el.classList.add('hidden'),3000)}
+const kunci=(fn,arg)=>JSON.stringify([fn,[TOKEN,arg]]);
+function isiCache(key,v){CACHE.set(key,{t:Date.now(),v,p:Promise.resolve(v)})}
+// Data lain tetap bisa ditampilkan, tetapi diambil ulang saat dibuka.
+function tandaiLama(){GEN++;CACHE.forEach((c,k)=>{if(c.v===undefined)CACHE.delete(k);else{c.t=0;c.p=Promise.resolve(c.v)}})}
+function saveInvoiceEdit(id){
+  if(!$('iv_date').value){$('iv_msg').textContent='Tanggal wajib diisi.';return}
+  const data={invoice_no:$('iv_no').value.trim(),tanggal:$('iv_date').value,customer_po:$('iv_po').value,sj_customer:$('iv_sj').value,jenis:$('iv_type').value,wilayah:$('iv_region').value};
+  let prices=null;
+  if(EDIT_HARGA&&EDIT_HARGA.id===id){const p=bacaHarga();if(p.some(x=>x.harga_satuan===null||x.harga_satuan<0)){$('iv_msg').textContent='Isi harga setiap baris.';return}if(JSON.stringify(p)!==EDIT_HARGA.awal)prices=p}
+  const lama=DOCSTATE.invoices?DOCSTATE.invoices.rows:[],asal=lama.find(r=>String(r.invoice_id)===String(id));
+  const baru=lama.map(r=>r===asal?Object.assign({},r,data,{invoice_no:data.invoice_no||r.invoice_no}):r);
+  const token=TOKEN;MENYIMPAN.add(String(id));delete DRAFT[id];
+  GEN++;isiCache(kunci('webList',SHEETS.invoices),baru);
+  listPage('invoices');kabar('Menyimpan perubahan... jangan tutup halaman ini.');
+  (async()=>{
+    try{
+      if(prices)await send('webInvoiceHarga',token,{invoice_id:id,prices});
+      await send('webUpdateInvoice',token,id,data);
+      MENYIMPAN.delete(String(id));if(token!==TOKEN)return;
+      const semua=CACHE.get(kunci('webInvoiceHarga',{invoice_id:'*'}));
+      if(prices&&semua&&semua.v&&semua.v[id])semua.v[id].forEach(i=>{const p=prices.find(x=>x.delivery_detail_id===String(i.delivery_detail_id));if(p){i.harga_satuan=p.harga_satuan;i.jumlah=p.harga_satuan*Number(i.qty||0)}});
+      tandaiLama();siapkanData();kabar('Perubahan tersimpan.');
+    }catch(e){
+      MENYIMPAN.delete(String(id));if(token!==TOKEN)return;
+      tandaiLama();if(asal)isiCache(kunci('webList',SHEETS.invoices),lama);
+      DRAFT[id]=prices;if(store('mj_page')==='invoices'&&$('dRows'))listPage('invoices');
+      kabar('GAGAL menyimpan Nota '+(data.invoice_no||'')+': '+e.message+' ',()=>invoiceEdit({header:Object.assign({},asal,data,{invoice_id:id})}));
+    }
+  })();
+}
 async function deleteDoc(btn){const d=btn.dataset,inv=d.type==='INVOICE';
  if(!confirm((inv?'Hapus Invoice ':'Hapus Surat Jalan ')+d.no+'?\n\n'+(inv?'Surat Jalan di dalamnya akan kembali berstatus DRAFT.\n':'Rincian barangnya ikut terhapus.\n')+'Tindakan ini tidak dapat dibatalkan.'))return;
  btn.disabled=true;try{const r=await api('webDeleteDocument',TOKEN,d.type,d.id);await listPage(inv?'invoices':'deliveries');alert(r.message)}catch(e){alert(e.message);btn.disabled=false}}
