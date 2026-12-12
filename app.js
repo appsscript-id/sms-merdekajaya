@@ -1,15 +1,18 @@
 let TOKEN='',USER=null,BOOT=null;
 const $=id=>document.getElementById(id);
-const TITLES={dashboard:'Dashboard',customers:'Data Pelanggan',drivers:'Data Sopir',deliveries:'Surat Jalan',invoices:'Invoice / Nota',payments:'Pembayaran',reports:'Laporan'};
+const TITLES={dashboard:'Dashboard',customers:'Data Pelanggan',drivers:'Data Sopir',deliveries:'Surat Jalan',invoices:'Invoice / Nota',payments:'Pembayaran',reports:'Laporan',settings:'Pengaturan'};
 const SHEETS={customers:'Customers',drivers:'Drivers',deliveries:'Delivery_Header',invoices:'Invoice_Header',payments:'Payments'};
 // Alamat Web App (Apps Script) - isi dengan URL yang berakhiran /exec
-const API_URL='https://script.google.com/macros/s/AKfycbzvgD_z5D4DGddTjxQ2ksOGyBY8VsD7N1hCwowtgRQ2jpLIiPm5vyTBZMvy_3gtxgFy9w/exec';
+const API_URL='GANTI_DENGAN_URL_WEB_APP';
 function api(fn,...args){
+  return callApi(fn,...args).catch(e=>{if(TOKEN&&fn!=='webLogout'&&/Sesi (telah berakhir|tidak ditemukan)/.test(e.message))showLogin(e.message);throw e});
+}
+function callApi(fn,...args){
   if(window.google&&google.script&&google.script.run){ // bila dibuka dari dalam Apps Script
     return new Promise((ok,no)=>{const r=google.script.run.withSuccessHandler(ok).withFailureHandler(e=>no(new Error(e&&e.message?e.message:String(e))));r[fn](...args)});
   }
   if(!API_URL.startsWith('https://'))return Promise.reject(new Error('URL Web App belum diisi di app.js.'));
-  return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'rpc',fn:fn,args:args})})
+  return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(fn==='webPengaturan'?{action:'pengaturan',token:args[0],op:args[1],data:args[2]}:{action:'rpc',fn:fn,args:args})})
     .then(res=>res.text())
     .then(t=>{let j;try{j=JSON.parse(t)}catch(e){throw new Error('Server tidak menjawab dengan benar. Periksa URL dan akses deployment (Anyone).')}
       if(!j.success)throw new Error(j.message||'Terjadi kesalahan.');return j.data})
@@ -17,10 +20,16 @@ function api(fn,...args){
 }
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"\'":'&#39;'}[c]))}
 function money(v){return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(v||0))}
-async function login(){ $('loginError').textContent='';$('loginBtn').disabled=true;try{let r=await api('webLogin',$('username').value,$('password').value);TOKEN=r.token;USER=r.user;BOOT=await api('webBootstrap',TOKEN);$('loginScreen').classList.add('hidden');$('appScreen').classList.remove('hidden');$('userLabel').textContent=(USER.nama||USER.username)+' · '+USER.role;$('sideUser').textContent=(USER.nama||USER.username)+' · '+USER.role;await dashboard()}catch(e){$('loginError').textContent=e.message}finally{$('loginBtn').disabled=false}}
+/* ===== Sesi: tetap masuk saat halaman di-refresh ===== */
+function store(k,v){try{if(v===undefined)return sessionStorage.getItem(k);v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}return null}
+function pref(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null}
+async function enterApp(page){BOOT=await api('webBootstrap',TOKEN);USER=BOOT.user||USER;$('loginScreen').classList.add('hidden');$('appScreen').classList.remove('hidden');$('userLabel').textContent=(USER.nama||USER.username)+' · '+USER.role;$('sideUser').textContent=(USER.nama||USER.username)+' · '+USER.role;if(!TITLES[page])page='dashboard';await go(page,document.querySelector('.nav button[data-page="'+page+'"]'))}
+function showLogin(msg){TOKEN='';USER=null;BOOT=null;store('mj_token',null);store('mj_page',null);closePrint();$('appScreen').classList.add('hidden');$('loginScreen').classList.remove('hidden');$('password').value='';$('loginError').textContent=msg||''}
+async function login(){ $('loginError').textContent='';$('loginBtn').disabled=true;try{let r=await api('webLogin',$('username').value,$('password').value);TOKEN=r.token;USER=r.user;store('mj_token',TOKEN);await enterApp(pref('mj_start')||'dashboard')}catch(e){$('loginError').textContent=e.message}finally{$('loginBtn').disabled=false}}
+async function restoreSession(){const t=store('mj_token');if(!t)return;TOKEN=t;$('loginBtn').disabled=true;$('loginError').textContent='Memulihkan sesi...';try{await enterApp(store('mj_page')||'dashboard');$('loginError').textContent=''}catch(e){if(/sesi/i.test(e.message))showLogin(e.message);else $('loginError').textContent=e.message+' Refresh halaman untuk mencoba lagi.'}finally{$('loginBtn').disabled=false}}
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
-async function logout(){try{await api('webLogout',TOKEN)}catch(e){}TOKEN='';USER=null;BOOT=null;$('appScreen').classList.add('hidden');$('loginScreen').classList.remove('hidden');$('password').value=''}
-async function go(page,btn){document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');$('title').textContent=TITLES[page];$('sidebar').classList.remove('open');if(page==='dashboard')return dashboard();if(page==='reports')return reports();return listPage(page)}
+async function logout(){try{await api('webLogout',TOKEN)}catch(e){}showLogin()}
+async function go(page,btn){document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');$('title').textContent=TITLES[page];$('sidebar').classList.remove('open');store('mj_page',page);if(page==='settings')return settings();if(page==='dashboard')return dashboard();if(page==='reports')return reports();return listPage(page)}
 function header(title,desc,button=''){return `<div class="head"><div><h1>${title}</h1><p>${desc}</p></div>${button}</div>`}
 async function dashboard(){ $('content').innerHTML='<div class="muted">Memuat dashboard...</div>';try{let d=await api('webDashboard',TOKEN);$('content').innerHTML=header('Ringkasan Penjualan','Ikhtisar data transaksi CV. Merdeka Jaya.',`<button class="alt" onclick="dashboard()">↻ Perbarui</button>`)+`<div class="metrics">${metric('Pelanggan',d.total_customers)}${metric('Surat Jalan',d.total_deliveries)}${metric('Invoice',d.total_invoices)}${metric('Pembayaran',d.total_payments)}</div><div class="panel"><b>Informasi</b><p class="muted">Data historis tetap dipertahankan. Mulai input transaksi baru melalui menu Surat Jalan.</p><div class="note">Tahap 6 mengaktifkan data master dan pembuatan Surat Jalan. Invoice dan pembayaran aktif. Nilai tagihan mengikuti subtotal barang ditambah PPN 11%.</div></div>`}catch(e){$('content').innerHTML=`<div class="panel">Gagal memuat dashboard: ${esc(e.message)}</div>`}}
 function metric(t,v){return `<div class="metric"><small>${t}</small><strong>${Number(v||0).toLocaleString('id-ID')}</strong></div>`}
@@ -251,7 +260,8 @@ function renderReports(d){
 }
 /* ===== Cetak Surat Jalan & Nota ===== */
 function printButton(type,id){return ` <button class="alt" style="padding:3px 7px;font-size:10px" data-type="${type}" data-id="${esc(id)}" onclick="cetak(this)">Cetak</button>`}
-async function cetak(btn){const d=btn.dataset;btn.disabled=true;try{showPrint(await api('webPrintDoc',TOKEN,d.type,d.id))}catch(e){alert(e.message)}finally{btn.disabled=false}}
+async function cetak(btn){const d=btn.dataset;btn.disabled=true;try{const [doc,co]=await Promise.all([api('webPrintDoc',TOKEN,d.type,d.id),api('webPengaturan',TOKEN,'getCompany').catch(()=>({}))]);
+doc.company=Object.assign({},doc.company,Object.fromEntries(Object.entries(co||{}).filter(x=>x[1])));showPrint(doc)}catch(e){alert(e.message)}finally{btn.disabled=false}}
 function showPrint(r){$('printBody').innerHTML=pHtml(r);$('printOverlay').classList.remove('hidden');document.body.classList.add('printing');$('printOverlay').scrollTop=0}
 function closePrint(){$('printOverlay').classList.add('hidden');document.body.classList.remove('printing')}
 function pTgl(s){const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]+'/'+m[1]:String(s||'')}
@@ -290,7 +300,7 @@ function dFilter(rows,f){const q=(f.q||'').trim().toLowerCase();return rows.filt
  if(f.src==='WEB'&&src!=='WEB')return false;if(f.src==='LAMA'&&src==='WEB')return false;
  if(q&&![r[f.noKey],r.customer_name,r.customer_po,r.sj_customer,r.driver_name,r.wilayah,r.jenis,r.status].join(' ').toLowerCase().includes(q))return false;return true})}
 async function listDocs(page){const cfg=DOCS[page];$('content').innerHTML='<div class="muted">Mengambil data...</div>';
-try{const rows=dSort(await api('webList',TOKEN,SHEETS[page]));DOCSTATE[page]={rows,f:{noKey:cfg.no},page:1,size:25};
+try{const rows=dSort(await api('webList',TOKEN,SHEETS[page]));DOCSTATE[page]={rows,f:{noKey:cfg.no},page:1,size:Number(pref('mj_size'))||25};
 const sts=[...new Set(rows.map(r=>String(r.status||'').toUpperCase().trim()).filter(Boolean))].sort();
 const cus=[...new Set(rows.map(r=>String(r.customer_name||'').trim()).filter(Boolean))].sort();
 $('content').innerHTML=header(cfg.title,'<span id="dCount"></span>',cfg.add)+`<div class="panel dl">
@@ -368,3 +378,29 @@ async function saveInvoiceEdit(id){if(!$('iv_date').value){$('iv_msg').textConte
 async function deleteDoc(btn){const d=btn.dataset,inv=d.type==='INVOICE';
  if(!confirm((inv?'Hapus Invoice ':'Hapus Surat Jalan ')+d.no+'?\n\n'+(inv?'Surat Jalan di dalamnya akan kembali berstatus DRAFT.\n':'Rincian barangnya ikut terhapus.\n')+'Tindakan ini tidak dapat dibatalkan.'))return;
  btn.disabled=true;try{const r=await api('webDeleteDocument',TOKEN,d.type,d.id);await listPage(inv?'invoices':'deliveries');alert(r.message)}catch(e){alert(e.message);btn.disabled=false}}
+
+/* ===== Pengaturan ===== */
+function settings(){const start=pref('mj_start')||'dashboard',size=Number(pref('mj_size'))||25;
+const opt=(v,t,cur)=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${t}</option>`;
+$('content').innerHTML=header('Pengaturan','Akun dan tampilan aplikasi.')+`<div class="panel"><b>Akun</b><p>${esc(USER.nama||USER.username)}<br><span class="muted">Username: ${esc(USER.username)}, peran: ${esc(USER.role)}</span></p><button class="alt" onclick="logout()">Keluar</button></div>
+<div class="panel"><b>Tampilan di perangkat ini</b><div class="formgrid"><div class="field"><label>Halaman awal setelah login</label><select onchange="savePref('mj_start',this.value)">${Object.keys(TITLES).filter(k=>k!=='settings').map(k=>opt(k,TITLES[k],start)).join('')}</select></div><div class="field"><label>Baris per halaman (Surat Jalan & Nota)</label><select onchange="savePref('mj_size',this.value)">${[25,50,100].map(v=>opt(v,v,size)).join('')}</select></div></div><div id="setMsg" class="muted"></div></div>
+<div class="panel"><b>Ubah password</b><div class="formgrid">${field('pw_old','Password lama','password')}<span></span>${field('pw_new','Password baru (minimal 8 karakter)','password')}${field('pw_new2','Ulangi password baru','password')}</div><button onclick="changePassword(this)">Simpan password</button> <span id="pwMsg" class="muted"></span></div>`+(USER.role==='ADMIN'?`<div class="panel" id="coPanel">Memuat data perusahaan...</div><div class="panel" id="userPanel">Memuat daftar user...</div>`:'');
+if(USER.role==='ADMIN'){loadCompany();loadUsers()}}
+function savePref(k,v){pref(k,v);$('setMsg').textContent='Tersimpan.'}
+
+const setApi=(op,data)=>api('webPengaturan',TOKEN,op,data);
+function field(id,label,type='text',value=''){return `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(value)}"${type==='password'?' autocomplete="new-password"':''}></div>`}
+async function busy(btn,msgId,job){btn.disabled=true;$(msgId).textContent='Menyimpan...';try{await job();if($(msgId))$(msgId).textContent='Tersimpan.'}catch(e){if($(msgId))$(msgId).textContent=e.message}finally{btn.disabled=false}}
+function changePassword(btn){const a=$('pw_old').value,b=$('pw_new').value;if(b!==$('pw_new2').value){$('pwMsg').textContent='Password baru tidak sama.';return}
+busy(btn,'pwMsg',async()=>{await setApi('password',{oldPassword:a,newPassword:b});['pw_old','pw_new','pw_new2'].forEach(i=>$(i).value='')})}
+const CO=[['nama','Nama perusahaan'],['alamat','Alamat'],['telp','Telepon'],['npwp','NPWP'],['bank','Rekening pembayaran']];
+async function loadCompany(){const el=$('coPanel');try{const c=await setApi('getCompany');el.innerHTML=`<b>Data perusahaan</b><p class="muted">Dipakai pada cetakan Surat Jalan dan Nota. Kolom kosong memakai data bawaan.</p><div class="formgrid">${CO.map(x=>field('co_'+x[0],x[1],'text',c[x[0]]||'')).join('')}</div><button onclick="saveCompany(this)">Simpan data perusahaan</button> <span id="coMsg" class="muted"></span>`}catch(e){el.textContent=e.message}}
+function saveCompany(btn){busy(btn,'coMsg',()=>setApi('saveCompany',Object.fromEntries(CO.map(x=>[x[0],$('co_'+x[0]).value]))))}
+let USERS=[];
+async function loadUsers(){const el=$('userPanel');try{USERS=await setApi('listUsers');el.innerHTML=`<div class="head"><b>Kelola user</b><button onclick="userForm(-1)">+ Tambah user</button></div><div id="userForm"></div><div class="tablewrap"><table><thead><tr><th>Username</th><th>Nama</th><th>Peran</th><th>Status</th><th></th></tr></thead><tbody>${USERS.map((u,i)=>`<tr><td>${esc(u.username)}</td><td>${esc(u.nama)}</td><td>${esc(u.role)}</td><td>${String(u.status).toUpperCase()==='ACTIVE'?'Aktif':'Nonaktif'}</td><td><button class="alt dl-btn" onclick="userForm(${i})">Ubah</button></td></tr>`).join('')}</tbody></table></div>`}catch(e){el.textContent=e.message}}
+function userForm(i){const u=USERS[i]||{role:'STAFF',status:'ACTIVE'};
+const select=(id,label,opts,cur)=>`<div class="field"><label for="${id}">${label}</label><select id="${id}">${opts.map(o=>`<option value="${o[0]}"${o[0]===String(cur).toUpperCase()?' selected':''}>${o[1]}</option>`).join('')}</select></div>`;
+$('userForm').innerHTML=`<div class="formgrid">${field('u_name','Username','text',u.username||'')}${field('u_nama','Nama','text',u.nama||'')}${select('u_role','Peran',[['STAFF','STAFF'],['ADMIN','ADMIN']],u.role)}${select('u_status','Status',[['ACTIVE','Aktif'],['INACTIVE','Nonaktif']],u.status)}${field('u_pass',u.user_id?'Password baru (kosongkan jika tidak diubah)':'Password (minimal 8 karakter)','password')}</div><button data-id="${esc(u.user_id||'')}" onclick="saveUser(this)">Simpan user</button> <button class="alt" onclick="$('userForm').innerHTML=''">Batal</button> <span id="uMsg" class="muted"></span><p></p>`}
+function saveUser(btn){busy(btn,'uMsg',async()=>{await setApi('saveUser',{user_id:btn.dataset.id,username:$('u_name').value,nama:$('u_nama').value,role:$('u_role').value,status:$('u_status').value,password:$('u_pass').value});await loadUsers()})}
+
+restoreSession();
