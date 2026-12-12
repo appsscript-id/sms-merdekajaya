@@ -377,7 +377,7 @@ function dCan(r,page){const st=String(r.status||'').toUpperCase().trim();
  if(page==='deliveries'&&st!=='DRAFT')return 'Surat Jalan sudah masuk Invoice. Hapus Invoice-nya dulu untuk mengubahnya.';
  if(page==='invoices'&&st!=='OPEN')return 'Invoice sudah ada pembayaran, tidak dapat diubah.';
  return ''}
-async function editDoc(btn){const d=btn.dataset;btn.disabled=true;try{const doc=await api('webGetDocument',TOKEN,d.type,d.id);EDITDOC=doc;d.type==='INVOICE'?invoiceEdit(doc):deliveryEdit(doc)}catch(e){alert(e.message);btn.disabled=false}}
+async function editDoc(btn){const d=btn.dataset;btn.disabled=true;btn.textContent='Membuka...';try{const harga=d.type==='INVOICE'?api('webInvoiceHarga',TOKEN,{invoice_id:d.id}):null;if(harga)harga.catch(()=>{});const doc=await api('webGetDocument',TOKEN,d.type,d.id);EDITDOC=doc;d.type==='INVOICE'?invoiceEdit(doc,harga):deliveryEdit(doc)}catch(e){alert(e.message);btn.disabled=false;btn.textContent='Edit'}}
 function addEditRow(i={}){$('items').insertAdjacentHTML('beforeend',`<div class="itemrow edit" data-id="${esc(i.delivery_detail_id||'')}"><input class="i_desc" placeholder="Uraian barang" value="${esc(i.uraian||'')}"><input class="i_qty" type="number" min="0.01" step="any" placeholder="Qty" value="${i.qty||''}"><input class="i_unit" placeholder="Satuan" value="${esc(i.satuan||'')}"><input class="i_size" placeholder="Ukuran" value="${esc(i.ukuran||'')}"><input class="i_price" type="number" min="0" step="any" placeholder="Harga satuan" value="${i.harga_satuan||''}"><button class="danger" onclick="this.parentElement.remove()">×</button></div>`)}
 function deliveryEdit(doc){const h=doc.header;deliveryForm();
  document.querySelector('#content .head h1').textContent='Edit Surat Jalan';
@@ -397,7 +397,7 @@ async function saveDeliveryEdit(id){const h=EDITDOC.header;
  if(!$('d_date').value||!customer||!items.length||items.some(x=>!x.uraian||!(x.qty>0))){$('formMsg').textContent='Lengkapi tanggal, pelanggan, uraian barang, dan jumlah yang valid.';return}
  const data={delivery_no:numberValue('d_no'),tanggal:$('d_date').value,customer_id:customer.customer_id,customer_name:customer.nama,customer_po:$('d_po').value,sj_customer:$('d_sj').value,driver_id:driver?driver.driver_id:'',driver_name:driver?driver.nama_sopir:'',wilayah:$('d_region').value,items};
  try{$('saveDelivery').disabled=true;await api('webUpdateDelivery',TOKEN,id,data);await listPage('deliveries')}catch(e){$('formMsg').textContent=e.message;$('saveDelivery').disabled=false}}
-function invoiceEdit(doc){const h=doc.header,v=x=>esc(x||'');
+function invoiceEdit(doc,harga){const h=doc.header,v=x=>esc(x||'');
  $('content').innerHTML=header('Edit Invoice / Nota','Nomor '+esc(h.invoice_no)+' · '+esc(h.customer_name))+`<div class="panel"><div class="formgrid">
 <div class="field"><label>Nomor Nota</label><input id="iv_no" value="${v(h.invoice_no)}"></div>
 <div class="field"><label>Tanggal Invoice *</label><input type="date" id="iv_date" value="${esc(String(h.tanggal).slice(0,10))}"></div>
@@ -408,12 +408,12 @@ function invoiceEdit(doc){const h=doc.header,v=x=>esc(x||'');
 <div class="field"><label>Wilayah</label><input id="iv_region" value="${v(h.wilayah)}"></div></div>
 <div class="note">Surat Jalan di Invoice ini: <b>${esc((doc.sj_list||[]).join(', ')||'-')}</b>. Untuk mengganti Surat Jalan, hapus Invoice ini lalu buat ulang.</div>
 <div class="panel"><b>Harga barang</b><div id="iv_items" class="muted">Mengambil rincian barang...</div></div>
-<div class="actions"><button class="alt" onclick="listPage('invoices')">Batal</button><button id="saveInvoiceEdit" onclick="saveInvoiceEdit('${esc(h.invoice_id)}')">Simpan Perubahan</button></div><div id="iv_msg"></div></div>`;muatHargaEdit(h.invoice_id)}
+<div class="actions"><button class="alt" onclick="listPage('invoices')">Batal</button><button id="saveInvoiceEdit" onclick="saveInvoiceEdit('${esc(h.invoice_id)}')">Simpan Perubahan</button></div><div id="iv_msg"></div></div>`;muatHargaEdit(h.invoice_id,harga)}
 let EDIT_HARGA=null;
-async function muatHargaEdit(id){EDIT_HARGA=null;IV_PRICE={};const box=$('iv_items');
-  try{const items=await api('webInvoiceHarga',TOKEN,{invoice_id:id});if(!box.isConnected)return;
+async function muatHargaEdit(id,siap){EDIT_HARGA=null;IV_PRICE={};const box=$('iv_items');
+  try{const items=await(siap||api('webInvoiceHarga',TOKEN,{invoice_id:id}));if(!box.isConnected)return;
     box.innerHTML=`<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>No. SJ</th><th>Uraian</th><th>Qty</th><th>Harga satuan</th><th>Jumlah</th></tr></thead><tbody>${items.map(i=>{const qty=Number(i.qty||0),harga=Number(i.harga_satuan||0)||(qty?Number(i.jumlah||0)/qty:0);return `<tr><td>${esc(i.sj)}</td><td>${esc(i.uraian)} ${esc(i.ukuran)}</td><td>${qty.toLocaleString('id-ID')} ${esc(i.satuan)}</td><td><input class="iv_price allocinput" type="number" min="0" step="any" aria-label="Harga satuan ${esc(i.uraian)}" data-id="${esc(i.delivery_detail_id)}" data-qty="${qty}" value="${harga}" oninput="hitungInvoice()"></td><td class="iv_sum"></td></tr>`}).join('')}</tbody></table></div><div id="iv_total" class="paytotal"></div>`;
-    hitungInvoice();EDIT_HARGA={id,awal:JSON.stringify(bacaHarga())}}catch(e){box.textContent='Gagal mengambil rincian: '+e.message}}
+    hitungInvoice();EDIT_HARGA={id,awal:JSON.stringify(bacaHarga())}}catch(e){box.textContent=/Tanggal dan nama pelanggan/.test(e.message)?'Server masih memakai Harga.gs lama. Perbarui file itu, lalu deploy versi baru.':'Gagal mengambil rincian: '+e.message}}
 function bacaHarga(){return [...document.querySelectorAll('.iv_price')].map(x=>({delivery_detail_id:x.dataset.id,harga_satuan:x.value===''?null:Number(x.value)}))}
 async function saveInvoiceEdit(id){if(!$('iv_date').value){$('iv_msg').textContent='Tanggal wajib diisi.';return}
  const data={invoice_no:$('iv_no').value.trim(),tanggal:$('iv_date').value,customer_po:$('iv_po').value,sj_customer:$('iv_sj').value,jenis:$('iv_type').value,wilayah:$('iv_region').value};
