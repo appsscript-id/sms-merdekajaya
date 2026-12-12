@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const TITLES={dashboard:'Dashboard',customers:'Data Pelanggan',drivers:'Data Sopir',deliveries:'Surat Jalan',invoices:'Invoice / Nota',payments:'Pembayaran',reports:'Laporan'};
 const SHEETS={customers:'Customers',drivers:'Drivers',deliveries:'Delivery_Header',invoices:'Invoice_Header',payments:'Payments'};
 // Alamat Web App (Apps Script) - isi dengan URL yang berakhiran /exec
-const API_URL='https://script.google.com/macros/s/AKfycbzvgD_z5D4DGddTjxQ2ksOGyBY8VsD7N1hCwowtgRQ2jpLIiPm5vyTBZMvy_3gtxgFy9w/exec';
+const API_URL='GANTI_DENGAN_URL_WEB_APP';
 function api(fn,...args){
   if(window.google&&google.script&&google.script.run){ // bila dibuka dari dalam Apps Script
     return new Promise((ok,no)=>{const r=google.script.run.withSuccessHandler(ok).withFailureHandler(e=>no(new Error(e&&e.message?e.message:String(e))));r[fn](...args)});
@@ -24,7 +24,7 @@ async function go(page,btn){document.querySelectorAll('.nav button').forEach(x=>
 function header(title,desc,button=''){return `<div class="head"><div><h1>${title}</h1><p>${desc}</p></div>${button}</div>`}
 async function dashboard(){ $('content').innerHTML='<div class="muted">Memuat dashboard...</div>';try{let d=await api('webDashboard',TOKEN);$('content').innerHTML=header('Ringkasan Penjualan','Ikhtisar data transaksi CV. Merdeka Jaya.',`<button class="alt" onclick="dashboard()">↻ Perbarui</button>`)+`<div class="metrics">${metric('Pelanggan',d.total_customers)}${metric('Surat Jalan',d.total_deliveries)}${metric('Invoice',d.total_invoices)}${metric('Pembayaran',d.total_payments)}</div><div class="panel"><b>Informasi</b><p class="muted">Data historis tetap dipertahankan. Mulai input transaksi baru melalui menu Surat Jalan.</p><div class="note">Tahap 6 mengaktifkan data master dan pembuatan Surat Jalan. Invoice dan pembayaran aktif. Nilai tagihan mengikuti subtotal barang ditambah PPN 11%.</div></div>`}catch(e){$('content').innerHTML=`<div class="panel">Gagal memuat dashboard: ${esc(e.message)}</div>`}}
 function metric(t,v){return `<div class="metric"><small>${t}</small><strong>${Number(v||0).toLocaleString('id-ID')}</strong></div>`}
-async function listPage(page){$('content').innerHTML='<div class="muted">Mengambil data...</div>';try{let rows=await api('webList',TOKEN,SHEETS[page]);let cfg={
+async function listPage(page){if(DOCS[page])return listDocs(page);$('content').innerHTML='<div class="muted">Mengambil data...</div>';try{let rows=await api('webList',TOKEN,SHEETS[page]);let cfg={
 customers:{name:'Data Pelanggan',cols:[['Nama','nama'],['Alamat','alamat'],['Kel/Kec','kel_kec'],['Kota','kota'],['Wilayah','wilayah'],['Status','status']],add:'customer'},
 drivers:{name:'Data Sopir',cols:[['Nama Sopir','nama_sopir'],['Status','status']],add:'driver'},
 deliveries:{name:'Surat Jalan',cols:[['No. Surat Jalan','delivery_no'],['Tanggal','tanggal'],['Pelanggan','customer_name'],['PO','customer_po'],['Sopir','driver_name'],['Wilayah','wilayah'],['Status','status']]},
@@ -270,3 +270,55 @@ x+=`<table class="pi"><thead><tr><th>No</th><th>No. SJ</th><th>Uraian</th><th>Uk
 x+=`<table class="pi"><thead><tr><th>No</th><th>Uraian</th><th>Ukuran</th><th class="r">Qty</th><th>Satuan</th><th>Keterangan</th></tr></thead><tbody>`+items.map((i,n)=>`<tr><td>${n+1}</td><td>${esc(i.uraian)}</td><td>${esc(i.ukuran)}</td><td class="r">${pNum(i.qty)}</td><td>${esc(i.satuan)}</td><td>${esc(i.keterangan)}</td></tr>`).join('')+`</tbody></table><div class="psign"><div>Penerima<span></span></div><div>Sopir<span></span>${esc(h.sopir)}</div><div>Hormat Kami<span></span></div></div>`;
 }
 return x}
+
+/* ===== Daftar Surat Jalan & Nota: terbaru di atas, filter, halaman ===== */
+const DOCS={
+deliveries:{title:'Surat Jalan',no:'delivery_no',id:'delivery_id',type:'SURAT_JALAN',add:'<button onclick="deliveryForm()">+ Buat Surat Jalan</button>',
+ cols:['delivery_no','tanggal','customer_name','customer_po','driver_name','wilayah','status'],labels:['No. Surat Jalan','Tanggal','Pelanggan','PO','Sopir','Wilayah','Status']},
+invoices:{title:'Invoice / Nota',no:'invoice_no',id:'invoice_id',type:'INVOICE',add:'<button onclick="invoiceForm()">+ Buat Invoice / Nota</button>',
+ cols:['invoice_no','tanggal','customer_name','jenis','wilayah','status'],labels:['No. Invoice','Tanggal','Pelanggan','Jenis','Wilayah','Status']}};
+const DOCSTATE={};
+function dDate(r){return String(r.tanggal||'').slice(0,10)}
+function dSort(rows){return rows.map((r,i)=>({r,i})).sort((a,b)=>dDate(b.r).localeCompare(dDate(a.r))||b.i-a.i).map(x=>x.r)}
+function dLabel(s){return String(s||'').toUpperCase().replace(/_/g,' ').trim()||'-'}
+function dStatus(s){const k=String(s||'').toUpperCase().trim();const m={DRAFT:'gray',INVOICED:'blue',OPEN:'amber','BAYAR SEBAGIAN':'orange',LUNAS:'green',FINAL_LEGACY:'violet'};return `<span class="bdg bdg-${m[k]||'gray'}">${esc(dLabel(k))}</span>`}
+function dISO(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function dFilter(rows,f){const q=(f.q||'').trim().toLowerCase();return rows.filter(r=>{const d=dDate(r),src=String(r.source_system||'').toUpperCase();
+ if(f.from&&d<f.from)return false;if(f.to&&d>f.to)return false;
+ if(f.status&&String(r.status||'').toUpperCase().trim()!==f.status)return false;
+ if(f.cust&&!String(r.customer_name||'').toLowerCase().includes(f.cust))return false;
+ if(f.src==='WEB'&&src!=='WEB')return false;if(f.src==='LAMA'&&src==='WEB')return false;
+ if(q&&![r[f.noKey],r.customer_name,r.customer_po,r.sj_customer,r.driver_name,r.wilayah,r.jenis,r.status].join(' ').toLowerCase().includes(q))return false;return true})}
+async function listDocs(page){const cfg=DOCS[page];$('content').innerHTML='<div class="muted">Mengambil data...</div>';
+try{const rows=dSort(await api('webList',TOKEN,SHEETS[page]));DOCSTATE[page]={rows,f:{noKey:cfg.no},page:1,size:25};
+const sts=[...new Set(rows.map(r=>String(r.status||'').toUpperCase().trim()).filter(Boolean))].sort();
+const cus=[...new Set(rows.map(r=>String(r.customer_name||'').trim()).filter(Boolean))].sort();
+$('content').innerHTML=header(cfg.title,'<span id="dCount"></span>',cfg.add)+`<div class="panel dl">
+<div class="dl-filters">
+<label>Cari<input id="dq" placeholder="Nomor, pelanggan, PO, sopir..." oninput="dChange('${page}')"></label>
+<label>Status<select id="ds" onchange="dChange('${page}')"><option value="">Semua status</option>${sts.map(s=>`<option value="${esc(s)}">${esc(dLabel(s))}</option>`).join('')}</select></label>
+<label>Pelanggan<input id="dc" list="dcl" placeholder="Semua pelanggan" oninput="dChange('${page}')"><datalist id="dcl">${cus.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
+<label>Sumber<select id="dsrc" onchange="dChange('${page}')"><option value="">Semua sumber</option><option value="WEB">Dibuat di web</option><option value="LAMA">Data lama</option></select></label>
+<label>Dari tanggal<input type="date" id="df" onchange="dClearChip();dChange('${page}')"></label>
+<label>Sampai tanggal<input type="date" id="dt" onchange="dClearChip();dChange('${page}')"></label></div>
+<div class="dl-chips">${[['all','Semua'],['today','Hari ini'],['7d','7 hari'],['month','Bulan ini'],['year','Tahun ini']].map(c=>`<button class="alt${c[0]==='all'?' on':''}" data-k="${c[0]}" onclick="dPeriod('${page}','${c[0]}')">${c[1]}</button>`).join('')}<span style="flex:1"></span><button class="alt" onclick="dReset('${page}')">Reset filter</button><button class="alt" onclick="listDocs('${page}')">Muat ulang</button></div>
+<div class="tablewrap"><table class="dl-table"><thead><tr>${cfg.labels.map(l=>`<th>${l}</th>`).join('')}<th>Aksi</th></tr></thead><tbody id="dRows"></tbody></table></div>
+<div class="dl-pager" id="dPager"></div></div>`;dChange(page)}
+catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
+function dChange(page,keep){const s=DOCSTATE[page];s.f={q:$('dq').value,status:$('ds').value,cust:$('dc').value.trim().toLowerCase(),src:$('dsrc').value,from:$('df').value,to:$('dt').value,noKey:DOCS[page].no};if(!keep)s.page=1;dRender(page)}
+function dClearChip(){document.querySelectorAll('.dl-chips [data-k]').forEach(b=>b.classList.remove('on'))}
+function dPeriod(page,k){const t=new Date(),iso=dISO(t);let from='',to='';
+ if(k==='today'){from=to=iso}else if(k==='7d'){const d=new Date(t);d.setDate(d.getDate()-6);from=dISO(d)}else if(k==='month'){from=dISO(new Date(t.getFullYear(),t.getMonth(),1))}else if(k==='year'){from=t.getFullYear()+'-01-01'}
+ $('df').value=from;$('dt').value=to;dClearChip();document.querySelectorAll('.dl-chips [data-k="'+k+'"]').forEach(b=>b.classList.add('on'));dChange(page)}
+function dReset(page){['dq','ds','dc','dsrc','df','dt'].forEach(i=>$(i).value='');dPeriod(page,'all')}
+function dSize(page,v){DOCSTATE[page].size=Number(v);DOCSTATE[page].page=1;dRender(page)}
+function dGo(page,n){DOCSTATE[page].page+=n;dRender(page)}
+function dRow(r,page){const c=DOCS[page];
+ const cell=k=>k==='tanggal'?esc(pTgl(dDate(r))):k===c.no?`<span class="dl-no">${esc(r[k])}</span>`:k==='status'?dStatus(r.status):esc(r[k]||'');
+ const act=`<button class="dl-btn" data-type="${c.type}" data-id="${esc(r[c.id])}" onclick="cetak(this)">Cetak</button><button class="dl-btn alt" data-type="${c.type}" data-id="${esc(r[c.id])}" data-no="${esc(r[c.no])}" onclick="renumber(this)">Ubah no</button>`;
+ return '<tr>'+c.cols.map(k=>`<td${k==='customer_name'?' class="dl-cust"':''}>${cell(k)}</td>`).join('')+`<td>${act}</td></tr>`}
+function dRender(page){const s=DOCSTATE[page],c=DOCS[page],n0=s.rows.length,rows=dFilter(s.rows,s.f),pages=Math.max(1,Math.ceil(rows.length/s.size));
+ if(s.page>pages)s.page=pages;if(s.page<1)s.page=1;const st=(s.page-1)*s.size,part=rows.slice(st,st+s.size),f=x=>x.toLocaleString('id-ID');
+ $('dRows').innerHTML=part.length?part.map(r=>dRow(r,page)).join(''):`<tr><td class="empty" colspan="${c.cols.length+1}">Tidak ada data yang cocok dengan filter.</td></tr>`;
+ $('dCount').textContent=`${f(n0)} data · ${f(rows.length)} sesuai filter`;
+ $('dPager').innerHTML=`<span>Menampilkan ${rows.length?f(st+1):0}–${f(st+part.length)} dari ${f(rows.length)}</span><div>Baris <select onchange="dSize('${page}',this.value)">${[25,50,100].map(v=>`<option${v===s.size?' selected':''}>${v}</option>`).join('')}</select><button class="alt" ${s.page<=1?'disabled':''} onclick="dGo('${page}',-1)">‹ Sebelumnya</button><span>Hal. ${s.page} / ${pages}</span><button class="alt" ${s.page>=pages?'disabled':''} onclick="dGo('${page}',1)">Berikutnya ›</button></div>`}

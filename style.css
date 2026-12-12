@@ -18,3 +18,18 @@
 #printBody table.pi .r{text-align:right}
 .psign{display:flex;justify-content:space-around;margin-top:24px;text-align:center}.psign div{width:30%}.psign span{display:block;margin:55px 8px 3px;border-top:1px solid #000}
 @media print{@page{size:A4;margin:12mm}body.printing #appScreen,body.printing #loginScreen,.noprint{display:none!important}body.printing #printOverlay{position:static;background:white;padding:0;overflow:visible}body.printing #printBody{box-shadow:none;max-width:none;padding:0}}
+
+/* Daftar Surat Jalan & Nota */
+.dl-filters{display:grid;grid-template-columns:2fr 1.1fr 1.4fr 1.1fr 1fr 1fr;gap:12px;align-items:end}
+.dl-filters label{font-size:11px;font-weight:bold;color:#526176;display:grid;gap:5px}
+.dl-chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.dl-chips button{padding:6px 13px;font-size:12px;border-radius:20px}.dl-chips button.on{background:var(--blue);color:white}
+.dl-table th{text-transform:uppercase;font-size:10px;letter-spacing:.6px;padding:11px 14px}
+.dl-table td{padding:12px 14px}.dl-table tbody tr:hover{background:#f6f9ff}
+.dl-no{font-weight:700;color:var(--navy)}.dl-cust{white-space:normal;min-width:180px}
+.bdg{display:inline-block;font-size:10px;font-weight:700;padding:4px 10px;border-radius:20px;letter-spacing:.3px;white-space:nowrap}
+.bdg-gray{background:#edf2f8;color:#536277}.bdg-blue{background:#e6eeff;color:#2858c7}.bdg-amber{background:#fff4d6;color:#8a6100}.bdg-orange{background:#ffe9d9;color:#b4541a}.bdg-green{background:#e2f5ec;color:#16845b}.bdg-violet{background:#efe9fb;color:#6841b8}
+.dl-btn{padding:5px 11px;font-size:11px;border-radius:6px;margin-right:5px}
+.dl-pager{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;color:var(--muted);font-size:12px}
+.dl-pager div{display:flex;gap:8px;align-items:center}.dl-pager select{width:auto;padding:6px}.dl-pager button{padding:6px 12px}
+@media(max-width:1000px){.dl-filters{grid-template-columns:1fr 1fr}}
