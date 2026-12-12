@@ -12,7 +12,7 @@ function callApi(fn,...args){
     return new Promise((ok,no)=>{const r=google.script.run.withSuccessHandler(ok).withFailureHandler(e=>no(new Error(e&&e.message?e.message:String(e))));r[fn](...args)});
   }
   if(!API_URL.startsWith('https://'))return Promise.reject(new Error('URL Web App belum diisi di app.js.'));
-  return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(fn==='webPengaturan'?{action:'pengaturan',token:args[0],op:args[1],data:args[2]}:{action:'rpc',fn:fn,args:args})})
+  return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(fn==='webInvoiceHarga'?{action:'invoiceHarga',token:args[0],data:args[1]}:fn==='webPengaturan'?{action:'pengaturan',token:args[0],op:args[1],data:args[2]}:{action:'rpc',fn:fn,args:args})})
     .then(res=>res.text())
     .then(t=>{let j;try{j=JSON.parse(t)}catch(e){throw new Error('Server tidak menjawab dengan benar. Periksa URL dan akses deployment (Anyone).')}
       if(!j.success)throw new Error(j.message||'Terjadi kesalahan.');return j.data})
@@ -82,12 +82,14 @@ async function invoiceForm(){
   <div class="panel" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>Pilih Surat Jalan</b><button class="alt" onclick="loadInvoiceDeliveries()">↻ Muat Surat Jalan</button></div>
   <div id="iv_delivery_list" class="muted" style="padding:16px 0">Pilih pelanggan untuk menampilkan Surat Jalan yang tersedia.</div>
   <div id="iv_selected_summary" class="note">Belum ada Surat Jalan dipilih.</div></div>
+  <div class="panel"><b>Harga barang</b><div id="iv_items" class="muted">Pilih Surat Jalan untuk mengisi harga.</div></div>
   <div class="note">Satu Invoice dapat menggabungkan beberapa Surat Jalan. Surat Jalan yang sudah masuk Invoice tidak akan ditampilkan sebagai pilihan.</div>
   <div class="actions"><button class="alt" onclick="listPage('invoices')">Batal</button><button id="saveInvoice" onclick="saveInvoice()">Simpan Invoice</button></div><div id="iv_msg"></div></div>`;
   suggestNumber('INVOICE','iv_no','iv_date');
 }
 let INVOICE_DELIVERIES=[];
 async function loadInvoiceDeliveries(){
+  IV_DOCS={};IV_PRICE={};IV_SEQ++;IV_READY=false;$('iv_items').textContent='Pilih Surat Jalan untuk mengisi harga.';
   const customerId=$('iv_customer').value;
   const customer=(BOOT.customers||[]).find(c=>c.customer_id===customerId);
   $('iv_region').value=customer?.wilayah||'';
@@ -104,9 +106,28 @@ async function loadInvoiceDeliveries(){
     $('iv_delivery_list').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Pilih</th><th>Nomor Surat Jalan</th><th>Tanggal</th><th>PO</th><th>Status</th></tr></thead><tbody>${INVOICE_DELIVERIES.map((d,i)=>`<tr><td><input type="checkbox" class="iv_check" value="${esc(d.delivery_id)}" onchange="updateInvoiceSelection()" style="width:auto"></td><td>${esc(d.delivery_no)}</td><td>${esc(d.tanggal)}</td><td>${esc(d.customer_po||'')}</td><td><span class="badge">${esc(d.status||'')}</span></td></tr>`).join('')}</tbody></table></div>`;
   }catch(e){$('iv_delivery_list').textContent='Gagal mengambil Surat Jalan: '+e.message;}
 }
-function updateInvoiceSelection(){
-  const count=document.querySelectorAll('.iv_check:checked').length;
-  $('iv_selected_summary').textContent=count?count+' Surat Jalan dipilih.':'Belum ada Surat Jalan dipilih.';
+let IV_DOCS={},IV_PRICE={},IV_SEQ=0,IV_READY=false;
+async function updateInvoiceSelection(){
+  const ids=[...document.querySelectorAll('.iv_check:checked')].map(x=>x.value),seq=++IV_SEQ,box=$('iv_items');
+  IV_READY=false;
+  $('iv_selected_summary').textContent=ids.length?ids.length+' Surat Jalan dipilih.':'Belum ada Surat Jalan dipilih.';
+  if(!ids.length){box.textContent='Pilih Surat Jalan untuk mengisi harga.';return}
+  box.textContent='Mengambil rincian barang...';
+  try{
+    const docs=await Promise.all(ids.map(async id=>IV_DOCS[id]||(IV_DOCS[id]=await api('webGetDocument',TOKEN,'SURAT_JALAN',id))));
+    if(seq!==IV_SEQ)return;
+    const rows=docs.flatMap(d=>(d.items||[]).map(i=>{const key=i.delivery_detail_id,qty=Number(i.qty||0),lama=Number(i.harga_satuan||0)||(qty?Number(i.jumlah||0)/qty:0),harga=key in IV_PRICE?IV_PRICE[key]:(lama||'');
+      return `<tr><td>${esc(d.header.delivery_no)}</td><td>${esc(i.uraian)} ${esc(i.ukuran)}</td><td>${qty.toLocaleString('id-ID')} ${esc(i.satuan)}</td><td><input class="iv_price allocinput" type="number" min="0" step="any" aria-label="Harga satuan ${esc(i.uraian)}" data-id="${esc(key)}" data-qty="${qty}" value="${harga}" oninput="hitungInvoice()"></td><td class="iv_sum"></td></tr>`}));
+    box.innerHTML=`<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>No. SJ</th><th>Uraian</th><th>Qty</th><th>Harga satuan</th><th>Jumlah</th></tr></thead><tbody>${rows.join('')}</tbody></table></div><div id="iv_total" class="paytotal"></div>`;
+    hitungInvoice();IV_READY=true;
+  }catch(e){if(seq===IV_SEQ)box.textContent='Gagal mengambil rincian: '+e.message}
+}
+function hitungInvoice(){
+  const bulat=v=>Math.round((v+Number.EPSILON)*100)/100;let sub=0;
+  document.querySelectorAll('.iv_price').forEach(el=>{if(el.value!=='')IV_PRICE[el.dataset.id]=el.value;else delete IV_PRICE[el.dataset.id];
+    const n=bulat(Number(el.dataset.qty)*Number(el.value||0));sub+=n;el.closest('tr').querySelector('.iv_sum').textContent=money(n)});
+  sub=bulat(sub);const ppn=bulat(sub*0.11);
+  $('iv_total').innerHTML=`Subtotal: ${money(sub)}<br>PPN 11%: ${money(ppn)}<br>Total penjualan: ${money(bulat(sub+ppn))}`;
 }
 async function saveInvoice(){
   const customer=(BOOT.customers||[]).find(c=>c.customer_id===$('iv_customer').value);
@@ -114,10 +135,12 @@ async function saveInvoice(){
   if(!$('iv_date').value||!customer||!ids.length){$('iv_msg').textContent='Isi tanggal, pilih pelanggan, dan pilih minimal satu Surat Jalan.';return;}
   const selected=INVOICE_DELIVERIES.filter(d=>ids.includes(String(d.delivery_id)));
   if(selected.some(d=>String(d.customer_id)!==String(customer.customer_id))){$('iv_msg').textContent='Semua Surat Jalan harus berasal dari pelanggan yang sama.';return;}
-  const data={invoice_no:numberValue('iv_no'),tanggal:$('iv_date').value,customer_id:customer.customer_id,customer_name:customer.nama,customer_po:$('iv_po').value,sj_customer:$('iv_sj').value,jenis:$('iv_type').value,wilayah:$('iv_region').value,delivery_ids:ids};
+  const inputs=[...document.querySelectorAll('.iv_price')];
+  if(!IV_READY||!inputs.length||inputs.some(x=>x.value===''||Number(x.value)<0)){$('iv_msg').textContent='Tunggu rincian barang tampil, lalu isi harga setiap baris.';return;}
+  const data={prices:inputs.map(x=>({delivery_detail_id:x.dataset.id,harga_satuan:Number(x.value)})),invoice_no:numberValue('iv_no'),tanggal:$('iv_date').value,customer_id:customer.customer_id,customer_name:customer.nama,customer_po:$('iv_po').value,sj_customer:$('iv_sj').value,jenis:$('iv_type').value,wilayah:$('iv_region').value,delivery_ids:ids};
   try{
     $('saveInvoice').disabled=true;
-    const r=await api('webCreateInvoice',TOKEN,data);
+    const r=await api('webInvoiceHarga',TOKEN,data);
     $('iv_msg').innerHTML=`<div class="note">Invoice berhasil dibuat: <b>${esc(r.invoice_no)}</b> · ${r.delivery_count} Surat Jalan digabungkan.</div>`;
     await listPage('invoices');
   }catch(e){$('iv_msg').textContent=e.message;$('saveInvoice').disabled=false;}
@@ -384,23 +407,23 @@ function settings(){const start=pref('mj_start')||'dashboard',size=Number(pref('
 const opt=(v,t,cur)=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${t}</option>`;
 $('content').innerHTML=header('Pengaturan','Akun dan tampilan aplikasi.')+`<div class="panel"><b>Akun</b><p>${esc(USER.nama||USER.username)}<br><span class="muted">Username: ${esc(USER.username)}, peran: ${esc(USER.role)}</span></p><button class="alt" onclick="logout()">Keluar</button></div>
 <div class="panel"><b>Tampilan di perangkat ini</b><div class="formgrid"><div class="field"><label>Halaman awal setelah login</label><select onchange="savePref('mj_start',this.value)">${Object.keys(TITLES).filter(k=>k!=='settings').map(k=>opt(k,TITLES[k],start)).join('')}</select></div><div class="field"><label>Baris per halaman (Surat Jalan & Nota)</label><select onchange="savePref('mj_size',this.value)">${[25,50,100].map(v=>opt(v,v,size)).join('')}</select></div></div><div id="setMsg" class="muted"></div></div>
-<div class="panel"><b>Ubah password</b><div class="formgrid">${field('pw_old','Password lama','password')}<span></span>${field('pw_new','Password baru (minimal 8 karakter)','password')}${field('pw_new2','Ulangi password baru','password')}</div><button onclick="changePassword(this)">Simpan password</button> <span id="pwMsg" class="muted"></span></div>`+(USER.role==='ADMIN'?`<div class="panel" id="coPanel">Memuat data perusahaan...</div><div class="panel" id="userPanel">Memuat daftar user...</div>`:'');
+<div class="panel"><b>Ubah password</b><div class="formgrid">${setField('pw_old','Password lama','password')}<span></span>${setField('pw_new','Password baru (minimal 8 karakter)','password')}${setField('pw_new2','Ulangi password baru','password')}</div><button onclick="changePassword(this)">Simpan password</button> <span id="pwMsg" class="muted"></span></div>`+(USER.role==='ADMIN'?`<div class="panel" id="coPanel">Memuat data perusahaan...</div><div class="panel" id="userPanel">Memuat daftar user...</div>`:'');
 if(USER.role==='ADMIN'){loadCompany();loadUsers()}}
 function savePref(k,v){pref(k,v);$('setMsg').textContent='Tersimpan.'}
 
 const setApi=(op,data)=>api('webPengaturan',TOKEN,op,data);
-function field(id,label,type='text',value=''){return `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(value)}"${type==='password'?' autocomplete="new-password"':''}></div>`}
+function setField(id,label,type='text',value=''){return `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(value)}"${type==='password'?' autocomplete="new-password"':''}></div>`}
 async function busy(btn,msgId,job){btn.disabled=true;$(msgId).textContent='Menyimpan...';try{await job();if($(msgId))$(msgId).textContent='Tersimpan.'}catch(e){if($(msgId))$(msgId).textContent=e.message}finally{btn.disabled=false}}
 function changePassword(btn){const a=$('pw_old').value,b=$('pw_new').value;if(b!==$('pw_new2').value){$('pwMsg').textContent='Password baru tidak sama.';return}
 busy(btn,'pwMsg',async()=>{await setApi('password',{oldPassword:a,newPassword:b});['pw_old','pw_new','pw_new2'].forEach(i=>$(i).value='')})}
 const CO=[['nama','Nama perusahaan'],['alamat','Alamat'],['telp','Telepon'],['npwp','NPWP'],['bank','Rekening pembayaran']];
-async function loadCompany(){const el=$('coPanel');try{const c=await setApi('getCompany');el.innerHTML=`<b>Data perusahaan</b><p class="muted">Dipakai pada cetakan Surat Jalan dan Nota. Kolom kosong memakai data bawaan.</p><div class="formgrid">${CO.map(x=>field('co_'+x[0],x[1],'text',c[x[0]]||'')).join('')}</div><button onclick="saveCompany(this)">Simpan data perusahaan</button> <span id="coMsg" class="muted"></span>`}catch(e){el.textContent=e.message}}
+async function loadCompany(){const el=$('coPanel');try{const c=await setApi('getCompany');el.innerHTML=`<b>Data perusahaan</b><p class="muted">Dipakai pada cetakan Surat Jalan dan Nota. Kolom kosong memakai data bawaan.</p><div class="formgrid">${CO.map(x=>setField('co_'+x[0],x[1],'text',c[x[0]]||'')).join('')}</div><button onclick="saveCompany(this)">Simpan data perusahaan</button> <span id="coMsg" class="muted"></span>`}catch(e){el.textContent=e.message}}
 function saveCompany(btn){busy(btn,'coMsg',()=>setApi('saveCompany',Object.fromEntries(CO.map(x=>[x[0],$('co_'+x[0]).value]))))}
 let USERS=[];
 async function loadUsers(){const el=$('userPanel');try{USERS=await setApi('listUsers');el.innerHTML=`<div class="head"><b>Kelola user</b><button onclick="userForm(-1)">+ Tambah user</button></div><div id="userForm"></div><div class="tablewrap"><table><thead><tr><th>Username</th><th>Nama</th><th>Peran</th><th>Status</th><th></th></tr></thead><tbody>${USERS.map((u,i)=>`<tr><td>${esc(u.username)}</td><td>${esc(u.nama)}</td><td>${esc(u.role)}</td><td>${String(u.status).toUpperCase()==='ACTIVE'?'Aktif':'Nonaktif'}</td><td><button class="alt dl-btn" onclick="userForm(${i})">Ubah</button></td></tr>`).join('')}</tbody></table></div>`}catch(e){el.textContent=e.message}}
 function userForm(i){const u=USERS[i]||{role:'STAFF',status:'ACTIVE'};
 const select=(id,label,opts,cur)=>`<div class="field"><label for="${id}">${label}</label><select id="${id}">${opts.map(o=>`<option value="${o[0]}"${o[0]===String(cur).toUpperCase()?' selected':''}>${o[1]}</option>`).join('')}</select></div>`;
-$('userForm').innerHTML=`<div class="formgrid">${field('u_name','Username','text',u.username||'')}${field('u_nama','Nama','text',u.nama||'')}${select('u_role','Peran',[['STAFF','STAFF'],['ADMIN','ADMIN']],u.role)}${select('u_status','Status',[['ACTIVE','Aktif'],['INACTIVE','Nonaktif']],u.status)}${field('u_pass',u.user_id?'Password baru (kosongkan jika tidak diubah)':'Password (minimal 8 karakter)','password')}</div><button data-id="${esc(u.user_id||'')}" onclick="saveUser(this)">Simpan user</button> <button class="alt" onclick="$('userForm').innerHTML=''">Batal</button> <span id="uMsg" class="muted"></span><p></p>`}
+$('userForm').innerHTML=`<div class="formgrid">${setField('u_name','Username','text',u.username||'')}${setField('u_nama','Nama','text',u.nama||'')}${select('u_role','Peran',[['STAFF','STAFF'],['ADMIN','ADMIN']],u.role)}${select('u_status','Status',[['ACTIVE','Aktif'],['INACTIVE','Nonaktif']],u.status)}${setField('u_pass',u.user_id?'Password baru (kosongkan jika tidak diubah)':'Password (minimal 8 karakter)','password')}</div><button data-id="${esc(u.user_id||'')}" onclick="saveUser(this)">Simpan user</button> <button class="alt" onclick="$('userForm').innerHTML=''">Batal</button> <span id="uMsg" class="muted"></span><p></p>`}
 function saveUser(btn){busy(btn,'uMsg',async()=>{await setApi('saveUser',{user_id:btn.dataset.id,username:$('u_name').value,nama:$('u_nama').value,role:$('u_role').value,status:$('u_status').value,password:$('u_pass').value});await loadUsers()})}
 
 restoreSession();
