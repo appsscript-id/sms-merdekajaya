@@ -4,19 +4,41 @@ const TITLES={dashboard:'Dashboard',customers:'Data Pelanggan',drivers:'Data Sop
 const SHEETS={customers:'Customers',drivers:'Drivers',deliveries:'Delivery_Header',invoices:'Invoice_Header',payments:'Payments'};
 // Alamat Web App (Apps Script) - isi dengan URL yang berakhiran /exec
 const API_URL='https://script.google.com/macros/s/AKfycbzvgD_z5D4DGddTjxQ2ksOGyBY8VsD7N1hCwowtgRQ2jpLIiPm5vyTBZMvy_3gtxgFy9w/exec';
-/* ===== Cache: halaman yang sudah dibuka tampil tanpa menunggu server ===== */
-const CACHE=new Map(),CACHE_MS=120000;
-function segarkan(){CACHE.clear()}
+/* ===== Cache: data menu langsung tampil, lalu diperbarui di latar belakang ===== */
+const CACHE=new Map(),CACHE_MS=120000,SEGAR_MS=30000,SIMPAN='mj_cache';
+let GEN=0;
+try{JSON.parse(sessionStorage.getItem(SIMPAN)||'[]').forEach(([k,v])=>CACHE.set(k,{t:0,v,p:Promise.resolve(v)}))}catch(e){}
+function simpanCache(){try{sessionStorage.setItem(SIMPAN,JSON.stringify([...CACHE].filter(([k,c])=>c.v!==undefined&&langsung(...JSON.parse(k))).map(([k,c])=>[k,c.v])))}catch(e){store(SIMPAN,null)}}
+function segarkan(){GEN++;CACHE.clear();store(SIMPAN,null)}
+// Daftar menu boleh tampil dari data terakhir. Data untuk diedit/dicetak tidak.
+function langsung(fn,args){return ['webDashboard','webList','webReports'].includes(fn)||(fn==='webPengaturan'&&['getCompany','listUsers'].includes(args[1]))}
+function ambil(key,fn,args,lama){const gen=GEN,c={t:Date.now(),v:lama&&lama.v,p:null},minta=send(fn,...args);
+  c.p=lama&&lama.v!==undefined?lama.p:minta;CACHE.set(key,c);
+  minta.then(v=>{if(gen!==GEN)return;const berubah=lama&&lama.v!==undefined&&JSON.stringify(v)!==JSON.stringify(lama.v);c.v=v;c.p=minta;simpanCache();if(berubah)tampilUlang(fn,args,JSON.parse(JSON.stringify(v)))},
+    ()=>{if(CACHE.get(key)===c)lama?CACHE.set(key,lama):CACHE.delete(key)});
+  return c}
 function api(fn,...args){
-  const baca=['webDashboard','webList','webGetDocument','webPrintDoc','webReports','webPaymentHistory'].includes(fn)||(fn==='webPengaturan'&&args[1]==='getCompany');
+  const baca=langsung(fn,args)||['webGetDocument','webPrintDoc','webPaymentHistory'].includes(fn);
   const netral=['webLogin','webBootstrap','webNextNumber','webGetPaymentInvoices'].includes(fn)||(fn==='webPengaturan'&&args[1]==='listUsers')||(fn==='webInvoiceHarga'&&args[1].invoice_id&&!args[1].prices);
-  if(!baca)return netral?send(fn,...args):send(fn,...args).finally(segarkan);
+  if(!baca)return netral?send(fn,...args):send(fn,...args).finally(()=>{segarkan();if(fn!=='webLogout')setTimeout(siapkanData,0)});
   const key=JSON.stringify([fn,args]);let c=CACHE.get(key);
-  if(!c||Date.now()-c.t>CACHE_MS){c={t:Date.now(),p:send(fn,...args)};CACHE.set(key,c);c.p.catch(()=>{if(CACHE.get(key)===c)CACHE.delete(key)})}
+  if(!c||(!langsung(fn,args)&&Date.now()-c.t>CACHE_MS))c=ambil(key,fn,args);
+  else if(langsung(fn,args)&&Date.now()-c.t>SEGAR_MS)c=ambil(key,fn,args,c);
   return c.p.then(v=>v===undefined?v:JSON.parse(JSON.stringify(v)));
 }
-// Ambil data menu utama di latar belakang setelah masuk.
-async function siapkanData(){for(const sheet of ['Delivery_Header','Invoice_Header']){if(!TOKEN)return;try{await api('webList',TOKEN,sheet)}catch(e){}}}
+// Perbarui layar hanya bila halaman itu masih dibuka dan user tidak sedang mengisi sesuatu.
+function tampilUlang(fn,args,v){if(!TOKEN)return;const page=store('mj_page'),fokus=document.activeElement;
+  if($('content').contains(fokus)&&/INPUT|SELECT|TEXTAREA/.test(fokus.tagName))return;
+  if(fn==='webDashboard'&&page==='dashboard')dashboard();
+  else if(fn==='webList'&&SHEETS[page]===args[1]){
+    if(DOCS[page]){if($('dRows')&&DOCSTATE[page]){DOCSTATE[page].rows=dSort(v);dRender(page)}}
+    else if($('rows')&&$('q')&&!$('q').value)listPage(page)}
+  else if(fn==='webReports'&&page==='reports'&&$('r_start')&&$('r_start').value===args[1].start_date&&$('r_end').value===args[1].end_date&&!args[1].customer_id){REPORT_DATA=v;renderReports(v)}
+}
+// Ambil data semua menu di latar belakang.
+function siapkanData(){if(!TOKEN)return;const today=new Date().toISOString().slice(0,10);
+  [['webDashboard'],...Object.values(SHEETS).map(x=>['webList',x]),['webReports',{start_date:today.slice(0,8)+'01',end_date:today,customer_id:''}],['webPengaturan','getCompany'],...(USER&&USER.role==='ADMIN'?[['webPengaturan','listUsers']]:[])]
+    .forEach(([fn,...a])=>api(fn,TOKEN,...a).catch(()=>{}))}
 function send(fn,...args){
   return callApi(fn,...args).catch(e=>{if(TOKEN&&fn!=='webLogout'&&/Sesi (telah berakhir|tidak ditemukan)/.test(e.message))showLogin(e.message);throw e});
 }
@@ -261,7 +283,7 @@ function reports(){
       <div class="field full"><label>Pelanggan</label><select id="r_customer"><option value="">Semua Pelanggan</option>${customers.map(c=>`<option value="${esc(c.customer_id)}">${esc(c.nama)}</option>`).join('')}</select></div>
     </div>
     <div class="actions"><button class="alt" onclick="resetReportFilters()">Bulan Ini</button><button onclick="loadReports()">Tampilkan Laporan</button></div>
-  </div><div id="reportResult"><div class="panel muted">Pilih periode, lalu klik Tampilkan Laporan.</div></div>`;
+  </div><div id="reportResult"></div>`;setTimeout(()=>{if($('r_start'))loadReports()},0);
   loadReports();
 }
 function resetReportFilters(){
@@ -431,7 +453,7 @@ $('content').innerHTML=header('Pengaturan','Akun dan tampilan aplikasi.')+`<div 
 if(USER.role==='ADMIN'){loadCompany();loadUsers()}}
 function savePref(k,v){pref(k,v);$('setMsg').textContent='Tersimpan.'}
 
-const setApi=(op,data)=>api('webPengaturan',TOKEN,op,data);
+const setApi=(op,data)=>data===undefined?api('webPengaturan',TOKEN,op):api('webPengaturan',TOKEN,op,data);
 function setField(id,label,type='text',value=''){return `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(value)}"${type==='password'?' autocomplete="new-password"':''}></div>`}
 async function busy(btn,msgId,job){btn.disabled=true;$(msgId).textContent='Menyimpan...';try{await job();if($(msgId))$(msgId).textContent='Tersimpan.'}catch(e){if($(msgId))$(msgId).textContent=e.message}finally{btn.disabled=false}}
 function changePassword(btn){const a=$('pw_old').value,b=$('pw_new').value;if(b!==$('pw_new2').value){$('pwMsg').textContent='Password baru tidak sama.';return}
