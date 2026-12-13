@@ -45,8 +45,6 @@ th,.dl-table th,#printBody table.pi th{text-align:center}
 /* Form ringkas */
 #d_no,#iv_no{text-align:center}
 #content>.panel:has(>.formgrid),.ivform{max-width:880px}
-.ivgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px;margin-top:6px}.ivgrid .wide{grid-column:1/-1;max-width:430px}
-.ivhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
-#iv_delivery_list tbody tr{cursor:pointer}
-.ivbar{position:sticky;bottom:0;display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:12px 0;background:var(--bg)}.ivbar .error{margin-right:auto}
+.ivgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 12px}.ivgrid .wide{grid-column:span 2}
+.ivgrid input,.ivgrid select{height:40px}
 @media(max-width:650px){.ivgrid{grid-template-columns:1fr 1fr}}
