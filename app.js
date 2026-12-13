@@ -355,31 +355,32 @@ deliveries:{title:'Surat Jalan',no:'delivery_no',id:'delivery_id',type:'SURAT_JA
 invoices:{title:'Invoice / Nota',no:'invoice_no',id:'invoice_id',type:'INVOICE',add:'<button onclick="invoiceForm()">+ Buat Invoice / Nota</button>',
  cols:['invoice_no','sj','tanggal','customer_name','subtotal','status'],labels:['No. Invoice','No. Surat Jalan','Tanggal','Pelanggan','Subtotal','Status']}};
 const DOCSTATE={};
+const IKON_MATA='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 function dDate(r){return String(r.tanggal||'').slice(0,10)}
 function dSort(rows){return rows.map((r,i)=>({r,i})).sort((a,b)=>dDate(b.r).localeCompare(dDate(a.r))||b.i-a.i).map(x=>x.r)}
 function dLabel(s){const k=String(s||'').toUpperCase().trim();return k==='FINAL_LEGACY'?'ARSIP':k.replace(/_/g,' ')||'-'}
 function dStatus(s){const k=String(s||'').toUpperCase().trim();const m={DRAFT:'gray',INVOICED:'blue',OPEN:'amber','BAYAR SEBAGIAN':'orange',LUNAS:'green',FINAL_LEGACY:'violet'};return `<span class="bdg bdg-${m[k]||'gray'}">${esc(dLabel(k))}</span>`}
 function dISO(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function dFilter(rows,f){const q=(f.q||'').trim().toLowerCase();return rows.filter(r=>{const d=dDate(r),src=String(r.source_system||'').toUpperCase();
+function dFilter(rows,f){const q=(f.q||'').trim().toLowerCase(),R=q?CACHE.get(kunci('webInvoiceHarga',{invoice_id:'#'}))?.v:null;return rows.filter(r=>{const d=dDate(r),src=String(r.source_system||'').toUpperCase();
  if(f.from&&d<f.from)return false;if(f.to&&d>f.to)return false;
  if(f.status&&String(r.status||'').toUpperCase().trim()!==f.status)return false;
  if(f.cust&&!String(r.customer_name||'').toLowerCase().includes(f.cust))return false;
  if(f.src==='WEB'&&src!=='WEB')return false;if(f.src==='LAMA'&&src==='WEB')return false;
- if(q&&![r[f.noKey],r.customer_name,r.customer_po,r.sj_customer,r.driver_name,r.wilayah,r.jenis,r.status].join(' ').toLowerCase().includes(q))return false;return true})}
+ if(q&&![r[f.noKey],r.customer_name,r.customer_po,r.sj_customer,r.driver_name,r.wilayah,r.jenis,r.status,R&&r.invoice_id&&R[r.invoice_id]?R[r.invoice_id].sj:''].join(' ').toLowerCase().includes(q))return false;return true})}
 async function listDocs(page){const cfg=DOCS[page];$('content').innerHTML='<div class="muted">Mengambil data...</div>';
 try{const rows=dSort(await api('webList',TOKEN,SHEETS[page]));DOCSTATE[page]={rows,f:{noKey:cfg.no},page:1,size:Number(pref('mj_size'))||25};
 const sts=[...new Set(rows.map(r=>String(r.status||'').toUpperCase().trim()).filter(Boolean))].sort();
 const cus=[...new Set(rows.map(r=>String(r.customer_name||'').trim()).filter(Boolean))].sort();
 $('content').innerHTML=header(cfg.title,'<span id="dCount"></span>',cfg.add)+`<div class="panel dl">
 <div class="dl-filters">
-<label>Cari<input id="dq" placeholder="Nomor, pelanggan, PO, sopir..." oninput="dChange('${page}')"></label>
+<label>Cari<input id="dq" placeholder="${page==='invoices'?'No. Nota, No. Surat Jalan, pelanggan...':'Nomor, pelanggan, PO, sopir...'}" oninput="dChange('${page}')"></label>
 <label>Status<select id="ds" onchange="dChange('${page}')"><option value="">Semua status</option>${sts.map(s=>`<option value="${esc(s)}">${esc(dLabel(s))}</option>`).join('')}</select></label>
 <label>Pelanggan<input id="dc" list="dcl" placeholder="Semua pelanggan" oninput="dChange('${page}')"><datalist id="dcl">${cus.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
 <label>Sumber<select id="dsrc" onchange="dChange('${page}')"><option value="">Semua sumber</option><option value="WEB">Dibuat di web</option><option value="LAMA">Data lama</option></select></label>
 <label>Dari tanggal<input type="date" id="df" onchange="dClearChip();dChange('${page}')"></label>
 <label>Sampai tanggal<input type="date" id="dt" onchange="dClearChip();dChange('${page}')"></label></div>
 <div class="dl-chips">${[['all','Semua'],['today','Hari ini'],['7d','7 hari'],['month','Bulan ini'],['year','Tahun ini']].map(c=>`<button class="alt${c[0]==='all'?' on':''}" data-k="${c[0]}" onclick="dPeriod('${page}','${c[0]}')">${c[1]}</button>`).join('')}<span style="flex:1"></span><button class="alt" onclick="dReset('${page}')">Reset filter</button><button class="alt" onclick="segarkan();listDocs('${page}')">Muat ulang</button></div>
-<div class="tablewrap"><table class="dl-table"><thead><tr>${cfg.labels.map(l=>`<th>${l}</th>`).join('')}<th>Aksi</th></tr></thead><tbody id="dRows"></tbody></table></div>
+<div class="tablewrap"><table class="dl-table${page==='invoices'?' dl-inv':''}"><thead><tr>${cfg.labels.map(l=>`<th>${l}</th>`).join('')}<th>Aksi</th></tr></thead><tbody id="dRows"></tbody></table></div>
 <div class="dl-pager" id="dPager"></div></div>`;dChange(page);
 if(page==='invoices')api('webInvoiceHarga',TOKEN,{invoice_id:'#'}).then(()=>{if($('dRows')&&store('mj_page')===page)dRender(page)}).catch(e=>kabar('No. Surat Jalan dan Subtotal gagal dimuat: '+(/Invoice tidak ditemukan/.test(e.message)?'perbarui Harga.gs lalu deploy versi baru.':e.message)))}
 catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
@@ -395,8 +396,9 @@ function dRow(r,page){const c=DOCS[page];
  const R=page==='invoices'?CACHE.get(kunci('webInvoiceHarga',{invoice_id:'#'}))?.v:null,info=R&&R[r.invoice_id];
  const cell=k=>k==='sj'?(R?esc(info?.sj||'-'):'…'):k==='subtotal'?(R?(info&&info.subtotal?money(info.subtotal):'-'):'…'):k==='tanggal'?esc(pTgl(dDate(r))):k===c.no?`<span class="dl-no">${esc(r[k])}</span>`:k==='status'?dStatus(r.status):esc(r[k]||'');
  const why=dCan(r,page),isAdmin=!!USER&&String(USER.role||'').toUpperCase()==='ADMIN',at=`data-type="${c.type}" data-id="${esc(r[c.id])}" data-no="${esc(r[c.no])}"`;
- const act=`<button class="dl-btn" ${at} onclick="cetak(this)">Cetak</button>${why?`<button class="dl-btn alt" style="opacity:.55" data-why="${esc(why)}" onclick="alert(this.dataset.why)">${isAdmin?'Edit / Hapus':'Edit'} terkunci</button>`:`<button class="dl-btn alt" ${at} onclick="editDoc(this)">Edit</button>${isAdmin?`<button class="dl-btn danger" ${at} onclick="deleteDoc(this)">Hapus</button>`:''}`}`;
- return '<tr>'+c.cols.map(k=>`<td${k==='customer_name'||k==='sj'?' class="dl-cust"':''}>${cell(k)}</td>`).join('')+`<td>${act}</td></tr>`}
+ const mata=page==='invoices'?`<button class="dl-btn alt dl-mata" ${at} onclick="cetak(this)" title="Pratinjau Nota" aria-label="Pratinjau Nota ${esc(r[c.no])}">${IKON_MATA}</button>`:'';
+ const act=`${mata}<button class="dl-btn" ${at} onclick="cetak(this)">Cetak</button>${why?`<button class="dl-btn alt" style="opacity:.55" data-why="${esc(why)}" onclick="alert(this.dataset.why)">${isAdmin?'Edit / Hapus':'Edit'} terkunci</button>`:`<button class="dl-btn alt" ${at} onclick="editDoc(this)">Edit</button>${isAdmin?`<button class="dl-btn danger" ${at} onclick="deleteDoc(this)">Hapus</button>`:''}`}`;
+ return '<tr>'+c.cols.map(k=>`<td${k==='customer_name'?' class="dl-cust"':k==='sj'?' class="dl-sj"':''}>${cell(k)}</td>`).join('')+`<td>${act}</td></tr>`}
 function dRender(page){const s=DOCSTATE[page],c=DOCS[page],n0=s.rows.length,rows=dFilter(s.rows,s.f),pages=Math.max(1,Math.ceil(rows.length/s.size));
  if(s.page>pages)s.page=pages;if(s.page<1)s.page=1;const st=(s.page-1)*s.size,part=rows.slice(st,st+s.size),f=x=>x.toLocaleString('id-ID');
  $('dRows').innerHTML=part.length?part.map(r=>dRow(r,page)).join(''):`<tr><td class="empty" colspan="${c.cols.length+1}">Tidak ada data yang cocok dengan filter.</td></tr>`;
