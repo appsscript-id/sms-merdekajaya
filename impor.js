@@ -129,20 +129,28 @@ async function periksa(){
 }
 function tampil(h,rows){
   const daftar=a=>a.length?esc(a.join(', ')):'-';
-  const ada=h.sj_baru.length||h.nota_baru.length;
+  const beda=h.beda||[],ada=h.sj_baru.length||h.nota_baru.length||beda.length;
+  const tgl=t=>t.split('-').reverse().join('/');
+  const sisi=(judul,x)=>`<div style="min-width:0"><b>${judul}</b><div class="muted">${esc(x.nama)} · ${esc(tgl(x.tanggal))}<br>PO: ${esc(x.po||'-')} · SJ Customer: ${esc(x.sj_customer||'-')}</div><div class="tablewrap"><table><thead><tr><th>Uraian</th><th>Ukuran</th><th>Qty</th><th>Harga</th></tr></thead><tbody>`+
+    x.items.map(i=>`<tr><td>${esc(i.uraian)}</td><td>${esc(i.ukuran)}</td><td>${esc(angkaTeks(i.qty))} ${esc(i.satuan)}</td><td>${i.harga?esc(angkaTeks(i.harga)):'-'}</td></tr>`).join('')+`</tbody></table></div></div>`;
+  const konflik=beda.map((b,n)=>`<div class="panel"><b>Surat Jalan ${esc(b.sj)} berubah di Excel</b><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:10px 0">${sisi('Di aplikasi sekarang',b.lama)}${sisi('Di Excel',b.baru)}</div><label style="display:flex;gap:8px;align-items:center;font-weight:bold"><input type="checkbox" data-ganti="${n}" style="width:auto"> Ganti dengan data Excel</label></div>`).join('');
   $('im_hasil').innerHTML=`<div class="note"><b>Belum disimpan.</b><br>Surat Jalan baru (${h.sj_baru.length}): ${daftar(h.sj_baru)}<br>Nota baru (${h.nota_baru.length}): ${daftar(h.nota_baru)}<br>Barang baru: ${h.barang_baru}<br>Sudah ada di aplikasi, dilewati: ${h.sj_sudah_ada} Surat Jalan, ${h.nota_sudah_ada} Nota</div>`+
   (h.masalah.length?`<p class="error"><b>Perlu diperhatikan (${h.masalah.length}):</b><br>${h.masalah.map(esc).join('<br>')}</p>`:'')+
-  `<p class="muted">Contoh ${Math.min(rows.length,10)} baris terakhir:</p><div class="tablewrap"><table><thead><tr><th>SJ</th><th>Tanggal</th><th>Pelanggan</th><th>Uraian</th><th>Qty</th><th>Harga</th><th>Nota</th></tr></thead><tbody>`+
+  konflik+`<p class="muted">Contoh ${Math.min(rows.length,10)} baris terakhir:</p><div class="tablewrap"><table><thead><tr><th>SJ</th><th>Tanggal</th><th>Pelanggan</th><th>Uraian</th><th>Qty</th><th>Harga</th><th>Nota</th></tr></thead><tbody>`+
   rows.slice(-10).map(r=>`<tr><td>${esc(r.sj)}</td><td>${esc(r.tanggal==='SALAH'?'tidak terbaca':r.tanggal.split('-').reverse().join('/'))}</td><td>${esc(r.nama)}</td><td>${esc(r.uraian)}</td><td>${esc(angkaTeks(r.qty))}</td><td>${esc(angkaTeks(r.harga))}</td><td>${esc(r.faktur)}</td></tr>`).join('')+
   `</tbody></table></div>`+(ada?`<div class="actions"><button id="im_simpan">4. Simpan ke Aplikasi</button></div>`:'');
-  if(ada)$('im_simpan').onclick=simpan;
+  if(ada)$('im_simpan').onclick=()=>simpan(h);
 }
-async function simpan(){
-  const rows=SIAP;if(!rows||!await konfirmasi('Simpan data ini ke aplikasi?')||SIAP!==rows)return;
+async function simpan(periksaan){
+  const rows=SIAP;if(!rows)return;
+  const ganti={},nomor=[];
+  $('im_hasil').querySelectorAll('[data-ganti]:checked').forEach(c=>{const b=periksaan.beda[+c.dataset.ganti];ganti[b.kunci]=b.tanda;nomor.push(b.sj)});
+  if(!nomor.length&&!periksaan.sj_baru.length&&!periksaan.nota_baru.length)return alert('Centang dulu "Ganti dengan data Excel".');
+  if(!await konfirmasi((nomor.length?'Isi Surat Jalan '+nomor.join(', ')+' akan DIGANTI dengan data Excel.\n':'')+'Simpan ke aplikasi?')||SIAP!==rows)return;
   const tombol=$('im_simpan');tombol.disabled=true;tombol.textContent='Menyimpan...';
   try{
-    const h=await api('webImportExcel',TOKEN,rows,true);
-    alert(`Tersimpan: ${h.sj_baru.length} Surat Jalan dan ${h.nota_baru.length} Nota.`);
+    const h=await api('webImportExcel',TOKEN,rows,true,ganti);
+    alert(`Tersimpan: ${h.sj_baru.length} Surat Jalan baru, ${(h.sj_diganti||[]).length} diganti, ${h.nota_baru.length} Nota.`);
     halaman();
   }catch(e){alert(e.message+'\nKlik "Periksa Data" lagi untuk melihat apa yang sudah masuk.');batal()}
 }
