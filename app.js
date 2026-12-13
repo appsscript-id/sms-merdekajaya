@@ -112,25 +112,34 @@ function customerChanged(){let c=(BOOT.customers||[]).find(x=>x.customer_id===$(
 async function saveDelivery(){let customer=(BOOT.customers||[]).find(x=>x.customer_id===$('d_customer').value);let driver=(BOOT.drivers||[]).find(x=>x.driver_id===$('d_driver').value);let items=[...document.querySelectorAll('#items .itemrow')].map(r=>({uraian:r.querySelector('.i_desc').value.trim(),qty:angka(r.querySelector('.i_qty').value),satuan:r.querySelector('.i_unit').value,ukuran:r.querySelector('.i_size').value}));if(!$('d_date').value||!customer||items.some(x=>!x.uraian||x.qty<=0)){$('formMsg').textContent='Lengkapi tanggal, pelanggan, uraian barang, dan jumlah yang valid.';return}let data={delivery_no:numberValue('d_no'),tanggal:$('d_date').value,customer_id:customer.customer_id,customer_name:customer.nama,customer_po:$('d_po').value,sj_customer:$('d_sj').value,driver_id:driver?.driver_id||'',driver_name:driver?.nama_sopir||'',wilayah:$('d_region').value,items};try{$('saveDelivery').disabled=true;let r=await api('webCreateDelivery',TOKEN,data);$('formMsg').innerHTML=`<div class="note">Surat Jalan berhasil disimpan. Nomor: <b>${esc(r.delivery_no)}</b></div>`;await listPage('deliveries')}catch(e){$('formMsg').textContent=e.message;$('saveDelivery').disabled=false}}
 
 async function invoiceForm(){
-  let customers=BOOT.customers||[];
-  $('content').innerHTML=header('Buat Invoice / Nota','Pilih pelanggan, lalu pilih satu atau beberapa Surat Jalan yang belum ditagihkan.')+`
-  <div class="panel"><div class="formgrid">
-    <div class="field"><label>Nomor Nota</label><input id="iv_no" placeholder="Otomatis"></div>
-    <div class="field"><label>Tanggal Invoice *</label><input type="date" id="iv_date" value="${new Date().toISOString().slice(0,10)}" onchange="suggestNumber('INVOICE','iv_no','iv_date')"></div>
-    <div class="field"><label>Pelanggan *</label><select id="iv_customer" onchange="loadInvoiceDeliveries()"><option value="">Pilih pelanggan</option>${customers.map(c=>`<option value="${esc(c.customer_id)}">${esc(c.nama)}</option>`).join('')}</select></div>
-    <div class="field"><label>Nomor PO (opsional)</label><input id="iv_po"></div>
-    <div class="field"><label>Nomor SJ Pelanggan (opsional)</label><input id="iv_sj"></div>
-    <div class="field"><label>Jenis Invoice</label><input id="iv_type" placeholder="Contoh: Penjualan"></div>
-    <div class="field"><label>Wilayah</label><input id="iv_region"></div>
-  </div>
-  <div class="panel" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>Pilih Surat Jalan</b><button class="alt" onclick="segarkan();loadInvoiceDeliveries()">↻ Muat Surat Jalan</button></div>
-  <div id="iv_delivery_list" class="muted" style="padding:16px 0">Pilih pelanggan untuk menampilkan Surat Jalan yang tersedia.</div>
-  <div id="iv_selected_summary" class="note">Belum ada Surat Jalan dipilih.</div></div>
-  <div class="panel"><b>Harga barang</b><div id="iv_items" class="muted">Pilih Surat Jalan untuk mengisi harga.</div></div>
-  <div class="note">Satu Invoice dapat menggabungkan beberapa Surat Jalan. Surat Jalan yang sudah masuk Invoice tidak akan ditampilkan sebagai pilihan.</div>
-  <div class="actions"><button class="alt" onclick="listPage('invoices')">Batal</button><button id="saveInvoice" onclick="saveInvoice()">Simpan Invoice</button></div><div id="iv_msg"></div></div>`;
+  const customers=BOOT.customers||[],jumlah={};
+  customers.forEach(c=>jumlah[c.nama]=(jumlah[c.nama]||0)+1);
+  // Nama kembar diberi keterangan kota supaya tidak tertukar.
+  const label=c=>jumlah[c.nama]>1?c.nama+' ('+(c.kota||c.customer_id)+')':String(c.nama||'');
+  $('content').innerHTML=header('Buat Invoice / Nota','Pilih pelanggan, centang Surat Jalan, lalu isi harga.')+`
+  <div class="ivform">
+  <div class="panel"><b>1. Data Nota</b>
+    <div class="ivgrid">
+      <div class="field wide"><label for="iv_cust_q">Pelanggan *</label><input id="iv_cust_q" list="iv_cust_list" placeholder="Ketik nama pelanggan..." autocomplete="off" oninput="pilihPelanggan(this.value)"><datalist id="iv_cust_list">${customers.map(c=>`<option value="${esc(label(c))}">`).join('')}</datalist>
+        <select id="iv_customer" class="hidden">${['<option value=""></option>',...customers.map(c=>`<option value="${esc(c.customer_id)}" data-label="${esc(label(c))}">${esc(c.nama)}</option>`)].join('')}</select></div>
+      <div class="field"><label for="iv_no">Nomor Nota</label><input id="iv_no" placeholder="Otomatis"></div>
+      <div class="field"><label for="iv_date">Tanggal *</label><input type="date" id="iv_date" value="${new Date().toISOString().slice(0,10)}" onchange="suggestNumber('INVOICE','iv_no','iv_date')"></div>
+      <div class="field"><label for="iv_po">Nomor PO</label><input id="iv_po" placeholder="Opsional"></div>
+      <div class="field"><label for="iv_sj">SJ Pelanggan</label><input id="iv_sj" placeholder="Opsional"></div>
+      <div class="field"><label for="iv_region">Wilayah</label><input id="iv_region"></div>
+    </div></div>
+  <div class="panel"><div class="ivhead"><b>2. Pilih Surat Jalan</b><button class="alt dl-btn" onclick="segarkan();loadInvoiceDeliveries()">↻ Muat ulang</button></div>
+    <div id="iv_delivery_list" class="muted" style="padding:12px 0">Pilih pelanggan untuk menampilkan Surat Jalan yang belum ditagihkan.</div>
+    <div id="iv_selected_summary" class="muted">Belum ada Surat Jalan dipilih.</div></div>
+  <div class="panel"><b>3. Harga barang</b><div id="iv_items" class="muted">Pilih Surat Jalan untuk mengisi harga.</div></div>
+  <div class="ivbar"><span id="iv_msg" class="error" role="alert"></span><button class="alt" onclick="listPage('invoices')">Batal</button><button id="saveInvoice" onclick="saveInvoice()">Simpan Invoice</button></div>
+  </div>`;
   suggestNumber('INVOICE','iv_no','iv_date');
 }
+function pilihPelanggan(teks){const sel=$('iv_customer'),t=teks.trim().toLowerCase(),o=[...sel.options].find(x=>x.value&&x.dataset.label.toLowerCase()===t),id=o?o.value:'';
+  if(sel.value!==id){sel.value=id;loadInvoiceDeliveries()}}
+// Klik di mana saja pada baris untuk mencentang Surat Jalan.
+document.addEventListener('click',e=>{const tr=e.target.closest&&e.target.closest('#iv_delivery_list tbody tr');if(tr&&e.target.tagName!=='INPUT'){const c=tr.querySelector('.iv_check');if(c)c.click()}});
 let INVOICE_DELIVERIES=[];
 async function loadInvoiceDeliveries(){
   IV_DOCS={};IV_PRICE={};IV_SEQ++;IV_READY=false;$('iv_items').textContent='Pilih Surat Jalan untuk mengisi harga.';
@@ -147,7 +156,7 @@ async function loadInvoiceDeliveries(){
       $('iv_delivery_list').innerHTML='<div class="empty">Tidak ada Surat Jalan yang tersedia untuk pelanggan ini. Surat Jalan mungkin sudah masuk Invoice.</div>';
       return;
     }
-    $('iv_delivery_list').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Pilih</th><th>Nomor Surat Jalan</th><th>Tanggal</th><th>PO</th><th>Status</th></tr></thead><tbody>${INVOICE_DELIVERIES.map((d,i)=>`<tr><td><input type="checkbox" class="iv_check" value="${esc(d.delivery_id)}" onchange="updateInvoiceSelection()" style="width:auto"></td><td>${esc(d.delivery_no)}</td><td>${esc(d.tanggal)}</td><td>${esc(d.customer_po||'')}</td><td><span class="badge">${esc(d.status||'')}</span></td></tr>`).join('')}</tbody></table></div>`;
+    $('iv_delivery_list').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Pilih</th><th>Nomor Surat Jalan</th><th>Tanggal</th><th>PO</th><th>Status</th></tr></thead><tbody>${INVOICE_DELIVERIES.map((d,i)=>`<tr><td><input type="checkbox" class="iv_check" value="${esc(d.delivery_id)}" onchange="updateInvoiceSelection()" style="width:auto"></td><td>${esc(d.delivery_no)}</td><td>${esc(pTgl(d.tanggal))}</td><td>${esc(d.customer_po||'')}</td><td><span class="badge">${esc(d.status||'')}</span></td></tr>`).join('')}</tbody></table></div>`;
   }catch(e){$('iv_delivery_list').textContent='Gagal mengambil Surat Jalan: '+e.message;}
 }
 let IV_DOCS={},IV_PRICE={},IV_SEQ=0,IV_READY=false;
@@ -181,7 +190,7 @@ async function saveInvoice(){
   if(selected.some(d=>String(d.customer_id)!==String(customer.customer_id))){$('iv_msg').textContent='Semua Surat Jalan harus berasal dari pelanggan yang sama.';return;}
   const inputs=[...document.querySelectorAll('.iv_price')];
   if(!IV_READY||!inputs.length||inputs.some(x=>x.value===''||angka(x.value)<0)){$('iv_msg').textContent='Tunggu rincian barang tampil, lalu isi harga setiap baris.';return;}
-  const data={prices:inputs.map(x=>({delivery_detail_id:x.dataset.id,harga_satuan:angka(x.value)})),invoice_no:numberValue('iv_no'),tanggal:$('iv_date').value,customer_id:customer.customer_id,customer_name:customer.nama,customer_po:$('iv_po').value,sj_customer:$('iv_sj').value,jenis:$('iv_type').value,wilayah:$('iv_region').value,delivery_ids:ids};
+  const data={prices:inputs.map(x=>({delivery_detail_id:x.dataset.id,harga_satuan:angka(x.value)})),invoice_no:numberValue('iv_no'),tanggal:$('iv_date').value,customer_id:customer.customer_id,customer_name:customer.nama,customer_po:$('iv_po').value,sj_customer:$('iv_sj').value,jenis:'',wilayah:$('iv_region').value,delivery_ids:ids};
   try{
     $('saveInvoice').disabled=true;
     const r=await api('webInvoiceHarga',TOKEN,data);
