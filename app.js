@@ -22,6 +22,7 @@ const $=id=>document.getElementById(id);
 .ddshow::after{content:'\\1F4C5';position:absolute;right:10px;font-size:13px;opacity:.6}
 #content .ivgrid .ddshow{height:42px}
 @media(max-width:760px){#content .ivgrid{grid-template-columns:1fr 1fr}#content .ivgrid .field.wide{grid-column:1/-1}}
+#content .ivform,#content .head:has(+.ivform){max-width:1100px;margin-left:auto;margin-right:auto}
 #content table.ivsj{width:100%}
 #content table.ivsj th,#content table.ivsj td{text-align:center;vertical-align:middle}
 #content table.ivsj input[type=checkbox]{margin:0 auto;display:block}
@@ -182,7 +183,23 @@ async function invoiceForm(){
   <div class="actions"><button class="alt" onclick="listPage('invoices')">Batal</button><button id="saveInvoice" onclick="saveInvoice()">Simpan Invoice</button></div><div id="iv_msg"></div></div>`;
   suggestNumber('INVOICE','iv_no','iv_date');
 }
-let INVOICE_DELIVERIES=[];
+let INVOICE_DELIVERIES=[],IV_PRE=null;
+// Ambil rincian barang semua Surat Jalan yang tampil di latar belakang, supaya tabel harga langsung muncul saat dicentang.
+function muatRincianAwal(){
+  const store=IV_DOCS,ids=INVOICE_DELIVERIES.map(d=>String(d.delivery_id));
+  const simpan=(id,doc)=>{if(!store[id])store[id]=doc};
+  IV_PRE=(async()=>{
+    try{
+      const map=await api('webInvoiceHarga',TOKEN,{invoice_id:'@',delivery_ids:ids});
+      if(!map||typeof map!=='object')throw new Error('x');
+      ids.forEach(id=>{if(map[id])simpan(id,{header:{delivery_no:map[id].delivery_no},items:map[id].items||[]})});
+    }catch(e){
+      // Server lama: ambil satu per satu, beberapa sekaligus.
+      const antre=ids.slice();
+      await Promise.all(Array.from({length:4},async()=>{while(antre.length){const id=antre.shift();try{simpan(id,await api('webGetDocument',TOKEN,'SURAT_JALAN',id))}catch(e2){}}}));
+    }
+  })();
+}
 async function loadInvoiceDeliveries(){
   IV_DOCS={};IV_PRICE={};IV_SEQ++;IV_READY=false;$('iv_items').textContent='Pilih Surat Jalan untuk mengisi harga.';
   const customerId=$('iv_customer').value;
@@ -199,7 +216,8 @@ async function loadInvoiceDeliveries(){
       $('iv_delivery_list').innerHTML='<div class="empty">Tidak ada Surat Jalan yang tersedia untuk pelanggan ini. Surat Jalan mungkin sudah masuk Invoice.</div>';
       return;
     }
-    $('iv_delivery_list').innerHTML=`<div class="tablewrap"><table class="ivsj"><thead><tr><th>Pilih</th><th>Nomor Surat Jalan</th><th>Nomor Surat Jalan Pelanggan</th><th>Nomor PO</th><th>Status</th></tr></thead><tbody>${INVOICE_DELIVERIES.map((d,i)=>`<tr><td><input type="checkbox" class="iv_check" value="${esc(d.delivery_id)}" onchange="updateInvoiceSelection()" style="width:auto"></td><td>${esc(d.delivery_no)}</td><td>${esc(d.sj_customer||'')}</td><td>${esc(d.customer_po||'')}</td><td><span class="badge">${String(d.status).toUpperCase().trim()==='FINAL_LEGACY'?'Data lama, belum ada Nota':esc(d.status||'')}</span></td></tr>`).join('')}</tbody></table></div>`;
+    $('iv_delivery_list').innerHTML=`<div class="tablewrap"><table class="ivsj"><thead><tr><th>Pilih</th><th>Nomor Surat Jalan</th><th>Tanggal Surat Jalan</th><th>Nomor Surat Jalan Pelanggan</th><th>Nomor PO</th><th>Status</th></tr></thead><tbody>${INVOICE_DELIVERIES.map((d,i)=>`<tr><td><input type="checkbox" class="iv_check" value="${esc(d.delivery_id)}" onchange="updateInvoiceSelection()" style="width:auto"></td><td>${esc(d.delivery_no)}</td><td>${esc(pTgl(d.tanggal))}</td><td>${esc(d.sj_customer||'')}</td><td>${esc(d.customer_po||'')}</td><td><span class="badge">${String(d.status).toUpperCase().trim()==='FINAL_LEGACY'?'Data lama, belum ada Nota':esc(d.status||'')}</span></td></tr>`).join('')}</tbody></table></div>`;
+    muatRincianAwal();
   }catch(e){$('iv_delivery_list').textContent=/Invoice tidak ditemukan/.test(e.message)?'Server masih memakai Harga.gs lama. Perbarui file itu, lalu deploy versi baru.':'Gagal mengambil Surat Jalan: '+e.message;}
 }
 let IV_DOCS={},IV_PRICE={},IV_SEQ=0,IV_READY=false;
@@ -208,7 +226,7 @@ async function updateInvoiceSelection(){
   IV_READY=false;
   $('iv_selected_summary').textContent=ids.length?ids.length+' Surat Jalan dipilih.':'Belum ada Surat Jalan dipilih.';
   if(!ids.length){box.textContent='Pilih Surat Jalan untuk mengisi harga.';return}
-  box.textContent='Mengambil rincian barang...';
+  if(ids.some(id=>!IV_DOCS[id])){box.textContent='Mengambil rincian barang...';if(IV_PRE)await IV_PRE.catch(()=>{});if(seq!==IV_SEQ)return}
   try{
     const docs=await Promise.all(ids.map(async id=>IV_DOCS[id]||(IV_DOCS[id]=await api('webGetDocument',TOKEN,'SURAT_JALAN',id))));
     if(seq!==IV_SEQ)return;
