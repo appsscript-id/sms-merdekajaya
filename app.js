@@ -24,6 +24,16 @@ const $=id=>document.getElementById(id);
 @media(max-width:760px){#content .ivgrid{grid-template-columns:1fr 1fr}#content .ivgrid .field.wide{grid-column:1/-1}}
 #content .ivform,#content .head:has(+.ivform){max-width:1100px;margin-left:auto;margin-right:auto}
 #content table.ivsj{width:100%}
+#content table.ivhrg{width:100%;table-layout:fixed}
+#content table.ivhrg th:nth-child(1){width:13%}
+#content table.ivhrg th:nth-child(3){width:14%}
+#content table.ivhrg th:nth-child(4){width:22%}
+#content table.ivhrg th:nth-child(5){width:20%}
+#content table.ivhrg td{vertical-align:middle;overflow-wrap:anywhere}
+#content table.ivhrg td:nth-child(1),#content table.ivhrg td:nth-child(3),#content table.ivhrg th{text-align:center}
+#content table.ivhrg td:nth-child(4) input{width:100%;box-sizing:border-box;text-align:right}
+#content table.ivhrg td:nth-child(5){text-align:right;white-space:nowrap}
+#content table.ivhrg th:nth-child(2){text-align:left}
 #content table.ivsj th,#content table.ivsj td{text-align:center;vertical-align:middle}
 #content table.ivsj input[type=checkbox]{margin:0 auto;display:block}
 `;document.head.appendChild(st)})();
@@ -232,7 +242,7 @@ async function updateInvoiceSelection(){
     if(seq!==IV_SEQ)return;
     const rows=docs.flatMap(d=>(d.items||[]).map(i=>{const key=i.delivery_detail_id,qty=Number(i.qty||0),lama=Number(i.harga_satuan||0)||(qty?Number(i.jumlah||0)/qty:0),harga=key in IV_PRICE?IV_PRICE[key]:(lama||'');
       return `<tr><td>${esc(d.header.delivery_no)}</td><td>${esc(i.uraian)} ${esc(i.ukuran)}</td><td>${qty.toLocaleString('id-ID')} ${esc(i.satuan)}</td><td><input class="iv_price allocinput" type="text" inputmode="decimal" data-angka aria-label="Harga satuan ${esc(i.uraian)}" data-id="${esc(key)}" data-qty="${qty}" value="${key in IV_PRICE?harga:angkaTeks(harga)}" oninput="hitungInvoice()"></td><td class="iv_sum"></td></tr>`}));
-    box.innerHTML=`<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>No. SJ</th><th>Uraian</th><th>Qty</th><th>Harga satuan</th><th>Jumlah</th></tr></thead><tbody>${rows.join('')}</tbody></table></div><div id="iv_total" class="paytotal"></div>`;
+    box.innerHTML=`<div class="tablewrap" style="margin-top:12px"><table class="ivhrg"><thead><tr><th>No. SJ</th><th>Uraian</th><th>Qty</th><th>Harga satuan</th><th>Jumlah</th></tr></thead><tbody>${rows.join('')}</tbody></table></div><div id="iv_total" class="paytotal"></div>`;
     hitungInvoice();IV_READY=true;
   }catch(e){if(seq===IV_SEQ)box.textContent='Gagal mengambil rincian: '+e.message}
 }
@@ -514,7 +524,7 @@ function invoiceEdit(doc){const h=doc.header,v=x=>esc(x||'');
 <div class="actions"><button class="alt" onclick="listPage('invoices')">Batal</button><button id="saveInvoiceEdit" onclick="saveInvoiceEdit('${esc(h.invoice_id)}')">Simpan Perubahan</button></div><div id="iv_msg"></div></div>`;muatHargaEdit(h.invoice_id)}
 let EDIT_HARGA=null;
 function tampilHarga(id,items){
-  $('iv_items').innerHTML=`<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>No. SJ</th><th>Uraian</th><th>Qty</th><th>Harga satuan</th><th>Jumlah</th></tr></thead><tbody>${items.map(i=>{const qty=Number(i.qty||0),harga=Number(i.harga_satuan||0)||(qty?Number(i.jumlah||0)/qty:0);return `<tr><td>${esc(i.sj)}</td><td>${esc(i.uraian)} ${esc(i.ukuran)}</td><td>${qty.toLocaleString('id-ID')} ${esc(i.satuan)}</td><td><input class="iv_price allocinput" type="text" inputmode="decimal" data-angka aria-label="Harga satuan ${esc(i.uraian)}" data-id="${esc(i.delivery_detail_id)}" data-qty="${qty}" value="${angkaTeks(harga)}" oninput="hitungInvoice()"></td><td class="iv_sum"></td></tr>`}).join('')}</tbody></table></div><div id="iv_total" class="paytotal"></div>`;
+  $('iv_items').innerHTML=`<div class="tablewrap" style="margin-top:12px"><table class="ivhrg"><thead><tr><th>No. SJ</th><th>Uraian</th><th>Qty</th><th>Harga satuan</th><th>Jumlah</th></tr></thead><tbody>${items.map(i=>{const qty=Number(i.qty||0),harga=Number(i.harga_satuan||0)||(qty?Number(i.jumlah||0)/qty:0);return `<tr><td>${esc(i.sj)}</td><td>${esc(i.uraian)} ${esc(i.ukuran)}</td><td>${qty.toLocaleString('id-ID')} ${esc(i.satuan)}</td><td><input class="iv_price allocinput" type="text" inputmode="decimal" data-angka aria-label="Harga satuan ${esc(i.uraian)}" data-id="${esc(i.delivery_detail_id)}" data-qty="${qty}" value="${angkaTeks(harga)}" oninput="hitungInvoice()"></td><td class="iv_sum"></td></tr>`}).join('')}</tbody></table></div><div id="iv_total" class="paytotal"></div>`;
   $('iv_sjlist').textContent=[...new Set(items.map(i=>i.sj))].join(', ')||'-';
   IV_PRICE={};hitungInvoice();EDIT_HARGA={id,awal:JSON.stringify(bacaHarga())};
   if(DRAFT[id]){document.querySelectorAll('.iv_price').forEach(el=>{const p=DRAFT[id].find(x=>x.delivery_detail_id===el.dataset.id);if(p)el.value=angkaTeks(p.harga_satuan)});hitungInvoice()}}
