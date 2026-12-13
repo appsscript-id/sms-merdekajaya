@@ -141,7 +141,7 @@ async function loadInvoiceDeliveries(){
   if(!customerId){$('iv_delivery_list').textContent='Pilih pelanggan terlebih dahulu.';return;}
   try{
     const all=await api('webList',TOKEN,'Delivery_Header');
-    INVOICE_DELIVERIES=all.filter(d=>String(d.customer_id)===String(customerId)&&String(d.status||'').toUpperCase()!=='INVOICED');
+    INVOICE_DELIVERIES=all.filter(d=>String(d.customer_id)===String(customerId)&&!['INVOICED','FINAL_LEGACY'].includes(String(d.status||'').toUpperCase().trim()));
     if(!INVOICE_DELIVERIES.length){
       $('iv_delivery_list').innerHTML='<div class="empty">Tidak ada Surat Jalan yang tersedia untuk pelanggan ini. Surat Jalan mungkin sudah masuk Invoice.</div>';
       return;
