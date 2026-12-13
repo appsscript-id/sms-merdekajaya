@@ -1,5 +1,33 @@
 let TOKEN='',USER=null,BOOT=null;
 const $=id=>document.getElementById(id);
+
+/* ===== Dialog kustom (pengganti alert/confirm/prompt bawaan browser) + tata letak form Invoice ===== */
+(function(){const st=document.createElement('style');st.textContent=`
+.mjdlg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:99999;padding:16px}
+.mjdlg .box{background:#fff;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:22px 22px 16px;width:100%;max-width:400px;font-size:14px;color:#1e293b}
+.mjdlg .msg{white-space:pre-line;line-height:1.5;margin-bottom:16px}
+.mjdlg input{width:100%;box-sizing:border-box;margin-bottom:16px;text-align:center}
+.mjdlg .btns{display:flex;justify-content:flex-end;gap:8px}
+#content .ivgrid{display:grid;grid-template-columns:1fr 1fr 2fr 1fr;gap:14px 16px;align-items:end}
+#content .ivgrid .field{margin:0;min-width:0}
+#content .ivgrid .field label{display:block;margin-bottom:6px;text-align:center}
+#content .ivgrid .field input,#content .ivgrid .field select{width:100%;box-sizing:border-box;height:42px;text-align:center;text-align-last:center}
+@media(max-width:760px){#content .ivgrid{grid-template-columns:1fr 1fr}#content .ivgrid .field.wide{grid-column:1/-1}}
+#content table.ivsj{width:100%}
+#content table.ivsj th,#content table.ivsj td{text-align:center;vertical-align:middle}
+#content table.ivsj input[type=checkbox]{margin:0 auto;display:block}
+`;document.head.appendChild(st)})();
+function mjDialog(msg,mode,def){return new Promise(res=>{
+  const o=document.createElement('div');o.className='mjdlg noprint';
+  o.innerHTML='<div class="box"><div class="msg"></div>'+(mode==='prompt'?'<input id="mjdlgIn">':'')+'<div class="btns">'+(mode!=='alert'?'<button class="alt" data-v="0">Batal</button>':'')+'<button data-v="1">OK</button></div></div>';
+  o.querySelector('.msg').textContent=String(msg==null?'':msg);
+  const inp=o.querySelector('input');if(inp)inp.value=def==null?'':def;
+  const done=ok=>{o.remove();res(mode==='prompt'?(ok?inp.value:null):ok)};
+  o.querySelectorAll('button').forEach(b=>b.onclick=()=>done(b.dataset.v==='1'));
+  o.addEventListener('keydown',e=>{if(e.key==='Escape')done(false);if(e.key==='Enter')done(true)});
+  document.body.appendChild(o);(inp||o.querySelector('button[data-v="1"]')).focus();if(inp)inp.select()})}
+window.alert=m=>{mjDialog(m,'alert')};
+const konfirmasi=m=>mjDialog(m,'confirm'),tanya=(m,d)=>mjDialog(m,'prompt',d);
 const TITLES={dashboard:'Dashboard',customers:'Data Pelanggan',drivers:'Data Sopir',deliveries:'Surat Jalan',invoices:'Invoice / Nota',payments:'Pembayaran',reports:'Laporan',settings:'Pengaturan'};
 const SHEETS={customers:'Customers',drivers:'Drivers',deliveries:'Delivery_Header',invoices:'Invoice_Header',payments:'Payments'};
 // Alamat Web App (Apps Script) - isi dengan URL yang berakhiran /exec
@@ -88,7 +116,7 @@ payments:{name:'Pembayaran',cols:[['Tanggal','tanggal_bayar'],['Pelanggan','nama
 async function suggestNumber(type,inputId,dateId){const el=$(inputId);if(el.value&&el.value!==el.dataset.auto)return;try{const n=await api('webNextNumber',TOKEN,type,$(dateId).value);if(el.value&&el.value!==el.dataset.auto)return;el.value=n;el.dataset.auto=n}catch(e){el.placeholder='Otomatis'}}
 function numberValue(id){const el=$(id);return el.value===el.dataset.auto?'':el.value.trim()}
 function renumberButton(type,id,no){return ` <button class="alt" style="padding:3px 7px;font-size:10px" data-type="${type}" data-id="${esc(id)}" data-no="${esc(no)}" onclick="renumber(this)">Ubah</button>`}
-async function renumber(btn){const d=btn.dataset,no=prompt('Nomor baru:',d.no);if(no===null||no.trim()===d.no)return;try{btn.disabled=true;await api('webRenumber',TOKEN,d.type,d.id,no);await listPage(d.type==='INVOICE'?'invoices':'deliveries')}catch(e){alert(e.message);btn.disabled=false}}
+async function renumber(btn){const d=btn.dataset,no=await tanya('Nomor baru:',d.no);if(no===null||no.trim()===d.no)return;try{btn.disabled=true;await api('webRenumber',TOKEN,d.type,d.id,no);await listPage(d.type==='INVOICE'?'invoices':'deliveries')}catch(e){alert(e.message);btn.disabled=false}}
 function filterRows(){let q=$('q').value.toLowerCase();document.querySelectorAll('#rows tr').forEach(r=>r.style.display=r.innerText.toLowerCase().includes(q)?'':'none')}
 function masterForm(type){let customer=type==='customer';$('content').innerHTML=header(customer?'Tambah Pelanggan':'Tambah Sopir','Lengkapi data berikut. Data akan disimpan ke database.')+`<div class="panel"><div class="formgrid">
 ${field('Nama '+(customer?'Pelanggan':'Sopir'),'m_name',true)}
@@ -118,9 +146,8 @@ async function invoiceForm(){
     <div class="field"><label for="iv_no">Nomor Nota</label><input id="iv_no" placeholder="Otomatis"></div>
     <div class="field"><label for="iv_date">Tanggal Invoice *</label><input type="date" id="iv_date" value="${new Date().toISOString().slice(0,10)}" onchange="suggestNumber('INVOICE','iv_no','iv_date')"></div>
     <div class="field wide"><label for="iv_customer">Pelanggan *</label><select id="iv_customer" onchange="loadInvoiceDeliveries()"><option value="">Pilih pelanggan</option>${customers.map(c=>`<option value="${esc(c.customer_id)}">${esc(c.nama)}</option>`).join('')}</select></div>
-    <div class="field"><label for="iv_po">Nomor PO (opsional)</label><input id="iv_po"></div>
-    <div class="field"><label for="iv_sj">Nomor SJ Pelanggan (opsional)</label><input id="iv_sj"></div>
     <div class="field"><label for="iv_region">Wilayah</label><input id="iv_region"></div>
+    <input type="hidden" id="iv_po"><input type="hidden" id="iv_sj">
   </div>
   <div class="panel" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>Pilih Surat Jalan</b><button class="alt" onclick="segarkan();loadInvoiceDeliveries()">↻ Muat Surat Jalan</button></div>
   <div id="iv_delivery_list" class="muted" style="padding:16px 0">Pilih pelanggan untuk menampilkan Surat Jalan yang tersedia.</div>
@@ -147,7 +174,7 @@ async function loadInvoiceDeliveries(){
       $('iv_delivery_list').innerHTML='<div class="empty">Tidak ada Surat Jalan yang tersedia untuk pelanggan ini. Surat Jalan mungkin sudah masuk Invoice.</div>';
       return;
     }
-    $('iv_delivery_list').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Pilih</th><th>Nomor Surat Jalan</th><th>Tanggal</th><th>PO</th><th>Status</th></tr></thead><tbody>${INVOICE_DELIVERIES.map((d,i)=>`<tr><td><input type="checkbox" class="iv_check" value="${esc(d.delivery_id)}" onchange="updateInvoiceSelection()" style="width:auto"></td><td>${esc(d.delivery_no)}</td><td>${esc(pTgl(d.tanggal))}</td><td>${esc(d.customer_po||'')}</td><td><span class="badge">${String(d.status).toUpperCase().trim()==='FINAL_LEGACY'?'Data lama, belum ada Nota':esc(d.status||'')}</span></td></tr>`).join('')}</tbody></table></div>`;
+    $('iv_delivery_list').innerHTML=`<div class="tablewrap"><table class="ivsj"><thead><tr><th>Pilih</th><th>Nomor Surat Jalan</th><th>Nomor Surat Jalan Pelanggan</th><th>Nomor PO</th><th>Status</th></tr></thead><tbody>${INVOICE_DELIVERIES.map((d,i)=>`<tr><td><input type="checkbox" class="iv_check" value="${esc(d.delivery_id)}" onchange="updateInvoiceSelection()" style="width:auto"></td><td>${esc(d.delivery_no)}</td><td>${esc(d.sj_customer||'')}</td><td>${esc(d.customer_po||'')}</td><td><span class="badge">${String(d.status).toUpperCase().trim()==='FINAL_LEGACY'?'Data lama, belum ada Nota':esc(d.status||'')}</span></td></tr>`).join('')}</tbody></table></div>`;
   }catch(e){$('iv_delivery_list').textContent=/Invoice tidak ditemukan/.test(e.message)?'Server masih memakai Harga.gs lama. Perbarui file itu, lalu deploy versi baru.':'Gagal mengambil Surat Jalan: '+e.message;}
 }
 let IV_DOCS={},IV_PRICE={},IV_SEQ=0,IV_READY=false;
@@ -433,14 +460,12 @@ async function saveDeliveryEdit(id){const h=EDITDOC.header;
  const data={delivery_no:numberValue('d_no'),tanggal:$('d_date').value,customer_id:customer.customer_id,customer_name:customer.nama,customer_po:$('d_po').value,sj_customer:$('d_sj').value,driver_id:driver?driver.driver_id:'',driver_name:driver?driver.nama_sopir:'',wilayah:$('d_region').value,items};
  try{$('saveDelivery').disabled=true;await api('webUpdateDelivery',TOKEN,id,data);await listPage('deliveries')}catch(e){$('formMsg').textContent=e.message;$('saveDelivery').disabled=false}}
 function invoiceEdit(doc){const h=doc.header,v=x=>esc(x||'');
- $('content').innerHTML=header('Edit Invoice / Nota','Nomor '+esc(h.invoice_no)+' · '+esc(h.customer_name))+`<div class="panel"><div class="formgrid">
+ $('content').innerHTML=header('Edit Invoice / Nota','Nomor '+esc(h.invoice_no)+' · '+esc(h.customer_name))+`<div class="panel"><div class="ivgrid">
 <div class="field"><label>Nomor Nota</label><input id="iv_no" value="${v(h.invoice_no)}"></div>
 <div class="field"><label>Tanggal Invoice *</label><input type="date" id="iv_date" value="${esc(String(h.tanggal).slice(0,10))}"></div>
-<div class="field"><label>Pelanggan</label><input value="${v(h.customer_name)}" disabled></div>
-<div class="field"><label>Nomor PO</label><input id="iv_po" value="${v(h.customer_po)}"></div>
-<div class="field"><label>Nomor SJ Pelanggan</label><input id="iv_sj" value="${v(h.sj_customer)}"></div>
-<div class="field"><label>Jenis Invoice</label><input id="iv_type" value="${v(h.jenis)}"></div>
-<div class="field"><label>Wilayah</label><input id="iv_region" value="${v(h.wilayah)}"></div></div>
+<div class="field wide"><label>Pelanggan</label><input value="${v(h.customer_name)}" disabled></div>
+<div class="field"><label>Wilayah</label><input id="iv_region" value="${v(h.wilayah)}"></div>
+<input type="hidden" id="iv_po" value="${v(h.customer_po)}"><input type="hidden" id="iv_sj" value="${v(h.sj_customer)}"><input type="hidden" id="iv_type" value="${v(h.jenis)}"></div>
 <div class="note">Surat Jalan di Invoice ini: <b id="iv_sjlist">${esc((doc.sj_list||[]).join(', ')||'...')}</b>. Untuk mengganti Surat Jalan, hapus Invoice ini lalu buat ulang.</div>
 <div class="panel"><b>Harga barang</b><div id="iv_items" class="muted">Mengambil rincian barang...</div></div>
 <div class="actions"><button class="alt" onclick="listPage('invoices')">Batal</button><button id="saveInvoiceEdit" onclick="saveInvoiceEdit('${esc(h.invoice_id)}')">Simpan Perubahan</button></div><div id="iv_msg"></div></div>`;muatHargaEdit(h.invoice_id)}
@@ -496,7 +521,7 @@ function saveInvoiceEdit(id){
   })();
 }
 async function deleteDoc(btn){const d=btn.dataset,inv=d.type==='INVOICE';
- if(!confirm((inv?'Hapus Invoice ':'Hapus Surat Jalan ')+d.no+'?\n\n'+(inv?'Surat Jalan di dalamnya akan kembali berstatus DRAFT.\n':'Rincian barangnya ikut terhapus.\n')+'Tindakan ini tidak dapat dibatalkan.'))return;
+ if(!await konfirmasi((inv?'Hapus Invoice ':'Hapus Surat Jalan ')+d.no+'?\n\n'+(inv?'Surat Jalan di dalamnya akan kembali berstatus DRAFT.\n':'Rincian barangnya ikut terhapus.\n')+'Tindakan ini tidak dapat dibatalkan.'))return;
  btn.disabled=true;try{const r=await api('webDeleteDocument',TOKEN,d.type,d.id);await listPage(inv?'invoices':'deliveries');alert(r.message)}catch(e){alert(e.message);btn.disabled=false}}
 
 /* ===== Pengaturan ===== */
