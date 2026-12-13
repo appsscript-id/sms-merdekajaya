@@ -631,10 +631,10 @@ function bacaHarga(){return [...document.querySelectorAll('.iv_price')].map(x=>(
 /* Simpan di latar belakang: layar langsung kembali ke daftar. */
 const MENYIMPAN=new Set(),DRAFT={};
 window.addEventListener('beforeunload',e=>{if(MENYIMPAN.size){e.preventDefault();e.returnValue=''}});
-function kabar(teks,aksi){let el=$('kabar');if(!el){el=document.createElement('div');el.id='kabar';el.className='noprint';el.setAttribute('role','status');document.body.appendChild(el)}
+function kabar(teks,aksi,ms){let el=$('kabar');if(!el){el=document.createElement('div');el.id='kabar';el.className='noprint';el.setAttribute('role','status');document.body.appendChild(el)}
   clearTimeout(el.timer);el.textContent=teks;el.classList.remove('hidden');
   if(aksi){const b=document.createElement('button');b.textContent='Buka lagi';b.onclick=()=>{el.classList.add('hidden');aksi()};el.appendChild(b)}
-  else if(!MENYIMPAN.size)el.timer=setTimeout(()=>el.classList.add('hidden'),3000)}
+  else if(!MENYIMPAN.size)el.timer=setTimeout(()=>el.classList.add('hidden'),ms||3000)}
 const kunci=(fn,arg)=>JSON.stringify([fn,[TOKEN,arg]]);
 function isiCache(key,v){CACHE.set(key,{t:Date.now(),v,p:Promise.resolve(v)})}
 // Data lain tetap bisa ditampilkan, tetapi diambil ulang saat dibuka.
@@ -687,14 +687,14 @@ async function setDeliveryActive(btn){const d=btn.dataset,aktif=d.aktif==='1',id
  kabar(nama+(aktif?' diaktifkan kembali.':' dinonaktifkan.'));
  send('webSetDeliveryActive',token,id,aktif).then(()=>{
   MENYIMPAN.delete(id);if(token!==TOKEN)return;
-  tandaiLama();siapkanData();
+  tandaiLama();siapkanData();kabar(nama+(aktif?' diaktifkan kembali.':' dinonaktifkan.'));
  }).catch(e=>{
   MENYIMPAN.delete(id);if(token!==TOKEN)return;
   if(lama){isiCache(key,lama);if(DOCSTATE.deliveries)DOCSTATE.deliveries.rows=lama}
   tandaiLama();
   if(diIv&&$('iv_delivery_list'))loadInvoiceDeliveries();
   else if(store('mj_page')==='deliveries'&&$('dRows')&&DOCSTATE.deliveries)dRender('deliveries');
-  kabar('GAGAL mengubah status '+nama+': '+e.message+' Tampilan dikembalikan.');
+  kabar('GAGAL mengubah status '+nama+': '+e.message+' Tampilan dikembalikan.',null,10000);
  });
 }
 async function deleteDoc(btn){const d=btn.dataset,inv=d.type==='INVOICE';
