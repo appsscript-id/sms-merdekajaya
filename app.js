@@ -11,7 +11,7 @@ try{JSON.parse(sessionStorage.getItem(SIMPAN)||'[]').forEach(([k,v])=>CACHE.set(
 function simpanCache(){try{sessionStorage.setItem(SIMPAN,JSON.stringify([...CACHE].filter(([k,c])=>c.v!==undefined&&langsung(...JSON.parse(k))).map(([k,c])=>[k,c.v])))}catch(e){store(SIMPAN,null)}}
 function segarkan(){GEN++;CACHE.clear();store(SIMPAN,null)}
 // Daftar menu boleh tampil dari data terakhir. Data untuk diedit/dicetak tidak.
-function langsung(fn,args){return ['webDashboard','webList','webReports'].includes(fn)||(fn==='webInvoiceHarga'&&args[1].invoice_id==='*')||(fn==='webPengaturan'&&['getCompany','listUsers'].includes(args[1]))}
+function langsung(fn,args){return ['webDashboard','webList','webReports'].includes(fn)||(fn==='webInvoiceHarga'&&['*','#'].includes(args[1].invoice_id))||(fn==='webPengaturan'&&['getCompany','listUsers'].includes(args[1]))}
 function ambil(key,fn,args,lama){const gen=GEN,c={t:Date.now(),v:lama&&lama.v,p:null},minta=send(fn,...args);
   c.p=lama&&lama.v!==undefined?lama.p:minta;CACHE.set(key,c);
   minta.then(v=>{if(gen!==GEN)return;const berubah=lama&&lama.v!==undefined&&JSON.stringify(v)!==JSON.stringify(lama.v);c.v=v;c.p=minta;simpanCache();if(berubah)tampilUlang(fn,args,JSON.parse(JSON.stringify(v)))},
@@ -30,6 +30,7 @@ function api(fn,...args){
 function tampilUlang(fn,args,v){if(!TOKEN)return;const page=store('mj_page'),fokus=document.activeElement;
   if($('content').contains(fokus)&&/INPUT|SELECT|TEXTAREA/.test(fokus.tagName))return;
   if(fn==='webDashboard'&&page==='dashboard')dashboard();
+  else if(fn==='webInvoiceHarga'&&args[1].invoice_id==='#'&&page==='invoices'&&$('dRows')&&DOCSTATE.invoices)dRender(page);
   else if(fn==='webList'&&SHEETS[page]===args[1]){
     if(DOCS[page]){if($('dRows')&&DOCSTATE[page]){DOCSTATE[page].rows=dSort(v);dRender(page)}}
     else if($('rows')&&$('q')&&!$('q').value)listPage(page)}
@@ -37,7 +38,7 @@ function tampilUlang(fn,args,v){if(!TOKEN)return;const page=store('mj_page'),fok
 }
 // Ambil data semua menu di latar belakang.
 function siapkanData(){if(!TOKEN)return;const today=new Date().toISOString().slice(0,10);
-  [['webDashboard'],...Object.values(SHEETS).map(x=>['webList',x]),['webReports',{start_date:today.slice(0,8)+'01',end_date:today,customer_id:''}],['webPengaturan','getCompany'],['webInvoiceHarga',{invoice_id:'*'}],...(USER&&USER.role==='ADMIN'?[['webPengaturan','listUsers']]:[])]
+  [['webDashboard'],...Object.values(SHEETS).map(x=>['webList',x]),['webReports',{start_date:today.slice(0,8)+'01',end_date:today,customer_id:''}],['webPengaturan','getCompany'],['webInvoiceHarga',{invoice_id:'#'}],['webInvoiceHarga',{invoice_id:'*'}],...(USER&&USER.role==='ADMIN'?[['webPengaturan','listUsers']]:[])]
     .forEach(([fn,...a])=>api(fn,TOKEN,...a).catch(()=>{}))}
 function send(fn,...args){
   return callApi(fn,...args).catch(e=>{if(TOKEN&&fn!=='webLogout'&&/Sesi (telah berakhir|tidak ditemukan)/.test(e.message))showLogin(e.message);throw e});
@@ -54,6 +55,14 @@ function callApi(fn,...args){
     .catch(e=>{throw e instanceof TypeError?new Error('Tidak dapat terhubung ke server. Periksa koneksi internet.'):e});
 }
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"\'":'&#39;'}[c]))}
+/* Angka format Indonesia: titik = ribuan, koma = desimal. */
+function angka(v){return Number(String(v??'').replace(/\./g,'').replace(',','.'))||0}
+function angkaTeks(v){return v===''||v===null||v===undefined?'':Number(v).toLocaleString('id-ID',{maximumFractionDigits:4})}
+function rapikan(teks){const [bulat,...des]=teks.replace(/[^\d,]/g,'').split(',');const b=bulat.replace(/^0+(?=\d)/,'').replace(/\B(?=(\d{3})+(?!\d))/g,'.');return des.length?(b||'0')+','+des.join('').slice(0,4):b}
+// Fase capture: angka dirapikan sebelum total dihitung.
+document.addEventListener('input',e=>{const el=e.target;if(!el.matches||!el.matches('[data-angka]'))return;
+  const posisi=el.value.slice(0,el.selectionStart).replace(/[^\d,]/g,'').length;el.value=rapikan(el.value);
+  let i=0,n=0;while(i<el.value.length&&n<posisi){if(el.value[i]!=='.')n++;i++}el.setSelectionRange(i,i)},true);
 function money(v){return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(v||0))}
 /* ===== Sesi: tetap masuk saat halaman di-refresh ===== */
 function store(k,v){try{if(v===undefined)return sessionStorage.getItem(k);v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}return null}
@@ -68,7 +77,7 @@ async function go(page,btn){document.querySelectorAll('.nav button').forEach(x=>
 function header(title,desc,button=''){return `<div class="head"><div><h1>${title}</h1><p>${desc}</p></div>${button}</div>`}
 async function dashboard(){ $('content').innerHTML='<div class="muted">Memuat dashboard...</div>';try{let d=await api('webDashboard',TOKEN);$('content').innerHTML=header('Ringkasan Penjualan','Ikhtisar data transaksi CV. Merdeka Jaya.',`<button class="alt" onclick="segarkan();dashboard()">↻ Perbarui</button>`)+`<div class="metrics">${metric('Pelanggan',d.total_customers)}${metric('Surat Jalan',d.total_deliveries)}${metric('Invoice',d.total_invoices)}${metric('Pembayaran',d.total_payments)}</div><div class="panel"><b>Informasi</b><p class="muted">Data historis tetap dipertahankan. Mulai input transaksi baru melalui menu Surat Jalan.</p><div class="note">Tahap 6 mengaktifkan data master dan pembuatan Surat Jalan. Invoice dan pembayaran aktif. Nilai tagihan mengikuti subtotal barang ditambah PPN 11%.</div></div>`}catch(e){$('content').innerHTML=`<div class="panel">Gagal memuat dashboard: ${esc(e.message)}</div>`}}
 function metric(t,v){return `<div class="metric"><small>${t}</small><strong>${Number(v||0).toLocaleString('id-ID')}</strong></div>`}
-async function listPage(page){if(DOCS[page])return listDocs(page);$('content').innerHTML='<div class="muted">Mengambil data...</div>';try{let rows=await api('webList',TOKEN,SHEETS[page]);let cfg={
+async function listPage(page){if(DOCS[page])return listDocs(page);$('content').innerHTML='<div class="muted">Mengambil data...</div>';try{let rows=await api('webList',TOKEN,SHEETS[page]);if(page==='payments')rows=rows.map(r=>Object.assign({},r,{nominal:money(r.nominal)}));let cfg={
 customers:{name:'Data Pelanggan',cols:[['Nama','nama'],['Alamat','alamat'],['Kel/Kec','kel_kec'],['Kota','kota'],['Wilayah','wilayah'],['Status','status']],add:'customer'},
 drivers:{name:'Data Sopir',cols:[['Nama Sopir','nama_sopir'],['Status','status']],add:'driver'},
 deliveries:{name:'Surat Jalan',cols:[['No. Surat Jalan','delivery_no'],['Tanggal','tanggal'],['Pelanggan','customer_name'],['PO','customer_po'],['Sopir','driver_name'],['Wilayah','wilayah'],['Status','status']]},
@@ -95,12 +104,12 @@ ${field('Nomor PO','d_po')}${field('Nomor SJ Pelanggan','d_sj')}
 <div class="field"><label>Sopir</label><select id="d_driver"><option value="">Pilih sopir</option>${drivers.map(d=>`<option value="${esc(d.driver_id)}">${esc(d.nama_sopir)}</option>`).join('')}</select></div>
 ${field('Wilayah','d_region')}
 <div class="field full"><label>Keterangan</label><textarea id="d_note"></textarea></div></div>
-<div style="display:flex;justify-content:space-between;align-items:center;margin-top:15px"><b>Rincian Barang</b><button class="alt" onclick="addItem()">+ Tambah Baris</button></div><div id="items"><div class="itemrow"><input class="i_desc" placeholder="Uraian barang" required><input class="i_qty" type="number" min="0.01" step="any" placeholder="Qty"><input class="i_unit" placeholder="Satuan"><input class="i_size" placeholder="Ukuran"><button class="danger" onclick="this.parentElement.remove()">×</button></div></div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:15px"><b>Rincian Barang</b><button class="alt" onclick="addItem()">+ Tambah Baris</button></div><div id="items"><div class="itemrow"><input class="i_desc" placeholder="Uraian barang" required><input class="i_qty" type="text" inputmode="decimal" data-angka placeholder="Qty"><input class="i_unit" placeholder="Satuan"><input class="i_size" placeholder="Ukuran"><button class="danger" onclick="this.parentElement.remove()">×</button></div></div>
 <div class="note">Nomor Surat Jalan terisi otomatis dan bisa diubah jika ada nomor yang terlompat. Data historis Excel tidak diubah.</div>
 <div class="actions"><button class="alt" onclick="listPage('deliveries')">Batal</button><button id="saveDelivery" onclick="saveDelivery()">Simpan Surat Jalan</button></div><div id="formMsg"></div></div>`;suggestNumber('SURAT_JALAN','d_no','d_date')}
-function addItem(){$('items').insertAdjacentHTML('beforeend',`<div class="itemrow"><input class="i_desc" placeholder="Uraian barang" required><input class="i_qty" type="number" min="0.01" step="any" placeholder="Qty"><input class="i_unit" placeholder="Satuan"><input class="i_size" placeholder="Ukuran"><button class="danger" onclick="this.parentElement.remove()">×</button></div>`)}
+function addItem(){$('items').insertAdjacentHTML('beforeend',`<div class="itemrow"><input class="i_desc" placeholder="Uraian barang" required><input class="i_qty" type="text" inputmode="decimal" data-angka placeholder="Qty"><input class="i_unit" placeholder="Satuan"><input class="i_size" placeholder="Ukuran"><button class="danger" onclick="this.parentElement.remove()">×</button></div>`)}
 function customerChanged(){let c=(BOOT.customers||[]).find(x=>x.customer_id===$('d_customer').value);if(c){$('d_region').value=c.wilayah||'';let d=(BOOT.drivers||[]).find(x=>x.nama_sopir===c.default_driver);if(d)$('d_driver').value=d.driver_id}}
-async function saveDelivery(){let customer=(BOOT.customers||[]).find(x=>x.customer_id===$('d_customer').value);let driver=(BOOT.drivers||[]).find(x=>x.driver_id===$('d_driver').value);let items=[...document.querySelectorAll('#items .itemrow')].map(r=>({uraian:r.querySelector('.i_desc').value.trim(),qty:Number(r.querySelector('.i_qty').value),satuan:r.querySelector('.i_unit').value,ukuran:r.querySelector('.i_size').value}));if(!$('d_date').value||!customer||items.some(x=>!x.uraian||x.qty<=0)){$('formMsg').textContent='Lengkapi tanggal, pelanggan, uraian barang, dan jumlah yang valid.';return}let data={delivery_no:numberValue('d_no'),tanggal:$('d_date').value,customer_id:customer.customer_id,customer_name:customer.nama,customer_po:$('d_po').value,sj_customer:$('d_sj').value,driver_id:driver?.driver_id||'',driver_name:driver?.nama_sopir||'',wilayah:$('d_region').value,items};try{$('saveDelivery').disabled=true;let r=await api('webCreateDelivery',TOKEN,data);$('formMsg').innerHTML=`<div class="note">Surat Jalan berhasil disimpan. Nomor: <b>${esc(r.delivery_no)}</b></div>`;await listPage('deliveries')}catch(e){$('formMsg').textContent=e.message;$('saveDelivery').disabled=false}}
+async function saveDelivery(){let customer=(BOOT.customers||[]).find(x=>x.customer_id===$('d_customer').value);let driver=(BOOT.drivers||[]).find(x=>x.driver_id===$('d_driver').value);let items=[...document.querySelectorAll('#items .itemrow')].map(r=>({uraian:r.querySelector('.i_desc').value.trim(),qty:angka(r.querySelector('.i_qty').value),satuan:r.querySelector('.i_unit').value,ukuran:r.querySelector('.i_size').value}));if(!$('d_date').value||!customer||items.some(x=>!x.uraian||x.qty<=0)){$('formMsg').textContent='Lengkapi tanggal, pelanggan, uraian barang, dan jumlah yang valid.';return}let data={delivery_no:numberValue('d_no'),tanggal:$('d_date').value,customer_id:customer.customer_id,customer_name:customer.nama,customer_po:$('d_po').value,sj_customer:$('d_sj').value,driver_id:driver?.driver_id||'',driver_name:driver?.nama_sopir||'',wilayah:$('d_region').value,items};try{$('saveDelivery').disabled=true;let r=await api('webCreateDelivery',TOKEN,data);$('formMsg').innerHTML=`<div class="note">Surat Jalan berhasil disimpan. Nomor: <b>${esc(r.delivery_no)}</b></div>`;await listPage('deliveries')}catch(e){$('formMsg').textContent=e.message;$('saveDelivery').disabled=false}}
 
 async function invoiceForm(){
   let customers=BOOT.customers||[];
@@ -152,7 +161,7 @@ async function updateInvoiceSelection(){
     const docs=await Promise.all(ids.map(async id=>IV_DOCS[id]||(IV_DOCS[id]=await api('webGetDocument',TOKEN,'SURAT_JALAN',id))));
     if(seq!==IV_SEQ)return;
     const rows=docs.flatMap(d=>(d.items||[]).map(i=>{const key=i.delivery_detail_id,qty=Number(i.qty||0),lama=Number(i.harga_satuan||0)||(qty?Number(i.jumlah||0)/qty:0),harga=key in IV_PRICE?IV_PRICE[key]:(lama||'');
-      return `<tr><td>${esc(d.header.delivery_no)}</td><td>${esc(i.uraian)} ${esc(i.ukuran)}</td><td>${qty.toLocaleString('id-ID')} ${esc(i.satuan)}</td><td><input class="iv_price allocinput" type="number" min="0" step="any" aria-label="Harga satuan ${esc(i.uraian)}" data-id="${esc(key)}" data-qty="${qty}" value="${harga}" oninput="hitungInvoice()"></td><td class="iv_sum"></td></tr>`}));
+      return `<tr><td>${esc(d.header.delivery_no)}</td><td>${esc(i.uraian)} ${esc(i.ukuran)}</td><td>${qty.toLocaleString('id-ID')} ${esc(i.satuan)}</td><td><input class="iv_price allocinput" type="text" inputmode="decimal" data-angka aria-label="Harga satuan ${esc(i.uraian)}" data-id="${esc(key)}" data-qty="${qty}" value="${key in IV_PRICE?harga:angkaTeks(harga)}" oninput="hitungInvoice()"></td><td class="iv_sum"></td></tr>`}));
     box.innerHTML=`<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>No. SJ</th><th>Uraian</th><th>Qty</th><th>Harga satuan</th><th>Jumlah</th></tr></thead><tbody>${rows.join('')}</tbody></table></div><div id="iv_total" class="paytotal"></div>`;
     hitungInvoice();IV_READY=true;
   }catch(e){if(seq===IV_SEQ)box.textContent='Gagal mengambil rincian: '+e.message}
@@ -160,7 +169,7 @@ async function updateInvoiceSelection(){
 function hitungInvoice(){
   const bulat=v=>Math.round((v+Number.EPSILON)*100)/100;let sub=0;
   document.querySelectorAll('.iv_price').forEach(el=>{if(el.value!=='')IV_PRICE[el.dataset.id]=el.value;else delete IV_PRICE[el.dataset.id];
-    const n=bulat(Number(el.dataset.qty)*Number(el.value||0));sub+=n;el.closest('tr').querySelector('.iv_sum').textContent=money(n)});
+    const n=bulat(Number(el.dataset.qty)*angka(el.value));sub+=n;el.closest('tr').querySelector('.iv_sum').textContent=money(n)});
   sub=bulat(sub);const ppn=bulat(sub*0.11);
   $('iv_total').innerHTML=`Subtotal: ${money(sub)}<br>PPN 11%: ${money(ppn)}<br>Total penjualan: ${money(bulat(sub+ppn))}`;
 }
@@ -171,8 +180,8 @@ async function saveInvoice(){
   const selected=INVOICE_DELIVERIES.filter(d=>ids.includes(String(d.delivery_id)));
   if(selected.some(d=>String(d.customer_id)!==String(customer.customer_id))){$('iv_msg').textContent='Semua Surat Jalan harus berasal dari pelanggan yang sama.';return;}
   const inputs=[...document.querySelectorAll('.iv_price')];
-  if(!IV_READY||!inputs.length||inputs.some(x=>x.value===''||Number(x.value)<0)){$('iv_msg').textContent='Tunggu rincian barang tampil, lalu isi harga setiap baris.';return;}
-  const data={prices:inputs.map(x=>({delivery_detail_id:x.dataset.id,harga_satuan:Number(x.value)})),invoice_no:numberValue('iv_no'),tanggal:$('iv_date').value,customer_id:customer.customer_id,customer_name:customer.nama,customer_po:$('iv_po').value,sj_customer:$('iv_sj').value,jenis:$('iv_type').value,wilayah:$('iv_region').value,delivery_ids:ids};
+  if(!IV_READY||!inputs.length||inputs.some(x=>x.value===''||angka(x.value)<0)){$('iv_msg').textContent='Tunggu rincian barang tampil, lalu isi harga setiap baris.';return;}
+  const data={prices:inputs.map(x=>({delivery_detail_id:x.dataset.id,harga_satuan:angka(x.value)})),invoice_no:numberValue('iv_no'),tanggal:$('iv_date').value,customer_id:customer.customer_id,customer_name:customer.nama,customer_po:$('iv_po').value,sj_customer:$('iv_sj').value,jenis:$('iv_type').value,wilayah:$('iv_region').value,delivery_ids:ids};
   try{
     $('saveInvoice').disabled=true;
     const r=await api('webInvoiceHarga',TOKEN,data);
@@ -195,7 +204,7 @@ function paymentForm(){
       <div class="field"><label>Tanggal Pembayaran *</label><input type="date" id="p_date" value="${new Date().toISOString().slice(0,10)}"></div>
       <div class="field"><label>Pelanggan *</label><select id="p_customer" onchange="loadPaymentInvoices()"><option value="">Pilih pelanggan</option>${customers.map(c=>`<option value="${esc(c.customer_id)}">${esc(c.nama)}</option>`).join('')}</select></div>
       <div class="field"><label>Metode Pembayaran</label><select id="p_method"><option value="">Pilih metode</option><option>Transfer</option><option>Tunai</option><option>Cek / Giro</option><option>Lainnya</option></select></div>
-      <div class="field"><label>Nominal Pembayaran *</label><input type="number" id="p_amount" min="1" step="any" placeholder="Masukkan nominal" oninput="updatePaymentAllocationTotal()"></div>
+      <div class="field"><label>Nominal Pembayaran *</label><input type="text" inputmode="decimal" data-angka id="p_amount" placeholder="Masukkan nominal" oninput="updatePaymentAllocationTotal()"></div>
       <div class="field"><label>Referensi / Nomor Bukti</label><input id="p_ref" placeholder="Nomor transfer / bukti"></div>
       <div class="field"><label>Keterangan</label><input id="p_note" placeholder="Keterangan tambahan"></div>
     </div>
@@ -223,7 +232,7 @@ async function loadPaymentInvoices(){
       <td>${esc(x.invoice_no)}</td><td>${esc(x.tanggal||'')}</td>
       <td>${money(x.subtotal)}</td><td>${money(x.ppn)}</td><td>${money(x.total)}</td>
       <td>${money(x.paid)}</td><td><b>${money(x.balance)}</b></td>
-      <td><input class="p_alloc allocinput" data-id="${esc(x.invoice_id)}" type="number" min="0" max="${Number(x.balance||0)}" step="any" placeholder="0" disabled oninput="updatePaymentAllocationTotal()"></td>
+      <td><input class="p_alloc allocinput" data-id="${esc(x.invoice_id)}" type="text" inputmode="decimal" data-angka placeholder="0" disabled oninput="updatePaymentAllocationTotal()"></td>
     </tr>`).join('')}
     </tbody></table></div><div id="p_total_alloc" class="paytotal">Total alokasi: ${money(0)}</div>`;
   }catch(e){$('p_invoice_list').textContent='Gagal memuat Invoice: '+e.message;}
@@ -238,19 +247,19 @@ function paymentSelectionChanged(){
 }
 
 function updatePaymentAllocationTotal(){
-  const total=[...document.querySelectorAll('.p_alloc')].reduce((sum,x)=>sum+Number(x.value||0),0);
-  const amount=Number($('p_amount')?.value||0);
+  const total=[...document.querySelectorAll('.p_alloc')].reduce((sum,x)=>sum+angka(x.value),0);
+  const amount=angka($('p_amount')?.value);
   const el=$('p_total_alloc');
   if(el)el.textContent='Total alokasi: '+money(total)+' · Nominal pembayaran: '+money(amount)+' · Selisih: '+money(amount-total);
 }
 
 async function savePayment(){
   const customer=(BOOT?.customers||[]).find(c=>String(c.customer_id)===$('p_customer').value);
-  const amount=Number($('p_amount').value||0);
+  const amount=angka($('p_amount').value);
   const checked=[...document.querySelectorAll('.p_check:checked')];
   const allocations=checked.map(ch=>{
     const input=[...document.querySelectorAll('.p_alloc')].find(x=>x.dataset.id===ch.value);
-    return {invoice_id:ch.value,nominal_alokasi:Number(input?.value||0)};
+    return {invoice_id:ch.value,nominal_alokasi:angka(input?.value)};
   });
   if(!$('p_date').value||!customer||amount<=0||!allocations.length||allocations.some(a=>a.nominal_alokasi<=0)){
     $('p_msg').textContent='Lengkapi tanggal, pelanggan, nominal, pilih Invoice, dan isi nominal alokasi setiap Invoice.';return;
@@ -344,7 +353,7 @@ const DOCS={
 deliveries:{title:'Surat Jalan',no:'delivery_no',id:'delivery_id',type:'SURAT_JALAN',add:'<button onclick="deliveryForm()">+ Buat Surat Jalan</button>',
  cols:['delivery_no','tanggal','customer_name','customer_po','driver_name','wilayah','status'],labels:['No. Surat Jalan','Tanggal','Pelanggan','PO','Sopir','Wilayah','Status']},
 invoices:{title:'Invoice / Nota',no:'invoice_no',id:'invoice_id',type:'INVOICE',add:'<button onclick="invoiceForm()">+ Buat Invoice / Nota</button>',
- cols:['invoice_no','tanggal','customer_name','jenis','wilayah','status'],labels:['No. Invoice','Tanggal','Pelanggan','Jenis','Wilayah','Status']}};
+ cols:['invoice_no','sj','tanggal','customer_name','subtotal','status'],labels:['No. Invoice','No. Surat Jalan','Tanggal','Pelanggan','Subtotal','Status']}};
 const DOCSTATE={};
 function dDate(r){return String(r.tanggal||'').slice(0,10)}
 function dSort(rows){return rows.map((r,i)=>({r,i})).sort((a,b)=>dDate(b.r).localeCompare(dDate(a.r))||b.i-a.i).map(x=>x.r)}
@@ -369,9 +378,10 @@ $('content').innerHTML=header(cfg.title,'<span id="dCount"></span>',cfg.add)+`<d
 <label>Sumber<select id="dsrc" onchange="dChange('${page}')"><option value="">Semua sumber</option><option value="WEB">Dibuat di web</option><option value="LAMA">Data lama</option></select></label>
 <label>Dari tanggal<input type="date" id="df" onchange="dClearChip();dChange('${page}')"></label>
 <label>Sampai tanggal<input type="date" id="dt" onchange="dClearChip();dChange('${page}')"></label></div>
-<div class="dl-chips">${[['all','Semua'],['today','Hari ini'],['7d','7 hari'],['month','Bulan ini'],['year','Tahun ini']].map(c=>`<button class="alt${c[0]==='all'?' on':''}" data-k="${c[0]}" onclick="dPeriod('${page}','${c[0]}')">${c[1]}</button>`).join('')}<span style="flex:1"></span><button class="alt" onclick="dReset('${page}')">Reset filter</button><button class="alt" onclick="listDocs('${page}')">Muat ulang</button></div>
+<div class="dl-chips">${[['all','Semua'],['today','Hari ini'],['7d','7 hari'],['month','Bulan ini'],['year','Tahun ini']].map(c=>`<button class="alt${c[0]==='all'?' on':''}" data-k="${c[0]}" onclick="dPeriod('${page}','${c[0]}')">${c[1]}</button>`).join('')}<span style="flex:1"></span><button class="alt" onclick="dReset('${page}')">Reset filter</button><button class="alt" onclick="segarkan();listDocs('${page}')">Muat ulang</button></div>
 <div class="tablewrap"><table class="dl-table"><thead><tr>${cfg.labels.map(l=>`<th>${l}</th>`).join('')}<th>Aksi</th></tr></thead><tbody id="dRows"></tbody></table></div>
-<div class="dl-pager" id="dPager"></div></div>`;dChange(page)}
+<div class="dl-pager" id="dPager"></div></div>`;dChange(page);
+if(page==='invoices')api('webInvoiceHarga',TOKEN,{invoice_id:'#'}).then(()=>{if($('dRows')&&store('mj_page')===page)dRender(page)}).catch(e=>kabar('No. Surat Jalan dan Subtotal gagal dimuat: '+(/Invoice tidak ditemukan/.test(e.message)?'perbarui Harga.gs lalu deploy versi baru.':e.message)))}
 catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
 function dChange(page,keep){const s=DOCSTATE[page];s.f={q:$('dq').value,status:$('ds').value,cust:$('dc').value.trim().toLowerCase(),src:$('dsrc').value,from:$('df').value,to:$('dt').value,noKey:DOCS[page].no};if(!keep)s.page=1;dRender(page)}
 function dClearChip(){document.querySelectorAll('.dl-chips [data-k]').forEach(b=>b.classList.remove('on'))}
@@ -382,10 +392,11 @@ function dReset(page){['dq','ds','dc','dsrc','df','dt'].forEach(i=>$(i).value=''
 function dSize(page,v){DOCSTATE[page].size=Number(v);DOCSTATE[page].page=1;dRender(page)}
 function dGo(page,n){DOCSTATE[page].page+=n;dRender(page)}
 function dRow(r,page){const c=DOCS[page];
- const cell=k=>k==='tanggal'?esc(pTgl(dDate(r))):k===c.no?`<span class="dl-no">${esc(r[k])}</span>`:k==='status'?dStatus(r.status):esc(r[k]||'');
+ const R=page==='invoices'?CACHE.get(kunci('webInvoiceHarga',{invoice_id:'#'}))?.v:null,info=R&&R[r.invoice_id];
+ const cell=k=>k==='sj'?(R?esc(info?.sj||'-'):'…'):k==='subtotal'?(R?(info&&info.subtotal?money(info.subtotal):'-'):'…'):k==='tanggal'?esc(pTgl(dDate(r))):k===c.no?`<span class="dl-no">${esc(r[k])}</span>`:k==='status'?dStatus(r.status):esc(r[k]||'');
  const why=dCan(r,page),isAdmin=!!USER&&String(USER.role||'').toUpperCase()==='ADMIN',at=`data-type="${c.type}" data-id="${esc(r[c.id])}" data-no="${esc(r[c.no])}"`;
  const act=`<button class="dl-btn" ${at} onclick="cetak(this)">Cetak</button>${why?`<button class="dl-btn alt" style="opacity:.55" data-why="${esc(why)}" onclick="alert(this.dataset.why)">${isAdmin?'Edit / Hapus':'Edit'} terkunci</button>`:`<button class="dl-btn alt" ${at} onclick="editDoc(this)">Edit</button>${isAdmin?`<button class="dl-btn danger" ${at} onclick="deleteDoc(this)">Hapus</button>`:''}`}`;
- return '<tr>'+c.cols.map(k=>`<td${k==='customer_name'?' class="dl-cust"':''}>${cell(k)}</td>`).join('')+`<td>${act}</td></tr>`}
+ return '<tr>'+c.cols.map(k=>`<td${k==='customer_name'||k==='sj'?' class="dl-cust"':''}>${cell(k)}</td>`).join('')+`<td>${act}</td></tr>`}
 function dRender(page){const s=DOCSTATE[page],c=DOCS[page],n0=s.rows.length,rows=dFilter(s.rows,s.f),pages=Math.max(1,Math.ceil(rows.length/s.size));
  if(s.page>pages)s.page=pages;if(s.page<1)s.page=1;const st=(s.page-1)*s.size,part=rows.slice(st,st+s.size),f=x=>x.toLocaleString('id-ID');
  $('dRows').innerHTML=part.length?part.map(r=>dRow(r,page)).join(''):`<tr><td class="empty" colspan="${c.cols.length+1}">Tidak ada data yang cocok dengan filter.</td></tr>`;
@@ -402,7 +413,7 @@ function dCan(r,page){const st=String(r.status||'').toUpperCase().trim();
 async function editDoc(btn){const d=btn.dataset;
 if(d.type==='INVOICE'){if(MENYIMPAN.has(d.id)){alert('Perubahan Nota ini masih disimpan. Tunggu sebentar.');return}const row=DOCSTATE.invoices&&DOCSTATE.invoices.rows.find(r=>String(r.invoice_id)===d.id);if(row){invoiceEdit({header:row});window.scrollTo(0,0);return}}
 btn.disabled=true;btn.textContent='Membuka...';try{const doc=await api('webGetDocument',TOKEN,d.type,d.id);EDITDOC=doc;d.type==='INVOICE'?invoiceEdit(doc):deliveryEdit(doc)}catch(e){alert(e.message);btn.disabled=false;btn.textContent='Edit'}}
-function addEditRow(i={}){$('items').insertAdjacentHTML('beforeend',`<div class="itemrow edit" data-id="${esc(i.delivery_detail_id||'')}"><input class="i_desc" placeholder="Uraian barang" value="${esc(i.uraian||'')}"><input class="i_qty" type="number" min="0.01" step="any" placeholder="Qty" value="${i.qty||''}"><input class="i_unit" placeholder="Satuan" value="${esc(i.satuan||'')}"><input class="i_size" placeholder="Ukuran" value="${esc(i.ukuran||'')}"><input class="i_price" type="number" min="0" step="any" placeholder="Harga satuan" value="${i.harga_satuan||''}"><button class="danger" onclick="this.parentElement.remove()">×</button></div>`)}
+function addEditRow(i={}){$('items').insertAdjacentHTML('beforeend',`<div class="itemrow edit" data-id="${esc(i.delivery_detail_id||'')}"><input class="i_desc" placeholder="Uraian barang" value="${esc(i.uraian||'')}"><input class="i_qty" type="text" inputmode="decimal" data-angka placeholder="Qty" value="${angkaTeks(i.qty||'')}"><input class="i_unit" placeholder="Satuan" value="${esc(i.satuan||'')}"><input class="i_size" placeholder="Ukuran" value="${esc(i.ukuran||'')}"><input class="i_price" type="text" inputmode="decimal" data-angka placeholder="Harga satuan" value="${angkaTeks(i.harga_satuan||'')}"><button class="danger" onclick="this.parentElement.remove()">×</button></div>`)}
 function deliveryEdit(doc){const h=doc.header;deliveryForm();
  document.querySelector('#content .head h1').textContent='Edit Surat Jalan';
  document.querySelector('#content .head p').textContent='Ubah data lalu simpan. Nomor '+h.delivery_no+'.';
@@ -417,7 +428,7 @@ function deliveryEdit(doc){const h=doc.header;deliveryForm();
 async function saveDeliveryEdit(id){const h=EDITDOC.header;
  const customer=(BOOT.customers||[]).find(x=>x.customer_id===$('d_customer').value)||($('d_customer').value&&$('d_customer').value===h.customer_id?{customer_id:h.customer_id,nama:h.customer_name}:null);
  const driver=(BOOT.drivers||[]).find(x=>x.driver_id===$('d_driver').value)||($('d_driver').value&&$('d_driver').value===h.driver_id?{driver_id:h.driver_id,nama_sopir:h.driver_name}:null);
- const items=[...document.querySelectorAll('#items .itemrow')].map(r=>({delivery_detail_id:r.dataset.id||'',uraian:r.querySelector('.i_desc').value.trim(),qty:Number(r.querySelector('.i_qty').value),satuan:r.querySelector('.i_unit').value,ukuran:r.querySelector('.i_size').value,harga_satuan:Number(r.querySelector('.i_price').value||0)}));
+ const items=[...document.querySelectorAll('#items .itemrow')].map(r=>({delivery_detail_id:r.dataset.id||'',uraian:r.querySelector('.i_desc').value.trim(),qty:angka(r.querySelector('.i_qty').value),satuan:r.querySelector('.i_unit').value,ukuran:r.querySelector('.i_size').value,harga_satuan:angka(r.querySelector('.i_price').value)}));
  if(!$('d_date').value||!customer||!items.length||items.some(x=>!x.uraian||!(x.qty>0))){$('formMsg').textContent='Lengkapi tanggal, pelanggan, uraian barang, dan jumlah yang valid.';return}
  const data={delivery_no:numberValue('d_no'),tanggal:$('d_date').value,customer_id:customer.customer_id,customer_name:customer.nama,customer_po:$('d_po').value,sj_customer:$('d_sj').value,driver_id:driver?driver.driver_id:'',driver_name:driver?driver.nama_sopir:'',wilayah:$('d_region').value,items};
  try{$('saveDelivery').disabled=true;await api('webUpdateDelivery',TOKEN,id,data);await listPage('deliveries')}catch(e){$('formMsg').textContent=e.message;$('saveDelivery').disabled=false}}
@@ -435,10 +446,10 @@ function invoiceEdit(doc){const h=doc.header,v=x=>esc(x||'');
 <div class="actions"><button class="alt" onclick="listPage('invoices')">Batal</button><button id="saveInvoiceEdit" onclick="saveInvoiceEdit('${esc(h.invoice_id)}')">Simpan Perubahan</button></div><div id="iv_msg"></div></div>`;muatHargaEdit(h.invoice_id)}
 let EDIT_HARGA=null;
 function tampilHarga(id,items){
-  $('iv_items').innerHTML=`<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>No. SJ</th><th>Uraian</th><th>Qty</th><th>Harga satuan</th><th>Jumlah</th></tr></thead><tbody>${items.map(i=>{const qty=Number(i.qty||0),harga=Number(i.harga_satuan||0)||(qty?Number(i.jumlah||0)/qty:0);return `<tr><td>${esc(i.sj)}</td><td>${esc(i.uraian)} ${esc(i.ukuran)}</td><td>${qty.toLocaleString('id-ID')} ${esc(i.satuan)}</td><td><input class="iv_price allocinput" type="number" min="0" step="any" aria-label="Harga satuan ${esc(i.uraian)}" data-id="${esc(i.delivery_detail_id)}" data-qty="${qty}" value="${harga}" oninput="hitungInvoice()"></td><td class="iv_sum"></td></tr>`}).join('')}</tbody></table></div><div id="iv_total" class="paytotal"></div>`;
+  $('iv_items').innerHTML=`<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>No. SJ</th><th>Uraian</th><th>Qty</th><th>Harga satuan</th><th>Jumlah</th></tr></thead><tbody>${items.map(i=>{const qty=Number(i.qty||0),harga=Number(i.harga_satuan||0)||(qty?Number(i.jumlah||0)/qty:0);return `<tr><td>${esc(i.sj)}</td><td>${esc(i.uraian)} ${esc(i.ukuran)}</td><td>${qty.toLocaleString('id-ID')} ${esc(i.satuan)}</td><td><input class="iv_price allocinput" type="text" inputmode="decimal" data-angka aria-label="Harga satuan ${esc(i.uraian)}" data-id="${esc(i.delivery_detail_id)}" data-qty="${qty}" value="${angkaTeks(harga)}" oninput="hitungInvoice()"></td><td class="iv_sum"></td></tr>`}).join('')}</tbody></table></div><div id="iv_total" class="paytotal"></div>`;
   $('iv_sjlist').textContent=[...new Set(items.map(i=>i.sj))].join(', ')||'-';
   IV_PRICE={};hitungInvoice();EDIT_HARGA={id,awal:JSON.stringify(bacaHarga())};
-  if(DRAFT[id]){document.querySelectorAll('.iv_price').forEach(el=>{const p=DRAFT[id].find(x=>x.delivery_detail_id===el.dataset.id);if(p)el.value=p.harga_satuan});hitungInvoice()}}
+  if(DRAFT[id]){document.querySelectorAll('.iv_price').forEach(el=>{const p=DRAFT[id].find(x=>x.delivery_detail_id===el.dataset.id);if(p)el.value=angkaTeks(p.harga_satuan)});hitungInvoice()}}
 async function muatHargaEdit(id){EDIT_HARGA=null;const box=$('iv_items');
   const semua=CACHE.get(JSON.stringify(['webInvoiceHarga',[TOKEN,{invoice_id:'*'}]]));
   if(semua&&semua.v&&semua.v[id]&&semua.v[id].length)tampilHarga(id,semua.v[id]);
@@ -446,7 +457,7 @@ async function muatHargaEdit(id){EDIT_HARGA=null;const box=$('iv_items');
   try{const items=await api('webInvoiceHarga',TOKEN,{invoice_id:id});
     if(box.isConnected&&(!EDIT_HARGA||JSON.stringify(bacaHarga())===EDIT_HARGA.awal&&!box.contains(document.activeElement)))tampilHarga(id,items)}
   catch(e){if(box.isConnected&&!EDIT_HARGA)box.textContent=/Tanggal dan nama pelanggan/.test(e.message)?'Server masih memakai Harga.gs lama. Perbarui file itu, lalu deploy versi baru.':'Gagal mengambil rincian: '+e.message}}
-function bacaHarga(){return [...document.querySelectorAll('.iv_price')].map(x=>({delivery_detail_id:x.dataset.id,harga_satuan:x.value===''?null:Number(x.value)}))}
+function bacaHarga(){return [...document.querySelectorAll('.iv_price')].map(x=>({delivery_detail_id:x.dataset.id,harga_satuan:x.value===''?null:angka(x.value)}))}
 /* Simpan di latar belakang: layar langsung kembali ke daftar. */
 const MENYIMPAN=new Set(),DRAFT={};
 window.addEventListener('beforeunload',e=>{if(MENYIMPAN.size){e.preventDefault();e.returnValue=''}});
