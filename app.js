@@ -165,8 +165,46 @@ function masterForm(type){let customer=type==='customer';$('content').innerHTML=
 ${field('Nama '+(customer?'Pelanggan':'Sopir'),'m_name',true)}
 ${customer?field('Alamat','m_address')+field('Kelurahan / Kecamatan','m_kel')+field('Kota','m_city')+field('NPWP','m_npwp')+field('Wilayah','m_region')+field('Sopir Default','m_driver')+field('Ukuran Default','m_size')+field('Bulan Default','m_month'):''}
 </div><div class="actions"><button class="alt" onclick="listPage('${customer?'customers':'drivers'}')">Batal</button><button id="saveMaster" onclick="saveMaster('${type}')">Simpan Data</button></div><div id="formMsg"></div></div>`}
+
+/* ===== Simpan cepat: tampil langsung di daftar, kirim ke server di latar belakang ===== */
+function simpanCepat(o){
+  const token=TOKEN,key=kunci('webList',o.sheet),pend=String(o.pend||''),
+    lama=(CACHE.get(key)&&CACHE.get(key).v)||(DOCSTATE[o.page]&&DOCSTATE[o.page].rows)||null;
+  if(pend)MENYIMPAN.add(pend);
+  tandaiLama();
+  if(lama)isiCache(key,o.ubah(lama.map(r=>Object.assign({},r))));
+  if(o.lain)o.lain();
+  listPage(o.page);kabar('Menyimpan '+o.nama+'... jangan tutup halaman ini.');
+  o.kirim(token).then(r=>{
+    if(pend)MENYIMPAN.delete(pend);if(token!==TOKEN)return;
+    if(o.tukar){const t=rows=>(rows||[]).forEach(x=>{if(String(x[o.idf])===o.tmp){x[o.idf]=r[o.idf]||r.id;if(o.noF&&r[o.noF])x[o.noF]=r[o.noF]}});
+      t(DOCSTATE[o.page]&&DOCSTATE[o.page].rows);const c=CACHE.get(key);if(c)t(c.v);
+      if(o.sukses)o.sukses(r);
+      if(store('mj_page')===o.page&&DOCSTATE[o.page]&&$('dRows'))dRender(o.page)}
+    else if(o.sukses)o.sukses(r);
+    tandaiLama();siapkanData();kabar(o.nama+' tersimpan.');
+  }).catch(e=>{
+    if(pend)MENYIMPAN.delete(pend);if(token!==TOKEN)return;
+    tandaiLama();if(lama)isiCache(key,lama);if(o.urung)o.urung();
+    if(DOCSTATE[o.page]&&lama)DOCSTATE[o.page].rows=lama;
+    if(store('mj_page')===o.page)listPage(o.page);
+    kabar('GAGAL menyimpan '+o.nama+': '+e.message+' ',o.buka);
+  });
+}
+function pulihkanSJ(sn){
+  deliveryForm();
+  ['d_no','d_date','d_customer','d_po','d_sj','d_driver','d_region','d_note'].forEach(id=>{if(sn[id]!==undefined&&$(id))$(id).value=sn[id]});
+  $('items').innerHTML='';sn.items.forEach(i=>{addItem();const r=[...document.querySelectorAll('#items .itemrow')].pop();
+    r.querySelector('.i_desc').value=i.uraian;r.querySelector('.i_qty').value=i.qtyTeks;r.querySelector('.i_unit').value=i.satuan;r.querySelector('.i_size').value=i.ukuran});
+}
 function field(label,id,required=false){return `<div class="field"><label>${label}${required?' *':''}</label><input id="${id}" ${required?'required':''}></div>`}
-async function saveMaster(type){let customer=type==='customer',record=customer?{nama:$('m_name').value,alamat:$('m_address').value,kel_kec:$('m_kel').value,kota:$('m_city').value,npwp:$('m_npwp').value,wilayah:$('m_region').value,default_driver:$('m_driver').value,ukuran_default:$('m_size').value,bulan_default:$('m_month').value,status:'AKTIF'}:{nama_sopir:$('m_name').value,status:'AKTIF'};if(!record[customer?'nama':'nama_sopir'].trim()){ $('formMsg').textContent='Nama wajib diisi.';return}try{$('saveMaster').disabled=true;let r=await api('webSaveMaster',TOKEN,customer?'Customers':'Drivers',record);$('formMsg').innerHTML=`<div class="note">${esc(r.message||'Data tersimpan.')}</div>`;await listPage(customer?'customers':'drivers')}catch(e){$('formMsg').textContent=e.message;$('saveMaster').disabled=false}}
+async function saveMaster(type){let customer=type==='customer',record=customer?{nama:$('m_name').value,alamat:$('m_address').value,kel_kec:$('m_kel').value,kota:$('m_city').value,npwp:$('m_npwp').value,wilayah:$('m_region').value,default_driver:$('m_driver').value,ukuran_default:$('m_size').value,bulan_default:$('m_month').value,status:'AKTIF'}:{nama_sopir:$('m_name').value,status:'AKTIF'};if(!record[customer?'nama':'nama_sopir'].trim()){ $('formMsg').textContent='Nama wajib diisi.';return}const sheet=customer?'Customers':'Drivers',page=customer?'customers':'drivers',idf=customer?'customer_id':'driver_id',tmp='TMP-'+Date.now(),sn={};
+['m_name','m_address','m_kel','m_city','m_npwp','m_region','m_driver','m_size','m_month'].forEach(id=>{if($(id))sn[id]=$(id).value});
+simpanCepat({sheet,page,idf,tmp,pend:tmp,tukar:true,nama:customer?'pelanggan '+record.nama:'sopir '+record.nama,
+ ubah:rows=>rows.concat([Object.assign({[idf]:tmp},record)]),
+ kirim:t=>send('webSaveMaster',t,sheet,record),
+ sukses:r=>{const lst=customer?BOOT.customers:BOOT.drivers;if(lst&&r&&r.id)lst.push(Object.assign({[idf]:r.id},record))},
+ buka:()=>{masterForm(type);Object.keys(sn).forEach(id=>{if($(id))$(id).value=sn[id]})}})}
 function deliveryForm(){let customers=BOOT.customers||[],drivers=BOOT.drivers||[];$('content').innerHTML=header('Buat Surat Jalan','Isi identitas pengiriman dan rincian barang.')+`<div class="panel"><div class="formgrid">
 <div class="field"><label>Nomor Surat Jalan</label><input id="d_no" placeholder="Otomatis"></div>
 <div class="field"><label>Tanggal *</label><input type="date" id="d_date" value="${new Date().toISOString().slice(0,10)}" onchange="suggestNumber('SURAT_JALAN','d_no','d_date')"></div>
@@ -180,7 +218,10 @@ ${field('Wilayah','d_region')}
 <div class="actions"><button class="alt" onclick="listPage('deliveries')">Batal</button><button id="saveDelivery" onclick="saveDelivery()">Simpan Surat Jalan</button></div><div id="formMsg"></div></div>`;suggestNumber('SURAT_JALAN','d_no','d_date')}
 function addItem(){$('items').insertAdjacentHTML('beforeend',`<div class="itemrow"><input class="i_desc" placeholder="Uraian barang" required><input class="i_qty" type="text" inputmode="decimal" data-angka placeholder="Qty"><input class="i_unit" placeholder="Satuan"><input class="i_size" placeholder="Ukuran"><button class="danger" onclick="this.parentElement.remove()">×</button></div>`)}
 function customerChanged(){let c=(BOOT.customers||[]).find(x=>x.customer_id===$('d_customer').value);if(c){$('d_region').value=c.wilayah||'';let d=(BOOT.drivers||[]).find(x=>x.nama_sopir===c.default_driver);if(d)$('d_driver').value=d.driver_id}}
-async function saveDelivery(){let customer=(BOOT.customers||[]).find(x=>x.customer_id===$('d_customer').value);let driver=(BOOT.drivers||[]).find(x=>x.driver_id===$('d_driver').value);let items=[...document.querySelectorAll('#items .itemrow')].map(r=>({uraian:r.querySelector('.i_desc').value.trim(),qty:angka(r.querySelector('.i_qty').value),satuan:r.querySelector('.i_unit').value,ukuran:r.querySelector('.i_size').value}));if(!$('d_date').value||!customer||items.some(x=>!x.uraian||x.qty<=0)){$('formMsg').textContent='Lengkapi tanggal, pelanggan, uraian barang, dan jumlah yang valid.';return}let data={delivery_no:numberValue('d_no'),tanggal:$('d_date').value,customer_id:customer.customer_id,customer_name:customer.nama,customer_po:$('d_po').value,sj_customer:$('d_sj').value,driver_id:driver?.driver_id||'',driver_name:driver?.nama_sopir||'',wilayah:$('d_region').value,items};try{$('saveDelivery').disabled=true;let r=await api('webCreateDelivery',TOKEN,data);$('formMsg').innerHTML=`<div class="note">Surat Jalan berhasil disimpan. Nomor: <b>${esc(r.delivery_no)}</b></div>`;await listPage('deliveries')}catch(e){$('formMsg').textContent=e.message;$('saveDelivery').disabled=false}}
+async function saveDelivery(){let customer=(BOOT.customers||[]).find(x=>x.customer_id===$('d_customer').value);let driver=(BOOT.drivers||[]).find(x=>x.driver_id===$('d_driver').value);let items=[...document.querySelectorAll('#items .itemrow')].map(r=>({uraian:r.querySelector('.i_desc').value.trim(),qty:angka(r.querySelector('.i_qty').value),satuan:r.querySelector('.i_unit').value,ukuran:r.querySelector('.i_size').value}));if(!$('d_date').value||!customer||items.some(x=>!x.uraian||x.qty<=0)){$('formMsg').textContent='Lengkapi tanggal, pelanggan, uraian barang, dan jumlah yang valid.';return}let data={delivery_no:numberValue('d_no'),tanggal:$('d_date').value,customer_id:customer.customer_id,customer_name:customer.nama,customer_po:$('d_po').value,sj_customer:$('d_sj').value,driver_id:driver?.driver_id||'',driver_name:driver?.nama_sopir||'',wilayah:$('d_region').value,items};const tmp='TMP-'+Date.now(),sn={d_no:$('d_no').value,d_date:$('d_date').value,d_customer:$('d_customer').value,d_po:$('d_po').value,d_sj:$('d_sj').value,d_driver:$('d_driver').value,d_region:$('d_region').value,d_note:$('d_note').value,items:[...document.querySelectorAll('#items .itemrow')].map(r=>({uraian:r.querySelector('.i_desc').value,qtyTeks:r.querySelector('.i_qty').value,satuan:r.querySelector('.i_unit').value,ukuran:r.querySelector('.i_size').value}))};
+const row={delivery_id:tmp,delivery_no:$('d_no').value||'…',delivery_year:Number(String(data.tanggal).slice(0,4)),tanggal:data.tanggal,customer_name:data.customer_name,customer_id:data.customer_id,customer_po:data.customer_po,sj_customer:data.sj_customer,driver_name:data.driver_name,driver_id:data.driver_id,wilayah:data.wilayah,status:'DRAFT',source_system:'WEB'};
+simpanCepat({sheet:'Delivery_Header',page:'deliveries',idf:'delivery_id',noF:'delivery_no',tmp,pend:tmp,tukar:true,nama:'Surat Jalan',
+ ubah:rows=>dSort(rows.concat([row])),kirim:t=>send('webCreateDelivery',t,data),buka:()=>pulihkanSJ(sn)})}
 
 async function invoiceForm(){
   let customers=BOOT.customers||[];
@@ -199,7 +240,7 @@ async function invoiceForm(){
   <div class="note">Satu Invoice dapat menggabungkan beberapa Surat Jalan dari pelanggan yang sama. Setelah satu Surat Jalan dipilih, Surat Jalan pelanggan lain tidak bisa dipilih sampai pilihan dikosongkan. Surat Jalan yang sudah punya Nota tidak ditampilkan.</div>
   <div class="actions"><button class="alt" onclick="listPage('invoices')">Batal</button><button id="saveInvoice" onclick="saveInvoice()">Simpan Invoice</button></div><div id="iv_msg"></div></div>`;
   suggestNumber('INVOICE','iv_no','iv_date');
-  loadInvoiceDeliveries();
+  await loadInvoiceDeliveries();
 }
 let INVOICE_DELIVERIES=[],IV_PRE=null;
 // Ambil rincian barang semua Surat Jalan yang tampil di latar belakang, supaya tabel harga langsung muncul saat dicentang.
@@ -276,12 +317,39 @@ async function saveInvoice(){
   const inputs=[...document.querySelectorAll('.iv_price')];
   if(!IV_READY||!inputs.length||inputs.some(x=>x.value===''||angka(x.value)<0)){$('iv_msg').textContent='Tunggu rincian barang tampil, lalu isi harga setiap baris.';return;}
   const data={prices:inputs.map(x=>({delivery_detail_id:x.dataset.id,harga_satuan:angka(x.value)})),invoice_no:numberValue('iv_no'),tanggal:$('iv_date').value,customer_id:customer.customer_id,customer_name:customer.nama,customer_po:$('iv_po').value,sj_customer:$('iv_sj').value,jenis:'',wilayah:$('iv_region').value,delivery_ids:ids};
-  try{
-    $('saveInvoice').disabled=true;
-    const r=await api('webInvoiceHarga',TOKEN,data);
-    $('iv_msg').innerHTML=`<div class="note">Invoice berhasil dibuat: <b>${esc(r.invoice_no)}</b> · ${r.delivery_count} Surat Jalan digabungkan.</div>`;
-    await listPage('invoices');
-  }catch(e){$('iv_msg').textContent=e.message;$('saveInvoice').disabled=false;}
+  // Tampilkan langsung di daftar, simpan ke server di latar belakang.
+  const token=TOKEN,tmp='TMP-'+Date.now(),bulat2=v=>Math.round((v+Number.EPSILON)*100)/100;
+  const subtotal=bulat2(inputs.reduce((a,x)=>a+bulat2(Number(x.dataset.qty)*angka(x.value)),0));
+  const snap={ids:ids.slice(),no:$('iv_no').value,tanggal:data.tanggal,prices:Object.assign({},IV_PRICE)};
+  const kList=kunci('webList',SHEETS.invoices),kRing=kunci('webInvoiceHarga',{invoice_id:'#'});
+  const lama=(CACHE.get(kList)&&CACHE.get(kList).v)||(DOCSTATE.invoices&&DOCSTATE.invoices.rows)||null;
+  const row={invoice_id:tmp,invoice_no:data.invoice_no||'…',invoice_year:Number(String(data.tanggal).slice(0,4)),tanggal:data.tanggal,customer_name:data.customer_name,customer_id:data.customer_id,wilayah:data.wilayah,status:'OPEN',source_system:'WEB'};
+  const ring=CACHE.get(kRing)&&CACHE.get(kRing).v;
+  MENYIMPAN.add(tmp);tandaiLama();
+  if(lama)isiCache(kList,dSort(lama.concat([row])));
+  if(ring){const r2=Object.assign({},ring);r2[tmp]={sj:selected.map(d=>d.delivery_no).join(', '),subtotal};isiCache(kRing,r2)}
+  listPage('invoices');kabar('Menyimpan Invoice... jangan tutup halaman ini.');
+  send('webInvoiceHarga',token,data).then(r=>{
+    MENYIMPAN.delete(tmp);if(token!==TOKEN)return;
+    const tukar=rows=>(rows||[]).forEach(x=>{if(x.invoice_id===tmp){x.invoice_id=r.invoice_id;x.invoice_no=r.invoice_no}});
+    tukar(DOCSTATE.invoices&&DOCSTATE.invoices.rows);const c=CACHE.get(kList);if(c)tukar(c.v);
+    const cr=CACHE.get(kRing);if(cr&&cr.v&&cr.v[tmp]){cr.v[r.invoice_id]=cr.v[tmp];delete cr.v[tmp]}
+    if(store('mj_page')==='invoices'&&$('dRows')&&DOCSTATE.invoices)dRender('invoices');
+    tandaiLama();siapkanData();kabar('Invoice '+r.invoice_no+' tersimpan.');
+  }).catch(e=>{
+    MENYIMPAN.delete(tmp);if(token!==TOKEN)return;
+    tandaiLama();if(lama)isiCache(kList,lama);
+    if(DOCSTATE.invoices&&lama)DOCSTATE.invoices.rows=lama;
+    if(store('mj_page')==='invoices'&&$('dRows'))listPage('invoices');
+    kabar('GAGAL menyimpan Invoice: '+e.message+' ',()=>pulihkanInvoice(snap));
+  });
+}
+async function pulihkanInvoice(sn){
+  await invoiceForm();
+  document.querySelectorAll('.iv_check').forEach(x=>{if(sn.ids.includes(x.value))x.checked=true});
+  IV_PRICE=Object.assign({},sn.prices);
+  await updateInvoiceSelection();
+  $('iv_date').value=sn.tanggal;$('iv_no').value=sn.no;
 }
 
 
@@ -365,12 +433,15 @@ async function savePayment(){
     if(!inv||a.nominal_alokasi>Number(inv.balance||0)+0.01){$('p_msg').textContent='Alokasi melebihi sisa tagihan Invoice '+(inv?.invoice_no||'yang dipilih')+'.';return;}
   }
   const data={tanggal_bayar:$('p_date').value,customer_id:customer.customer_id,nama_customer:customer.nama,metode:$('p_method').value,nominal:amount,referensi_bukti:$('p_ref').value,keterangan:$('p_note').value,allocations};
-  try{
-    $('savePayment').disabled=true;$('p_msg').textContent='Menyimpan pembayaran...';
-    const result=await api('webCreatePayment',TOKEN,data);
-    $('p_msg').innerHTML=`<div class="note">Pembayaran berhasil disimpan. Nomor referensi sistem: <b>${esc(result.payment_id||'')}</b></div>`;
-    await listPage('payments');
-  }catch(e){$('p_msg').textContent=e.message;$('savePayment').disabled=false;}
+  const tmp='TMP-'+Date.now(),kInv=kunci('webList',SHEETS.invoices),invLama=CACHE.get(kInv)&&CACHE.get(kInv).v;
+  const sn={p_date:data.tanggal_bayar,p_customer:String(customer.customer_id),p_method:data.metode,p_amount:$('p_amount').value,p_ref:data.referensi_bukti,p_note:data.keterangan};
+  const row={payment_id:tmp,tanggal_bayar:data.tanggal_bayar,customer_id:data.customer_id,nama_customer:data.nama_customer,metode:data.metode,nominal:amount,referensi_bukti:data.referensi_bukti,keterangan:data.keterangan,status:'POSTED'};
+  simpanCepat({sheet:'Payments',page:'payments',idf:'payment_id',tmp,pend:tmp,tukar:true,nama:'pembayaran',
+   ubah:rows=>rows.concat([row]),
+   lain:()=>{if(invLama)isiCache(kInv,invLama.map(r=>{const a=allocations.find(x=>String(x.invoice_id)===String(r.invoice_id));if(!a)return r;const inv=PAYMENT_INVOICES.find(x=>String(x.invoice_id)===String(a.invoice_id));return Object.assign({},r,{status:Number(inv.balance||0)-a.nominal_alokasi<=0.009?'LUNAS':'BAYAR SEBAGIAN'})}))},
+   urung:()=>{if(invLama)isiCache(kInv,invLama)},
+   kirim:t=>send('webCreatePayment',t,data),
+   buka:async()=>{paymentForm();Object.keys(sn).forEach(id=>{if($(id))$(id).value=sn[id]});await loadPaymentInvoices()}});
 }
 
 let REPORT_DATA=null;
@@ -421,7 +492,7 @@ function renderReports(d){
 }
 /* ===== Cetak Surat Jalan & Nota ===== */
 function printButton(type,id){return ` <button class="alt" style="padding:3px 7px;font-size:10px" data-type="${type}" data-id="${esc(id)}" onclick="cetak(this)">Cetak</button>`}
-async function cetak(btn){const d=btn.dataset;btn.disabled=true;try{const [doc,co]=await Promise.all([api('webPrintDoc',TOKEN,d.type,d.id),api('webPengaturan',TOKEN,'getCompany').catch(()=>({}))]);
+async function cetak(btn){const d=btn.dataset;if(MENYIMPAN.has(String(d.id))){alert('Masih disimpan. Tunggu sebentar.');return}btn.disabled=true;try{const [doc,co]=await Promise.all([api('webPrintDoc',TOKEN,d.type,d.id),api('webPengaturan',TOKEN,'getCompany').catch(()=>({}))]);
 doc.company=Object.assign({},doc.company,Object.fromEntries(Object.entries(co||{}).filter(x=>x[1])));showPrint(doc)}catch(e){alert(e.message)}finally{btn.disabled=false}}
 function showPrint(r){$('printBody').innerHTML=pHtml(r);$('printOverlay').classList.remove('hidden');document.body.classList.add('printing');$('printOverlay').scrollTop=0}
 function closePrint(){$('printOverlay').classList.add('hidden');document.body.classList.remove('printing')}
@@ -500,6 +571,7 @@ function dRender(page){const s=DOCSTATE[page],c=DOCS[page],n0=s.rows.length,rows
 /* ===== Edit & Hapus Surat Jalan / Nota ===== */
 let EDITDOC=null;
 function dCan(r,page){const st=String(r.status||'').toUpperCase().trim();
+ if(MENYIMPAN.has(String(r.invoice_id||r.delivery_id||'')))return 'Masih disimpan. Tunggu sebentar.';
  if(String(r.source_system||'').toUpperCase()!=='WEB')return 'Dokumen arsip (data lama) tidak dapat diubah dari web.';
  if(page==='deliveries'&&st!=='DRAFT')return 'Surat Jalan sudah masuk Invoice. Hapus Invoice-nya dulu untuk mengubahnya.';
  if(page==='invoices'&&st!=='OPEN')return 'Invoice sudah ada pembayaran, tidak dapat diubah.';
@@ -525,7 +597,11 @@ async function saveDeliveryEdit(id){const h=EDITDOC.header;
  const items=[...document.querySelectorAll('#items .itemrow')].map(r=>({delivery_detail_id:r.dataset.id||'',uraian:r.querySelector('.i_desc').value.trim(),qty:angka(r.querySelector('.i_qty').value),satuan:r.querySelector('.i_unit').value,ukuran:r.querySelector('.i_size').value,harga_satuan:angka(r.querySelector('.i_price').value)}));
  if(!$('d_date').value||!customer||!items.length||items.some(x=>!x.uraian||!(x.qty>0))){$('formMsg').textContent='Lengkapi tanggal, pelanggan, uraian barang, dan jumlah yang valid.';return}
  const data={delivery_no:numberValue('d_no'),tanggal:$('d_date').value,customer_id:customer.customer_id,customer_name:customer.nama,customer_po:$('d_po').value,sj_customer:$('d_sj').value,driver_id:driver?driver.driver_id:'',driver_name:driver?driver.nama_sopir:'',wilayah:$('d_region').value,items};
- try{$('saveDelivery').disabled=true;await api('webUpdateDelivery',TOKEN,id,data);await listPage('deliveries')}catch(e){$('formMsg').textContent=e.message;$('saveDelivery').disabled=false}}
+ const campur={tanggal:data.tanggal,customer_id:data.customer_id,customer_name:data.customer_name,customer_po:data.customer_po,sj_customer:data.sj_customer,driver_id:data.driver_id,driver_name:data.driver_name,wilayah:data.wilayah};
+ simpanCepat({sheet:'Delivery_Header',page:'deliveries',idf:'delivery_id',pend:String(id),nama:'perubahan Surat Jalan '+(data.delivery_no||h.delivery_no),
+  ubah:rows=>dSort(rows.map(r=>String(r.delivery_id)===String(id)?Object.assign(r,campur,data.delivery_no?{delivery_no:data.delivery_no}:{}):r)),
+  kirim:t=>send('webUpdateDelivery',t,id,data),
+  buka:()=>{const doc={header:Object.assign({},h,campur,{delivery_no:data.delivery_no||h.delivery_no}),items:data.items};EDITDOC=doc;deliveryEdit(doc)}})}
 function invoiceEdit(doc){const h=doc.header,v=x=>esc(x||'');
  $('content').innerHTML=header('Edit Invoice / Nota','Nomor '+esc(h.invoice_no)+' · '+esc(h.customer_name))+`<div class="panel"><div class="ivgrid">
 <div class="field"><label>Nomor Nota</label><input id="iv_no" value="${v(h.invoice_no)}"></div>
@@ -589,7 +665,21 @@ function saveInvoiceEdit(id){
 }
 async function deleteDoc(btn){const d=btn.dataset,inv=d.type==='INVOICE';
  if(!await konfirmasi((inv?'Hapus Invoice ':'Hapus Surat Jalan ')+d.no+'?\n\n'+(inv?'Surat Jalan di dalamnya akan kembali berstatus DRAFT.\n':'Rincian barangnya ikut terhapus.\n')+'Tindakan ini tidak dapat dibatalkan.'))return;
- btn.disabled=true;try{const r=await api('webDeleteDocument',TOKEN,d.type,d.id);await listPage(inv?'invoices':'deliveries');alert(r.message)}catch(e){alert(e.message);btn.disabled=false}}
+ if(MENYIMPAN.has(String(d.id)))return;
+ const page=inv?'invoices':'deliveries',idf=inv?'invoice_id':'delivery_id',key=kunci('webList',SHEETS[page]),token=TOKEN;
+ const lama=(DOCSTATE[page]&&DOCSTATE[page].rows)||(CACHE.get(key)&&CACHE.get(key).v)||null,nama=(inv?'Invoice ':'Surat Jalan ')+d.no;
+ MENYIMPAN.add(String(d.id));tandaiLama();
+ if(lama){const baru=lama.filter(r=>String(r[idf])!==String(d.id));isiCache(key,baru);if(DOCSTATE[page]){DOCSTATE[page].rows=baru;if($('dRows'))dRender(page)}}
+ kabar(nama+' dihapus. Menyimpan... jangan tutup halaman ini.');
+ send('webDeleteDocument',token,d.type,d.id).then(r=>{
+  MENYIMPAN.delete(String(d.id));if(token!==TOKEN)return;
+  tandaiLama();siapkanData();kabar(nama+' berhasil dihapus.');
+ }).catch(e=>{
+  MENYIMPAN.delete(String(d.id));if(token!==TOKEN)return;
+  tandaiLama();if(lama){isiCache(key,lama);if(DOCSTATE[page])DOCSTATE[page].rows=lama}
+  if(store('mj_page')===page&&$('dRows')&&DOCSTATE[page])dRender(page);
+  kabar('GAGAL menghapus '+nama+': '+e.message);
+ })}
 
 /* ===== Pengaturan ===== */
 function settings(){const start=pref('mj_start')||'dashboard',size=Number(pref('mj_size'))||25;
