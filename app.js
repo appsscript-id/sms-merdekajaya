@@ -665,24 +665,37 @@ function saveInvoiceEdit(id){
     }
   })();
 }
-async function setDeliveryActive(btn){const d=btn.dataset,aktif=d.aktif==='1';
- if(MENYIMPAN.has(String(d.id)))return;
+async function setDeliveryActive(btn){const d=btn.dataset,aktif=d.aktif==='1',id=String(d.id);
+ if(MENYIMPAN.has(id))return;
  if(!await konfirmasi((aktif?'Aktifkan kembali Surat Jalan ':'Nonaktifkan Surat Jalan ')+d.no+'?\n\n'+(aktif?'Surat Jalan akan muncul lagi di daftar pembuatan Invoice.':'Surat Jalan tidak akan muncul di daftar pembuatan Invoice. Datanya tetap tersimpan di menu Surat Jalan sebagai riwayat, dan bisa diaktifkan kembali.')))return;
- btn.disabled=true;
- try{
-  await api('webSetDeliveryActive',TOKEN,d.id,aktif);
-  if(d.ctx==='iv'&&$('iv_delivery_list')){ // di form Invoice: buang barisnya tanpa mereset pilihan lain
-   INVOICE_DELIVERIES=INVOICE_DELIVERIES.filter(x=>String(x.delivery_id)!==String(d.id));
-   const tr=btn.closest('tr'),cb=tr&&tr.querySelector('.iv_check'),terpilih=!!(cb&&cb.checked);
-   if(tr)tr.remove();
-   if(!INVOICE_DELIVERIES.length)$('iv_delivery_list').innerHTML='<div class="empty">Tidak ada Surat Jalan yang belum punya Nota.</div>';
-   if(terpilih||!document.querySelector('.iv_check:checked'))await updateInvoiceSelection();
-   kabar('Surat Jalan '+d.no+' dinonaktifkan. Tidak akan muncul di daftar Invoice.');
-  }else{
-   kabar('Surat Jalan '+d.no+(aktif?' diaktifkan kembali.':' dinonaktifkan.'));
-   if(store('mj_page')==='deliveries')await listDocs('deliveries');
-  }
- }catch(e){alert(e.message);btn.disabled=false}
+ if(MENYIMPAN.has(id))return;
+ // Tampilan diperbarui lebih dulu; penyimpanan ke server berjalan di latar belakang.
+ const key=kunci('webList',SHEETS.deliveries),token=TOKEN,diIv=d.ctx==='iv'&&!!$('iv_delivery_list'),nama='Surat Jalan '+d.no;
+ const lama=(DOCSTATE.deliveries&&DOCSTATE.deliveries.rows)||(CACHE.get(key)&&CACHE.get(key).v)||null;
+ MENYIMPAN.add(id);
+ if(lama){
+  const baru=lama.map(r=>String(r.delivery_id)!==id?r:Object.assign({},r,{status:aktif?(String(r.source_system||'').toUpperCase()==='WEB'?'DRAFT':'FINAL_LEGACY'):'NONAKTIF'}));
+  isiCache(key,baru);if(DOCSTATE.deliveries){DOCSTATE.deliveries.rows=baru;if(!diIv&&$('dRows'))dRender('deliveries')}
+ }
+ if(diIv){ // di form Invoice: buang barisnya tanpa mereset pilihan lain
+  INVOICE_DELIVERIES=INVOICE_DELIVERIES.filter(x=>String(x.delivery_id)!==id);
+  const tr=btn.closest('tr'),cb=tr&&tr.querySelector('.iv_check'),terpilih=!!(cb&&cb.checked);
+  if(tr)tr.remove();
+  if(!INVOICE_DELIVERIES.length)$('iv_delivery_list').innerHTML='<div class="empty">Tidak ada Surat Jalan yang belum punya Nota.</div>';
+  if(terpilih)updateInvoiceSelection();
+ }
+ kabar(nama+(aktif?' diaktifkan kembali.':' dinonaktifkan.'));
+ send('webSetDeliveryActive',token,id,aktif).then(()=>{
+  MENYIMPAN.delete(id);if(token!==TOKEN)return;
+  tandaiLama();siapkanData();
+ }).catch(e=>{
+  MENYIMPAN.delete(id);if(token!==TOKEN)return;
+  if(lama){isiCache(key,lama);if(DOCSTATE.deliveries)DOCSTATE.deliveries.rows=lama}
+  tandaiLama();
+  if(diIv&&$('iv_delivery_list'))loadInvoiceDeliveries();
+  else if(store('mj_page')==='deliveries'&&$('dRows')&&DOCSTATE.deliveries)dRender('deliveries');
+  kabar('GAGAL mengubah status '+nama+': '+e.message+' Tampilan dikembalikan.');
+ });
 }
 async function deleteDoc(btn){const d=btn.dataset,inv=d.type==='INVOICE';
  if(!await konfirmasi((inv?'Hapus Invoice ':'Hapus Surat Jalan ')+d.no+'?\n\n'+(inv?'Surat Jalan di dalamnya akan kembali berstatus DRAFT.\n':'Rincian barangnya ikut terhapus.\n')+'Tindakan ini tidak dapat dibatalkan.'))return;
