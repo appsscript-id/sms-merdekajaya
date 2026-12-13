@@ -40,4 +40,5 @@
 .dl-inv th:nth-child(-n+3),.dl-inv td:nth-child(-n+3){width:1%;padding-left:12px;padding-right:12px}
 .dl-inv th:nth-child(4){width:100%}
 .dl-sj{white-space:normal;min-width:110px}
-.dl-mata{vertical-align:middle;padding:4px 9px}.dl-mata svg{display:block}
+/* Judul kolom di tengah: daftar, form, laporan, dan cetakan */
+th,.dl-table th,#printBody table.pi th{text-align:center}

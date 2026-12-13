@@ -355,7 +355,6 @@ deliveries:{title:'Surat Jalan',no:'delivery_no',id:'delivery_id',type:'SURAT_JA
 invoices:{title:'Invoice / Nota',no:'invoice_no',id:'invoice_id',type:'INVOICE',add:'<button onclick="invoiceForm()">+ Buat Invoice / Nota</button>',
  cols:['invoice_no','sj','tanggal','customer_name','subtotal','status'],labels:['No. Invoice','No. Surat Jalan','Tanggal','Pelanggan','Subtotal','Status']}};
 const DOCSTATE={};
-const IKON_MATA='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 function dDate(r){return String(r.tanggal||'').slice(0,10)}
 function dSort(rows){return rows.map((r,i)=>({r,i})).sort((a,b)=>dDate(b.r).localeCompare(dDate(a.r))||b.i-a.i).map(x=>x.r)}
 function dLabel(s){const k=String(s||'').toUpperCase().trim();return k==='FINAL_LEGACY'?'ARSIP':k.replace(/_/g,' ')||'-'}
@@ -396,8 +395,7 @@ function dRow(r,page){const c=DOCS[page];
  const R=page==='invoices'?CACHE.get(kunci('webInvoiceHarga',{invoice_id:'#'}))?.v:null,info=R&&R[r.invoice_id];
  const cell=k=>k==='sj'?(R?esc(info?.sj||'-'):'…'):k==='subtotal'?(R?(info&&info.subtotal?money(info.subtotal):'-'):'…'):k==='tanggal'?esc(pTgl(dDate(r))):k===c.no?`<span class="dl-no">${esc(r[k])}</span>`:k==='status'?dStatus(r.status):esc(r[k]||'');
  const why=dCan(r,page),isAdmin=!!USER&&String(USER.role||'').toUpperCase()==='ADMIN',at=`data-type="${c.type}" data-id="${esc(r[c.id])}" data-no="${esc(r[c.no])}"`;
- const mata=page==='invoices'?`<button class="dl-btn alt dl-mata" ${at} onclick="cetak(this)" title="Pratinjau Nota" aria-label="Pratinjau Nota ${esc(r[c.no])}">${IKON_MATA}</button>`:'';
- const act=`${mata}<button class="dl-btn" ${at} onclick="cetak(this)">Cetak</button>${why?`<button class="dl-btn alt" style="opacity:.55" data-why="${esc(why)}" onclick="alert(this.dataset.why)">${isAdmin?'Edit / Hapus':'Edit'} terkunci</button>`:`<button class="dl-btn alt" ${at} onclick="editDoc(this)">Edit</button>${isAdmin?`<button class="dl-btn danger" ${at} onclick="deleteDoc(this)">Hapus</button>`:''}`}`;
+ const act=`<button class="dl-btn" ${at} onclick="cetak(this)">Cetak</button>${why?`<button class="dl-btn alt" style="opacity:.55" data-why="${esc(why)}" onclick="alert(this.dataset.why)">${isAdmin?'Edit / Hapus':'Edit'} terkunci</button>`:`<button class="dl-btn alt" ${at} onclick="editDoc(this)">Edit</button>${isAdmin?`<button class="dl-btn danger" ${at} onclick="deleteDoc(this)">Hapus</button>`:''}`}`;
  return '<tr>'+c.cols.map(k=>`<td${k==='customer_name'?' class="dl-cust"':k==='sj'?' class="dl-sj"':''}>${cell(k)}</td>`).join('')+`<td>${act}</td></tr>`}
 function dRender(page){const s=DOCSTATE[page],c=DOCS[page],n0=s.rows.length,rows=dFilter(s.rows,s.f),pages=Math.max(1,Math.ceil(rows.length/s.size));
  if(s.page>pages)s.page=pages;if(s.page<1)s.page=1;const st=(s.page-1)*s.size,part=rows.slice(st,st+s.size),f=x=>x.toLocaleString('id-ID');
