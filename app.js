@@ -12,11 +12,36 @@ const $=id=>document.getElementById(id);
 #content .ivgrid .field{margin:0;min-width:0}
 #content .ivgrid .field label{display:block;margin-bottom:6px;text-align:center}
 #content .ivgrid .field input,#content .ivgrid .field select{width:100%;box-sizing:border-box;height:42px;text-align:center;text-align-last:center}
+#content .ivgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)}
+#content .ivgrid .field.wide{grid-column:auto}
+#content .ivgrid .field.wide input,#content .ivgrid .field.wide select{text-align:left;text-align-last:left;padding-left:14px}
+.ddwrap{position:relative;width:100%}
+.ddwrap input[type=date]{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.ddshow{box-sizing:border-box;width:100%;min-height:40px;height:100%;border:1px solid #cbd5e1;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;padding:0 30px 0 12px;position:relative;font:inherit}
+.ddshow.empty{color:#94a3b8}
+.ddshow::after{content:'\\1F4C5';position:absolute;right:10px;font-size:13px;opacity:.6}
+#content .ivgrid .ddshow{height:42px}
 @media(max-width:760px){#content .ivgrid{grid-template-columns:1fr 1fr}#content .ivgrid .field.wide{grid-column:1/-1}}
 #content table.ivsj{width:100%}
 #content table.ivsj th,#content table.ivsj td{text-align:center;vertical-align:middle}
 #content table.ivsj input[type=checkbox]{margin:0 auto;display:block}
 `;document.head.appendChild(st)})();
+(function(){
+  const fmt=v=>{const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]+'/'+m[1]:''};
+  const proto=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+  function enhance(el){
+    if(el.dataset.dd)return;el.dataset.dd='1';
+    const w=document.createElement('div'),shown=document.createElement('div');w.className='ddwrap';shown.className='ddshow';
+    el.parentNode.insertBefore(w,el);w.appendChild(shown);w.appendChild(el);
+    const upd=()=>{const t=fmt(el.value);shown.textContent=t||'dd/mm/yyyy';shown.classList.toggle('empty',!t)};
+    Object.defineProperty(el,'value',{get(){return proto.get.call(this)},set(v){proto.set.call(this,v);upd()},configurable:true});
+    el.addEventListener('input',upd);el.addEventListener('change',upd);
+    el.addEventListener('click',()=>{try{el.showPicker()}catch(e){}});
+    upd();
+  }
+  const scan=()=>document.querySelectorAll('input[type=date]:not([data-dd])').forEach(enhance);
+  new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});scan();
+})();
 function mjDialog(msg,mode,def){return new Promise(res=>{
   const o=document.createElement('div');o.className='mjdlg noprint';
   o.innerHTML='<div class="box"><div class="msg"></div>'+(mode==='prompt'?'<input id="mjdlgIn">':'')+'<div class="btns">'+(mode!=='alert'?'<button class="alt" data-v="0">Batal</button>':'')+'<button data-v="1">OK</button></div></div>';
@@ -111,7 +136,7 @@ drivers:{name:'Data Sopir',cols:[['Nama Sopir','nama_sopir'],['Status','status']
 deliveries:{name:'Surat Jalan',cols:[['No. Surat Jalan','delivery_no'],['Tanggal','tanggal'],['Pelanggan','customer_name'],['PO','customer_po'],['Sopir','driver_name'],['Wilayah','wilayah'],['Status','status']]},
 invoices:{name:'Invoice / Nota',cols:[['No. Invoice','invoice_no'],['Tanggal','tanggal'],['Pelanggan','customer_name'],['Jenis','jenis'],['Wilayah','wilayah'],['Status','status']]},
 payments:{name:'Pembayaran',cols:[['Tanggal','tanggal_bayar'],['Pelanggan','nama_customer'],['Metode','metode'],['Nominal','nominal'],['Status','status']]}
-}[page];let btn=page==='deliveries'?`<button onclick="deliveryForm()">+ Buat Surat Jalan</button>`:page==='invoices'?`<button onclick="invoiceForm()">+ Buat Invoice / Nota</button>`:page==='payments'?`<button onclick="paymentForm()">+ Catat Pembayaran</button>`:cfg.add?`<button onclick="masterForm('${cfg.add}')">+ Tambah ${cfg.add==='customer'?'Pelanggan':'Sopir'}</button>`:'';let body=rows.slice(0,1000).map(r=>'<tr>'+cfg.cols.map(c=>`<td>${esc(c[1]==='nominal'?money(r[c[1]]):r[c[1]])}${c[1]==='delivery_no'?renumberButton('SURAT_JALAN',r.delivery_id,r.delivery_no)+printButton('SURAT_JALAN',r.delivery_id):c[1]==='invoice_no'?renumberButton('INVOICE',r.invoice_id,r.invoice_no)+printButton('INVOICE',r.invoice_id):''}</td>`).join('')+'</tr>').join('');$('content').innerHTML=header(cfg.name,`${rows.length.toLocaleString('id-ID')} data ditemukan.`,btn)+`<div class="panel"><div class="toolbar"><input id="q" placeholder="Cari data..." oninput="filterRows()"><button class="alt" onclick="segarkan();listPage('${page}')">Muat ulang</button></div><div class="tablewrap"><table><thead><tr>${cfg.cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody id="rows">${body||`<tr><td class="empty" colspan="${cfg.cols.length}">Belum ada data.</td></tr>`}</tbody></table></div></div>`}catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
+}[page];let btn=page==='deliveries'?`<button onclick="deliveryForm()">+ Buat Surat Jalan</button>`:page==='invoices'?`<button onclick="invoiceForm()">+ Buat Invoice / Nota</button>`:page==='payments'?`<button onclick="paymentForm()">+ Catat Pembayaran</button>`:cfg.add?`<button onclick="masterForm('${cfg.add}')">+ Tambah ${cfg.add==='customer'?'Pelanggan':'Sopir'}</button>`:'';let body=rows.slice(0,1000).map(r=>'<tr>'+cfg.cols.map(c=>`<td>${esc(c[1]==='nominal'?money(r[c[1]]):/^tanggal/.test(c[1])?pTgl(r[c[1]]):r[c[1]])}${c[1]==='delivery_no'?renumberButton('SURAT_JALAN',r.delivery_id,r.delivery_no)+printButton('SURAT_JALAN',r.delivery_id):c[1]==='invoice_no'?renumberButton('INVOICE',r.invoice_id,r.invoice_no)+printButton('INVOICE',r.invoice_id):''}</td>`).join('')+'</tr>').join('');$('content').innerHTML=header(cfg.name,`${rows.length.toLocaleString('id-ID')} data ditemukan.`,btn)+`<div class="panel"><div class="toolbar"><input id="q" placeholder="Cari data..." oninput="filterRows()"><button class="alt" onclick="segarkan();listPage('${page}')">Muat ulang</button></div><div class="tablewrap"><table><thead><tr>${cfg.cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody id="rows">${body||`<tr><td class="empty" colspan="${cfg.cols.length}">Belum ada data.</td></tr>`}</tbody></table></div></div>`}catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
 // Isian otomatis hanya dikirim bila user mengubahnya, agar server memilih nomor terbaru.
 async function suggestNumber(type,inputId,dateId){const el=$(inputId);if(el.value&&el.value!==el.dataset.auto)return;try{const n=await api('webNextNumber',TOKEN,type,$(dateId).value);if(el.value&&el.value!==el.dataset.auto)return;el.value=n;el.dataset.auto=n}catch(e){el.placeholder='Otomatis'}}
 function numberValue(id){const el=$(id);return el.value===el.dataset.auto?'':el.value.trim()}
@@ -256,7 +281,7 @@ async function loadPaymentInvoices(){
     $('p_invoice_list').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Pilih</th><th>Invoice</th><th>Tanggal</th><th>Subtotal</th><th>PPN 11%</th><th>Total</th><th>Sudah Dibayar</th><th>Sisa Tagihan</th><th>Alokasi Pembayaran</th></tr></thead><tbody>
     ${PAYMENT_INVOICES.map(x=>`<tr>
       <td><input type="checkbox" class="p_check" value="${esc(x.invoice_id)}" onchange="paymentSelectionChanged()" style="width:auto"></td>
-      <td>${esc(x.invoice_no)}</td><td>${esc(x.tanggal||'')}</td>
+      <td>${esc(x.invoice_no)}</td><td>${esc(pTgl(x.tanggal||''))}</td>
       <td>${money(x.subtotal)}</td><td>${money(x.ppn)}</td><td>${money(x.total)}</td>
       <td>${money(x.paid)}</td><td><b>${money(x.balance)}</b></td>
       <td><input class="p_alloc allocinput" data-id="${esc(x.invoice_id)}" type="text" inputmode="decimal" data-angka placeholder="0" disabled oninput="updatePaymentAllocationTotal()"></td>
@@ -340,9 +365,9 @@ function renderReports(d){
   const s=d.summary||{};
   const metricHtml=`<div class="metrics">${metric('Jumlah Invoice',s.invoice_count)}${metricMoney('Nilai Penjualan',s.sales_total)}${metricMoney('Pembayaran Diterima',s.payment_total)}${metricMoney('Sisa Piutang',s.outstanding_total)}</div>`;
   const customerRows=(d.by_customer||[]).map(x=>`<tr><td>${esc(x.customer_name)}</td><td>${x.invoice_count}</td><td>${money(x.sales_total)}</td><td>${money(x.paid_total)}</td><td><b>${money(x.outstanding_total)}</b></td></tr>`).join('');
-  const invoiceRows=(d.invoices||[]).map(x=>`<tr><td>${esc(x.invoice_no)}</td><td>${esc(x.tanggal)}</td><td>${esc(x.customer_name)}</td><td>${money(x.subtotal)}</td><td>${money(x.ppn)}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td><td><b>${money(x.balance)}</b></td><td><span class="badge">${esc(x.status)}</span></td></tr>`).join('');
-  const paymentRows=(d.payments||[]).map(x=>`<tr><td>${esc(x.tanggal_bayar)}</td><td>${esc(x.nama_customer)}</td><td>${esc(x.metode||'')}</td><td>${esc(x.referensi_bukti||'')}</td><td>${money(x.nominal)}</td></tr>`).join('');
-  const deliveryRows=(d.deliveries||[]).map(x=>`<tr><td>${esc(x.delivery_no)}</td><td>${esc(x.tanggal)}</td><td>${esc(x.customer_name)}</td><td>${esc(x.driver_name||'')}</td><td><span class="badge">${esc(x.status||'')}</span></td></tr>`).join('');
+  const invoiceRows=(d.invoices||[]).map(x=>`<tr><td>${esc(x.invoice_no)}</td><td>${esc(pTgl(x.tanggal))}</td><td>${esc(x.customer_name)}</td><td>${money(x.subtotal)}</td><td>${money(x.ppn)}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td><td><b>${money(x.balance)}</b></td><td><span class="badge">${esc(x.status)}</span></td></tr>`).join('');
+  const paymentRows=(d.payments||[]).map(x=>`<tr><td>${esc(pTgl(x.tanggal_bayar))}</td><td>${esc(x.nama_customer)}</td><td>${esc(x.metode||'')}</td><td>${esc(x.referensi_bukti||'')}</td><td>${money(x.nominal)}</td></tr>`).join('');
+  const deliveryRows=(d.deliveries||[]).map(x=>`<tr><td>${esc(x.delivery_no)}</td><td>${esc(pTgl(x.tanggal))}</td><td>${esc(x.customer_name)}</td><td>${esc(x.driver_name||'')}</td><td><span class="badge">${esc(x.status||'')}</span></td></tr>`).join('');
   $('reportResult').innerHTML=`<div class="panel"><div class="muted">Periode: ${esc(d.filters.start_date||'Semua')} s.d. ${esc(d.filters.end_date||'Semua')} · ${esc(d.filters.customer_name||'Semua Pelanggan')}</div>${metricHtml}
     <div class="note">Perhitungan nilai Invoice pada laporan ini menggunakan subtotal rincian barang + PPN 11%. Pembayaran dikurangkan berdasarkan alokasi pembayaran yang berstatus POSTED.</div>
     <h3>Rekap per Pelanggan</h3><div class="tablewrap"><table><thead><tr><th>Pelanggan</th><th>Jumlah Invoice</th><th>Penjualan</th><th>Dibayar</th><th>Sisa Piutang</th></tr></thead><tbody>${customerRows||'<tr><td class="empty" colspan="5">Tidak ada data.</td></tr>'}</tbody></table></div>
