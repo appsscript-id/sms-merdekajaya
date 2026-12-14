@@ -723,7 +723,7 @@ function dISO(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0
 function dFilter(rows,f){const q=(f.q||'').trim().toLowerCase(),R=q?CACHE.get(kunci('webInvoiceHarga',{invoice_id:'#'}))?.v:null;return rows.filter(r=>{const d=dDate(r),src=String(r.source_system||'').toUpperCase();
  if(f.from&&d<f.from)return false;if(f.to&&d>f.to)return false;
  if(f.status&&String(r.status||'').toUpperCase().trim()!==f.status)return false;
- if(f.cust&&!String(r.customer_name||'').toLowerCase().includes(f.cust))return false;
+ if(f.cust&&String(r.customer_name||'').trim().toLowerCase()!==f.cust)return false;
  if(f.src==='WEB'&&src!=='WEB')return false;if(f.src==='LAMA'&&src==='WEB')return false;
  if(q&&![r[f.noKey],r.customer_name,r.customer_po,r.sj_customer,r.driver_name,r.wilayah,r.jenis,r.status,R&&r.invoice_id&&R[r.invoice_id]?R[r.invoice_id].sj:''].join(' ').toLowerCase().includes(q))return false;return true})}
 async function listDocs(page){const cfg=DOCS[page];$('content').innerHTML='<div class="muted">Mengambil data...</div>';
@@ -735,7 +735,7 @@ $('content').innerHTML=header(cfg.title,'<span id="dCount"></span>',cfg.add)+`<d
 <div class="dl-filters">
 <label>Cari<input id="dq" placeholder="${page==='invoices'?'Nota, SJ, pelanggan...':'Nomor, pelanggan...'}" oninput="dChange('${page}')"></label>
 <label>Status<select id="ds" onchange="dChange('${page}')"><option value="">Semua status</option>${sts.map(s=>`<option value="${esc(s)}">${esc(dLabel(s))}</option>`).join('')}</select></label>
-<label>Pelanggan<input id="dc" list="dcl" placeholder="Semua pelanggan" oninput="dChange('${page}')"><datalist id="dcl">${cus.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
+<label>Pelanggan<select id="dc" onchange="dChange('${page}')"><option value="">Semua pelanggan</option>${cus.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></label>
 <label>Sumber<select id="dsrc" onchange="dChange('${page}')"><option value="">Semua sumber</option><option value="WEB">Dibuat di web</option><option value="LAMA">Data lama</option></select></label>
 <label>Dari tanggal<input type="date" id="df" onchange="dClearChip();dChange('${page}')"></label>
 <label>Sampai tanggal<input type="date" id="dt" onchange="dClearChip();dChange('${page}')"></label></div>
