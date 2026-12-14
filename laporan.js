@@ -17,39 +17,53 @@ const css=document.createElement('style');css.textContent=`
 @media print{#printBody .lp{width:auto;min-height:0;padding:0 1mm;box-shadow:none}.lp tr{break-inside:avoid}}`;
 document.head.appendChild(css);
 
-let CO={},LAP=null,JENIS='rekap';
+let CO={},LAP=null,JENIS='omzet';
+const TAMPIL={omzet:'pel',piutang:'umur'};
+const PILIHAN={omzet:[['pel','Per Pelanggan'],['bln','Per Bulan'],['nota','Rincian Nota']],piutang:[['umur','Umur Piutang'],['nota','Belum Lunas']]};
 const SORT={}; // urutan per tabel: {i: kolom, arah: 1 naik / -1 turun}
-const nilai=v=>{const t=String(v??''),m=t.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);return m?m[3]+m[2]+m[1]:/^-?\d{1,3}(\.\d{3})*$/.test(t)?Number(t.replace(/\./g,'')):t};
+const nilai=v=>{const t=String(v??''),m=t.match(/^(?:(\d{2})\/)?(\d{2})\/(\d{4})$/);if(/^[\d,]+%$/.test(t))return parseFloat(t.replace(',','.'));return m?m[3]+m[2]+(m[1]||''):/^-?\d{1,3}(\.\d{3})*$/.test(t)?Number(t.replace(/\./g,'')):t};
 function urut(b,k){const u=SORT[k];b.k=k;if(!u)return b;
   const banding=(x,y)=>{const a=nilai(x[u.i]),c=nilai(y[u.i]);return typeof a==='number'&&typeof c==='number'?a-c:String(a).localeCompare(String(c),'id',{numeric:true})};
   b.baris=[...b.baris].sort((x,y)=>u.arah*banding(x,y)).map((r,i)=>[i+1,...r.slice(1)]);return b}
 const n=v=>Math.round(Number(v||0)).toLocaleString('id-ID');
 const jml=(a,f)=>a.reduce((s,x)=>s+Number(x[f]||0),0);
-const NAMA={rekap:'Rekapitulasi Penjualan dan Piutang',nota:'Rincian Invoice dan Piutang',bayar:'Laporan Penerimaan Pembayaran',sj:'Daftar Surat Jalan',semua:'Laporan Penjualan dan Piutang'};
-
-// kol: judul kolom; angka: indeks kolom rata kanan; kaki: baris jumlah
-function bagian(d){
-  const inv=d.invoices||[],pel=d.by_customer||[],byr=d.payments||[],sj=d.deliveries||[];
-  return {
-    rekap:{judul:'Rekap per Pelanggan',kol:['No','Pelanggan','Jml Nota','Penjualan','Dibayar','Sisa Piutang'],angka:[2,3,4,5],tengah:[0],
-      baris:pel.map((x,i)=>[i+1,x.customer_name,x.invoice_count,n(x.sales_total),n(x.paid_total),n(x.outstanding_total)]),
-      kaki:['','JUMLAH',inv.length,n(jml(pel,'sales_total')),n(jml(pel,'paid_total')),n(jml(pel,'outstanding_total'))]},
-    nota:{judul:'Rincian Invoice',kol:['No','No. Nota','Tanggal','Pelanggan','DPP','PPN','Total','Dibayar','Sisa'],angka:[4,5,6,7,8],tengah:[0,1,2],
-      baris:inv.map((x,i)=>[i+1,x.invoice_no,pTgl(x.tanggal),x.customer_name,n(x.subtotal),n(x.ppn),n(x.total),n(x.paid),n(x.balance)]),
-      kaki:['','','','JUMLAH',...['subtotal','ppn','total','paid','balance'].map(f=>n(jml(inv,f)))]},
-    bayar:{judul:'Penerimaan Pembayaran',kol:['No','Tanggal','Pelanggan','Metode','Referensi','Diterima','Potongan'],angka:[5,6],
-      baris:byr.map((x,i)=>[i+1,pTgl(x.tanggal_bayar),x.nama_customer,x.metode||'-',x.referensi_bukti||'-',n(x.nominal),n(potongan(x))]),
-      kaki:['','','','','JUMLAH',n(jml(byr,'nominal')),n(byr.reduce((s,x)=>s+potongan(x),0))]},
-    sj:{judul:'Surat Jalan',kol:['No','No. SJ','Tanggal','Pelanggan','Sopir','Status'],angka:[],tengah:[0,1,2],
-      baris:sj.map((x,i)=>[i+1,x.delivery_no,pTgl(x.tanggal),x.customer_name,x.driver_name||'-',x.status||'-'])}};
-}
-
+// kol: judul kolom; angka: rata kanan; tengah: rata tengah; kaki: baris jumlah
+const hari=t=>Math.max(0,Math.round((new Date(dISO(new Date()))-new Date(String(t).slice(0,10)))/864e5))||0;
+function kelompok(a,kunci){const m=new Map();a.forEach(x=>{const k=kunci(x);(m.get(k)||m.set(k,[]).get(k)).push(x)});return [...m]}
 function susun(d){
-  const semua=bagian(d),s=d.summary||{},f=d.filters;
-  return {judul:NAMA[JENIS].toUpperCase(),
-    periode:`Periode: ${f.start_date?pTgl(f.start_date):'awal'} s/d ${f.end_date?pTgl(f.end_date):'sekarang'} · ${f.customer_name||'Semua Pelanggan'} · dalam Rupiah`,
-    ringkas:{kol:['Jumlah Invoice','Nilai Penjualan','Pembayaran Diterima','Sisa Piutang'],baris:[[n(s.invoice_count),n(s.sales_total),n(s.payment_total),n(s.outstanding_total)]],angka:[1,2,3],tengah:[0]},
-    isi:(JENIS==='semua'?Object.keys(semua):[JENIS]).map(k=>urut(semua[k],k))};
+  const inv=d.invoices||[],f=d.filters,total=jml(inv,'total');let judul,ringkas,b;
+  const kotak=(kol,isi,tengah)=>({kol,baris:[isi],tengah,angka:kol.map((_,i)=>i).filter(i=>!tengah.includes(i))});
+  const nomor=a=>a.map((r,i)=>[i+1,...r]);
+  if(JENIS==='omzet'){
+    ringkas=kotak(['Jumlah Nota','DPP','PPN','Total Omzet'],[n(inv.length),n(jml(inv,'subtotal')),n(jml(inv,'ppn')),n(total)],[0]);
+    const t=TAMPIL.omzet,rp=a=>['subtotal','ppn','total'].map(k=>n(jml(a,k)));
+    if(t==='nota'){judul='Laporan Omzet - Rincian Nota';b={judul:'Rincian Nota',kol:['No','No. Nota','Tanggal','Pelanggan','DPP','PPN','Total'],tengah:[0,1,2],angka:[4,5,6],
+      baris:nomor(inv.map(x=>[x.invoice_no,pTgl(x.tanggal),x.customer_name,n(x.subtotal),n(x.ppn),n(x.total)])),kaki:['','','','JUMLAH',...rp(inv)]}}
+    else if(t==='bln'){judul='Laporan Omzet per Bulan';b={judul:'Omzet per Bulan',kol:['No','Bulan','Jml Nota','DPP','PPN','Omzet'],tengah:[0,1,2],angka:[3,4,5],
+      baris:nomor(kelompok(inv,x=>String(x.tanggal).slice(0,7)).sort((a,c)=>a[0].localeCompare(c[0])).map(([k,a])=>[k.slice(5)+'/'+k.slice(0,4),a.length,...rp(a)])),kaki:['','JUMLAH',inv.length,...rp(inv)]}}
+    else{judul='Laporan Omzet per Pelanggan';b={judul:'Omzet per Pelanggan',kol:['No','Pelanggan','Jml Nota','DPP','PPN','Omzet','Porsi'],tengah:[0,2,6],angka:[3,4,5],
+      baris:nomor(kelompok(inv,x=>x.customer_name).sort((a,c)=>jml(c[1],'total')-jml(a[1],'total')).map(([k,a])=>[k,a.length,...rp(a),(total?jml(a,'total')/total*100:0).toLocaleString('id-ID',{maximumFractionDigits:1})+'%'])),kaki:['','JUMLAH',inv.length,...rp(inv),total?'100%':'-']}}
+  }else if(JENIS==='piutang'){
+    const belum=inv.filter(x=>x.balance>0.009),sisa=jml(belum,'balance'),pel=kelompok(belum,x=>x.customer_name).sort((a,c)=>jml(c[1],'balance')-jml(a[1],'balance'));
+    const umur=a=>[[0,30],[31,60],[61,90],[91,1e9]].map(([x,y])=>n(jml(a.filter(v=>{const h=hari(v.tanggal);return h>=x&&h<=y}),'balance')));
+    ringkas=kotak(['Nota Belum Lunas','Pelanggan Berpiutang','Total Piutang','Lewat 90 Hari'],[n(belum.length),n(pel.length),n(sisa),umur(belum)[3]],[0,1]);
+    if(TAMPIL.piutang==='nota'){judul='Rincian Nota Belum Lunas';b={judul,kol:['No','No. Nota','Tanggal','Pelanggan','Umur (hari)','Total','Dibayar','Sisa'],tengah:[0,1,2,4],angka:[5,6,7],
+      baris:nomor([...belum].sort((a,c)=>String(a.tanggal).localeCompare(String(c.tanggal))).map(x=>[x.invoice_no,pTgl(x.tanggal),x.customer_name,hari(x.tanggal),n(x.total),n(x.paid),n(x.balance)])),
+      kaki:['','','','JUMLAH','',n(jml(belum,'total')),n(jml(belum,'paid')),n(sisa)]}}
+    else{judul='Laporan Umur Piutang';b={judul:'Umur Piutang per Pelanggan',kol:['No','Pelanggan','Jml Nota','0-30 hari','31-60 hari','61-90 hari','> 90 hari','Total Piutang'],tengah:[0,2],angka:[3,4,5,6,7],
+      baris:nomor(pel.map(([k,a])=>[k,a.length,...umur(a),n(jml(a,'balance'))])),kaki:['','JUMLAH',belum.length,...umur(belum),n(sisa)]}}
+  }else if(JENIS==='bayar'){
+    const a=d.payments||[],pot=n(a.reduce((t,x)=>t+potongan(x),0));judul='Laporan Penerimaan Pembayaran';
+    ringkas=kotak(['Jumlah Pembayaran','Uang Diterima','Potongan / Selisih'],[n(a.length),n(jml(a,'nominal')),pot],[0]);
+    b={judul:'Penerimaan Pembayaran',kol:['No','Tanggal','Pelanggan','Metode','Referensi','Diterima','Potongan'],tengah:[0,1],angka:[5,6],
+      baris:nomor(a.map(x=>[pTgl(x.tanggal_bayar),x.nama_customer,x.metode||'-',x.referensi_bukti||'-',n(x.nominal),n(potongan(x))])),kaki:['','','','','JUMLAH',n(jml(a,'nominal')),pot]};
+  }else{
+    const a=d.deliveries||[];judul='Daftar Surat Jalan';ringkas=kotak(['Jumlah Surat Jalan'],[n(a.length)],[0]);
+    b={judul:'Surat Jalan',kol:['No','No. SJ','Tanggal','Pelanggan','Sopir','Status'],tengah:[0,1,2],angka:[],
+      baris:nomor(a.map(x=>[x.delivery_no,pTgl(x.tanggal),x.customer_name,x.driver_name||'-',x.status||'-']))};
+  }
+  const periode=JENIS==='piutang'?`Nota s/d ${f.end_date?pTgl(f.end_date):'sekarang'} · sisa per ${pTgl(dISO(new Date()))}`:`Periode: ${f.start_date?pTgl(f.start_date):'awal'} s/d ${f.end_date?pTgl(f.end_date):'sekarang'}`;
+  return {judul:judul.toUpperCase(),periode:`${periode} · ${f.customer_name||'Semua Pelanggan'} · dalam Rupiah`,ringkas,isi:[urut(b,JENIS+'_'+(TAMPIL[JENIS]||''))]};
 }
 
 const tabel=b=>{const tr=(r,k)=>`<tr class="${k}">${r.map((v,i)=>`<td class="${b.angka.includes(i)?'r':(b.tengah||[]).includes(i)?'c':''}">${esc(v)}</td>`).join('')}</tr>`;
@@ -58,7 +72,7 @@ const tabel=b=>{const tr=(r,k)=>`<tr class="${k}">${r.map((v,i)=>`<td class="${b
 renderReports=d=>{
   const f=d.filters;if(!$('r_start')||f.start_date!==$('r_start').value||f.end_date!==$('r_end').value||f.customer_id!==$('r_customer').value)return;
   REPORT_DATA=d;LAP=susun(d);
-  const nol=(d.invoices||[]).filter(x=>!(x.total>0)).length;
+  const nol=['omzet','piutang'].includes(JENIS)?(d.invoices||[]).filter(x=>!(x.total>0)).length:0;
   $('reportResult').innerHTML=(nol?`<div class="lp-awas">⚠ <b>${nol} nota bernilai Rp 0</b>, kemungkinan harganya belum diisi. Periksa sebelum laporan diserahkan.</div>`:'')+
   `<div class="lp-gulir"><div class="lp" id="lp_kertas"><div class="lp-kop"><b>${esc(CO.nama||'CV. MERDEKA JAYA')}</b>${esc(CO.alamat||'')}${CO.telp?'<br>Telp. '+esc(CO.telp):''}</div>
   <h2>${LAP.judul}</h2><div class="lp-per">${esc(LAP.periode)}</div>${tabel(LAP.ringkas)}${LAP.isi.map(b=>`<h3>${b.judul}</h3>${tabel(b)}`).join('')}
@@ -67,8 +81,8 @@ renderReports=d=>{
 
 reports=()=>{
   const opsi=a=>a.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
-  $('content').innerHTML=`<div class="lf">
-    <label>Jenis laporan<select id="r_jenis">${opsi([['rekap','Rekap Pelanggan'],['nota','Rincian Invoice'],['bayar','Pembayaran'],['sj','Surat Jalan'],['semua','Lengkap']])}</select></label>
+  $('content').innerHTML=`<div class="dl-chips" style="max-width:210mm;margin:0 auto 10px">${[['omzet','Omzet'],['piutang','Piutang'],['bayar','Pembayaran'],['sj','Surat Jalan']].map(([v,t])=>`<button class="alt" data-jenis="${v}">${t}</button>`).join('')}</div><div class="lf">
+    <label>Tampilan<select id="r_tampil"></select></label>
     <label>Periode<select id="r_periode">${opsi([['ini','Bulan ini'],['lalu','Bulan lalu'],['tahun','Tahun ini'],['semua','Semua'],['','Pilih tanggal']])}</select></label>
     <label>Dari<input type="date" id="r_start"></label><label>Sampai<input type="date" id="r_end"></label>
     <label style="flex-basis:220px">Pelanggan<select id="r_customer"><option value="">Semua Pelanggan</option>${(BOOT.customers||[]).map(c=>`<option value="${esc(c.customer_id)}">${esc(c.nama)}</option>`).join('')}</select></label>
@@ -80,12 +94,23 @@ reports=()=>{
   $('r_periode').onchange=()=>{atur();loadReports()};
   $('r_start').onchange=$('r_end').onchange=()=>{$('r_periode').value='';loadReports()};
   $('r_customer').onchange=()=>loadReports();
-  $('r_jenis').value=JENIS;$('r_jenis').onchange=e=>{JENIS=e.target.value;if($('lp_kertas'))renderReports(REPORT_DATA)};
+  $('r_tampil').onchange=e=>{TAMPIL[JENIS]=e.target.value;if($('lp_kertas'))renderReports(REPORT_DATA)};
+  const tombol=[...document.querySelectorAll('[data-jenis]')];
+  const pilih=j=>{JENIS=j;const piutang=j==='piutang',p=PILIHAN[j];
+    tombol.forEach(b=>b.classList.toggle('on',b.dataset.jenis===j));
+    $('r_tampil').parentElement.style.display=p?'':'none';
+    if(p){$('r_tampil').innerHTML=opsi(p);$('r_tampil').value=TAMPIL[j]}
+    ['r_periode','r_start'].forEach(id=>$(id).closest('label').style.display=piutang?'none':'');
+    $('r_end').closest('label').firstChild.textContent=piutang?'Nota sampai tanggal':'Sampai';
+    if(piutang){$('r_start').value='';$('r_end').value=dISO(new Date())}
+    else{if(!$('r_periode').value&&!$('r_start').value)$('r_periode').value='ini';atur()}
+    loadReports()};
+  tombol.forEach(b=>b.onclick=()=>pilih(b.dataset.jenis));
   $('reportResult').onclick=e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k,i=+th.dataset.i,u=SORT[k];
     SORT[k]={i,arah:u&&u.i===i?-u.arah:1};renderReports(REPORT_DATA)};
   $('r_cetak').onclick=cetakLap;$('r_pdf').onclick=simpanPdf;
   api('webPengaturan',TOKEN,'getCompany').then(c=>{CO=c||{};if($('lp_kertas'))renderReports(REPORT_DATA)}).catch(()=>{});
-  loadReports();
+  pilih(JENIS);
 };
 
 function cetakLap(){if(!$('lp_kertas'))return kabar('Laporan belum siap.');
