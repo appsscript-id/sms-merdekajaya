@@ -17,9 +17,9 @@ const $=id=>document.getElementById(id);
 #content .ivgrid .field.wide input,#content .ivgrid .field.wide select{text-align:left;text-align-last:left;padding-left:14px}
 .ddwrap{position:relative;width:100%}
 .ddwrap input[type=date]{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
-.ddshow{box-sizing:border-box;width:100%;min-height:40px;height:100%;border:1px solid #cbd5e1;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;padding:0 30px 0 12px;position:relative;font:inherit}
-.ddshow.empty{color:#94a3b8}
-.ddshow::after{content:'\\1F4C5';position:absolute;right:10px;font-size:13px;opacity:.6}
+.ddshow{box-sizing:border-box;width:100%;min-height:40px;height:100%;border:1px solid #cbd5e1;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;padding:0 30px 0 12px;position:relative;font:inherit;color:#000}
+.ddshow.empty{color:#757575}
+.ddshow::after{content:'\\1F4C5';position:absolute;right:10px;font-size:13px;opacity:1}
 #content .ivgrid .ddshow{height:42px}
 @media(max-width:760px){#content .ivgrid{grid-template-columns:1fr 1fr}#content .ivgrid .field.wide{grid-column:1/-1}}
 #content .ivform,#content .head:has(+.ivform){max-width:1100px;margin-left:auto;margin-right:auto}
