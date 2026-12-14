@@ -94,6 +94,7 @@ th,.dl-table th,#printBody table.pi th{text-align:center}
 .byr-tabel .p_alloc{width:140px;text-align:right;padding:7px 9px}.byr-tabel .p_alloc:disabled{background:#f4f6fa}
 .byr-dua{display:grid;grid-template-columns:1fr 1fr;gap:0 26px}
 .byr-dua input[data-angka]{text-align:right}
+.byr-selisih{display:grid;grid-template-columns:140px 1fr;gap:8px}
 #p_amount{font-size:18px;font-weight:bold}
 .byr-hitung{background:#f3f6fc;border-radius:10px;padding:12px 14px}
 .byr-hitung>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0}
