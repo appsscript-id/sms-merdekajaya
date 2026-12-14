@@ -82,7 +82,7 @@ try{JSON.parse(sessionStorage.getItem(SIMPAN)||'[]').forEach(([k,v])=>CACHE.set(
 function simpanCache(){try{sessionStorage.setItem(SIMPAN,JSON.stringify([...CACHE].filter(([k,c])=>c.v!==undefined&&langsung(...JSON.parse(k))).map(([k,c])=>[k,c.v])))}catch(e){store(SIMPAN,null)}}
 function segarkan(){GEN++;CACHE.clear();store(SIMPAN,null)}
 // Daftar menu boleh tampil dari data terakhir. Data untuk diedit/dicetak tidak.
-function langsung(fn,args){if(fn==='webInvoiceHarga'&&args[1].invoice_id==='+')return false;return ['webDashboard','webList','webReports'].includes(fn)||(fn==='webInvoiceHarga'&&['*','#','+'].includes(args[1].invoice_id))||(fn==='webPengaturan'&&['getCompany','listUsers'].includes(args[1]))}
+function langsung(fn,args){if(fn==='webInvoiceHarga'&&args[1].invoice_id==='+')return false;return ['webDashboard','webList','webReports'].includes(fn)||(fn==='webInvoiceHarga'&&['*','#','+'].includes(args[1].invoice_id))||(fn==='webPengaturan'&&['getCompany','listUsers','getNomor','backupStatus'].includes(args[1]))}
 function ambil(key,fn,args,lama){const gen=GEN,c={t:Date.now(),v:lama&&lama.v,p:null},minta=send(fn,...args);
   c.p=lama&&lama.v!==undefined?lama.p:minta;CACHE.set(key,c);
   minta.then(v=>{if(gen!==GEN)return;const berubah=lama&&lama.v!==undefined&&JSON.stringify(v)!==JSON.stringify(lama.v);c.v=v;c.p=minta;simpanCache();if(berubah)tampilUlang(fn,args,JSON.parse(JSON.stringify(v)))},
@@ -101,6 +101,9 @@ function api(fn,...args){
 function tampilUlang(fn,args,v){if(!TOKEN)return;const page=store('mj_page'),fokus=document.activeElement;
   if($('content').contains(fokus)&&/INPUT|SELECT|TEXTAREA/.test(fokus.tagName))return;
   if(fn==='webDashboard'&&page==='dashboard')dashboard();
+  else if(fn==='webPengaturan'&&page==='settings'){
+    if(args[1]==='getNomor'&&$('no_tahun')&&+$('no_tahun').value===v.tahun)tampilNomor(v);
+    else if(args[1]==='backupStatus'&&$('bkPanel'))tampilBackup(v)}
   else if(fn==='webInvoiceHarga'&&args[1].invoice_id==='#'&&page==='invoices'&&$('dRows')&&DOCSTATE.invoices)dRender(page);
   else if(fn==='webList'&&SHEETS[page]===args[1]){
     if(DOCS[page]){if($('dRows')&&DOCSTATE[page]){DOCSTATE[page].rows=dSort(v);dRender(page)}}
@@ -109,7 +112,7 @@ function tampilUlang(fn,args,v){if(!TOKEN)return;const page=store('mj_page'),fok
 }
 // Ambil data semua menu di latar belakang.
 function siapkanData(){if(!TOKEN)return;const today=new Date().toISOString().slice(0,10);
-  [['webDashboard'],...Object.values(SHEETS).map(x=>['webList',x]),['webReports',{start_date:today.slice(0,8)+'01',end_date:today,customer_id:''}],['webPengaturan','getCompany'],['webInvoiceHarga',{invoice_id:'#'}],['webInvoiceHarga',{invoice_id:'+'}],['webInvoiceHarga',{invoice_id:'*'}],...(USER&&USER.role==='ADMIN'?[['webPengaturan','listUsers']]:[])]
+  [['webDashboard'],...Object.values(SHEETS).map(x=>['webList',x]),['webReports',{start_date:today.slice(0,8)+'01',end_date:today,customer_id:''}],['webPengaturan','getCompany'],['webInvoiceHarga',{invoice_id:'#'}],['webInvoiceHarga',{invoice_id:'+'}],['webInvoiceHarga',{invoice_id:'*'}],...(USER&&USER.role==='ADMIN'?[['webPengaturan','listUsers'],['webPengaturan','getNomor',{tahun:new Date().getFullYear()}],['webPengaturan','backupStatus']]:[])]
     .forEach(([fn,...a])=>api(fn,TOKEN,...a).catch(()=>{}))}
 function send(fn,...args){
   return callApi(fn,...args).catch(e=>{if(TOKEN&&fn!=='webLogout'&&/Sesi (telah berakhir|tidak ditemukan)/.test(e.message))showLogin(e.message);throw e});
@@ -736,7 +739,9 @@ ct.innerHTML=`<b>Pengaturan cetakan</b><div class="formgrid">${setField('ct_ttd'
 function saveCompany(btn){busy(btn,'coMsg',()=>setApi('saveCompany',Object.fromEntries(CO.map(x=>[x[0],$('co_'+x[0]).value]))))}
 function saveCetak(btn){busy(btn,'ctMsg',()=>setApi('saveCompany',{ttd:$('ct_ttd').value,catatan:$('ct_catatan').value}))}
 /* Nomor awal dokumen */
-async function loadNomor(tahun){const el=$('noPanel');try{const d=await setApi('getNomor',{tahun});if($('noPanel')===el)tampilNomor(d)}catch(e){el.textContent=e.message}}
+async function loadNomor(tahun){const el=$('noPanel'),kosong={diatur:'',berikutnya:'memuat...'};
+tampilNomor({tahun,SURAT_JALAN:kosong,INVOICE:kosong});el.querySelectorAll('input,button').forEach(x=>x.disabled=true);
+const pilih=$('no_tahun');try{const d=await setApi('getNomor',{tahun});if($('no_tahun')===pilih&&+pilih.value===tahun)tampilNomor(d)}catch(e){if($('no_tahun')===pilih)$('noMsg').textContent=e.message}}
 function tampilNomor(d){const kini=new Date().getFullYear(),f=(k,label)=>`<div class="field"><label for="no_${k}">${label}</label><input id="no_${k}" inputmode="numeric" value="${esc(d[k].diatur)}"><span class="muted">Nomor berikutnya: <b>${esc(d[k].berikutnya)}</b></span></div>`;
 $('noPanel').innerHTML=`<b>Nomor awal dokumen</b><p class="muted">Isi nomor TERAKHIR yang sudah dipakai. Nomor berikutnya selalu lebih besar dari nomor yang sudah ada.</p><div class="formgrid"><div class="field full"><label for="no_tahun">Tahun</label><select id="no_tahun" onchange="loadNomor(+this.value)">${[kini-1,kini,kini+1].map(y=>`<option${y===d.tahun?' selected':''}>${y}</option>`).join('')}</select></div>${f('SURAT_JALAN','Surat Jalan terakhir')}${f('INVOICE','Nota terakhir')}</div>`+tombolKanan('noMsg','<button onclick="saveNomor(this)">Simpan nomor</button>')}
 function saveNomor(btn){const tahun=+$('no_tahun').value;busy(btn,'noMsg',async()=>tampilNomor(await setApi('saveNomor',{tahun,SURAT_JALAN:$('no_SURAT_JALAN').value,INVOICE:$('no_INVOICE').value})))}
