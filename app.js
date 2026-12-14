@@ -100,7 +100,7 @@ function api(fn,...args){
 // Perbarui layar hanya bila halaman itu masih dibuka dan user tidak sedang mengisi sesuatu.
 function tampilUlang(fn,args,v){if(!TOKEN)return;const page=store('mj_page'),fokus=document.activeElement;
   if($('content').contains(fokus)&&/INPUT|SELECT|TEXTAREA/.test(fokus.tagName))return;
-  if(fn==='webDashboard'&&page==='dashboard')dashboard();
+  if(page==='dashboard'&&(fn==='webDashboard'||(fn==='webReports'&&args[1].start_date===dbFilter().start_date&&!args[1].customer_id)))dashboard();
   else if(fn==='webPengaturan'&&page==='settings'){
     if(args[1]==='getNomor'&&$('no_tahun')&&+$('no_tahun').value===v.tahun)tampilNomor(v);
     else if(args[1]==='backupStatus'&&$('bkPanel'))tampilBackup(v)}
@@ -113,7 +113,7 @@ function tampilUlang(fn,args,v){if(!TOKEN)return;const page=store('mj_page'),fok
 }
 // Ambil data semua menu di latar belakang.
 function siapkanData(){if(!TOKEN)return;const today=new Date().toISOString().slice(0,10);
-  [['webDashboard'],...Object.values(SHEETS).map(x=>['webList',x]),['webReports',{start_date:today.slice(0,8)+'01',end_date:today,customer_id:''}],['webPengaturan','getCompany'],['webInvoiceHarga',{invoice_id:'#'}],['webInvoiceHarga',{invoice_id:'+'}],['webInvoiceHarga',{invoice_id:'*'}],...(USER&&USER.role==='ADMIN'?[['webPengaturan','listUsers'],['webPengaturan','getNomor',{tahun:new Date().getFullYear()}],['webPengaturan','backupStatus']]:[])]
+  [['webDashboard'],['webReports',dbFilter()],...Object.values(SHEETS).map(x=>['webList',x]),['webReports',{start_date:today.slice(0,8)+'01',end_date:today,customer_id:''}],['webPengaturan','getCompany'],['webInvoiceHarga',{invoice_id:'#'}],['webInvoiceHarga',{invoice_id:'+'}],['webInvoiceHarga',{invoice_id:'*'}],...(USER&&USER.role==='ADMIN'?[['webPengaturan','listUsers'],['webPengaturan','getNomor',{tahun:new Date().getFullYear()}],['webPengaturan','backupStatus']]:[])]
     .forEach(([fn,...a])=>api(fn,TOKEN,...a).catch(()=>{}))}
 function send(fn,...args){
   return callApi(fn,...args).catch(e=>{if(TOKEN&&fn!=='webLogout'&&/Sesi (telah berakhir|tidak ditemukan)/.test(e.message))showLogin(e.message);throw e});
@@ -150,7 +150,50 @@ $('password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 async function logout(){try{await api('webLogout',TOKEN)}catch(e){}showLogin()}
 async function go(page,btn){document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');$('title').textContent=TITLES[page];$('sidebar').classList.remove('open');store('mj_page',page);if(page==='settings')return settings();if(page==='dashboard')return dashboard();if(page==='reports')return reports();return listPage(page)}
 function header(title,desc,button=''){return `<div class="head"><div><h1>${title}</h1><p>${desc}</p></div>${button}</div>`}
-async function dashboard(){ $('content').innerHTML='<div class="muted">Memuat dashboard...</div>';try{let d=await api('webDashboard',TOKEN);$('content').innerHTML=header('Ringkasan Penjualan','Ikhtisar data transaksi CV. Merdeka Jaya.',`<button class="alt" onclick="segarkan();dashboard()">↻ Perbarui</button>`)+`<div class="metrics">${metric('Pelanggan',d.total_customers)}${metric('Surat Jalan',d.total_deliveries)}${metric('Invoice',d.total_invoices)}${metric('Pembayaran',d.total_payments)}</div><div class="panel"><b>Informasi</b><p class="muted">Data historis tetap dipertahankan. Mulai input transaksi baru melalui menu Surat Jalan.</p><div class="note">Tahap 6 mengaktifkan data master dan pembuatan Surat Jalan. Invoice dan pembayaran aktif. Nilai tagihan mengikuti subtotal barang ditambah PPN.</div></div>`}catch(e){$('content').innerHTML=`<div class="panel">Gagal memuat dashboard: ${esc(e.message)}</div>`}}
+/* ===== Dashboard ===== */
+// Grafik dan daftar memakai data Laporan 6 bulan terakhir (bulan berjalan + 5 bulan sebelumnya).
+function dbFilter(){const t=new Date();return {start_date:dISO(new Date(t.getFullYear(),t.getMonth()-5,1)),end_date:dISO(t),customer_id:''}}
+function dbRingkas(v){v=Number(v||0);const a=Math.abs(v),f=(n,s)=>n.toLocaleString('id-ID',{maximumFractionDigits:1})+' '+s;return a>=1e9?f(v/1e9,'M'):a>=1e6?f(v/1e6,'jt'):a>=1e3?f(v/1e3,'rb'):v.toLocaleString('id-ID')}
+const DB_IKON={customers:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c1.9.7 3 2.4 3.5 5"/>',
+  deliveries:'<path d="M2 6h11v10H2zM13 10h4l4 3.5V16h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+  invoices:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
+  payments:'<rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10.5h19M6 15h4"/>'};
+function dbIkon(n){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DB_IKON[n]}</svg>`}
+function dbKartu(page,warna,judul,v){return `<button class="db-stat ${warna}" onclick="dbBuka('${page}')"><span class="db-ikon">${dbIkon(page)}</span><span><small>${judul}</small><strong>${Number(v||0).toLocaleString('id-ID')}</strong></span></button>`}
+function dbNav(page){return document.querySelector('.nav button[data-page="'+page+'"]')}
+function dbBuka(page){go(page,dbNav(page))}
+async function dbBuat(page){await go(page,dbNav(page));if(store('mj_page')!==page)return;({deliveries:deliveryForm,invoices:invoiceForm,payments:paymentForm})[page]()}
+async function dashboard(){const el=$('content');if(!el.querySelector('.db'))el.innerHTML='<div class="muted">Memuat dashboard...</div>';
+  try{const d=await api('webDashboard',TOKEN);if(store('mj_page')!=='dashboard')return;
+    const jam=new Date().getHours(),salam=jam<11?'Selamat pagi':jam<15?'Selamat siang':jam<18?'Selamat sore':'Selamat malam';
+    const hari=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+    el.innerHTML=`<div class="db"><div class="db-hero"><div><span class="db-tgl">${esc(hari)}</span><h1>${salam}, ${esc((USER&&(USER.nama||USER.username))||'')}</h1><p>Ringkasan penjualan CV. Merdeka Jaya</p></div>
+      <div class="db-aksi"><button onclick="dbBuat('deliveries')">+ Surat Jalan</button><button onclick="dbBuat('invoices')">+ Invoice / Nota</button><button onclick="dbBuat('payments')">+ Pembayaran</button><button class="db-segar" onclick="segarkan();dashboard()">↻ Perbarui</button></div></div>
+      <div class="db-stats">${dbKartu('customers','biru','Pelanggan',d.total_customers)}${dbKartu('deliveries','jingga','Surat Jalan',d.total_deliveries)}${dbKartu('invoices','ungu','Invoice',d.total_invoices)}${dbKartu('payments','hijau','Pembayaran',d.total_payments)}</div>
+      <div id="dbAnalisa"><div class="db-card muted">Memuat grafik penjualan...</div></div></div>`;
+  }catch(e){if(store('mj_page')==='dashboard')el.innerHTML=`<div class="panel">Gagal memuat dashboard: ${esc(e.message)}</div>`;return}
+  try{const r=await api('webReports',TOKEN,dbFilter());if(store('mj_page')==='dashboard'&&$('dbAnalisa'))dbAnalisa(r)}
+  catch(e){if($('dbAnalisa'))$('dbAnalisa').innerHTML=`<div class="db-card">Gagal memuat grafik: ${esc(e.message)}</div>`}}
+function dbAnalisa(r){const t=new Date(),bulan=[...Array(6)].map((_,i)=>{const d=new Date(t.getFullYear(),t.getMonth()-5+i,1);return {k:dISO(d).slice(0,7),n:d.toLocaleDateString('id-ID',{month:'short'}),jual:0,bayar:0}});
+  const tambah=(rows,tgl,nilai,key)=>rows.forEach(x=>{const b=bulan.find(b=>b.k===String(x[tgl]||'').slice(0,7));if(b)b[key]+=Number(x[nilai]||0)});
+  tambah(r.invoices||[],'tanggal','total','jual');tambah(r.payments||[],'tanggal_bayar','nominal','bayar');
+  const maks=Math.max(1,...bulan.map(b=>Math.max(b.jual,b.bayar))),kini=bulan[5],lalu=bulan[4];
+  const beda=lalu.jual?Math.round((kini.jual-lalu.jual)/lalu.jual*100):null;
+  const tren=beda===null?'Belum ada pembanding bulan lalu':`<b class="${beda<0?'turun':'naik'}">${beda<0?'▼':'▲'} ${Math.abs(beda)}%</b> dibanding total bulan lalu`;
+  const piutang=Number((r.summary||{}).outstanding_total||0);
+  const batang=(b,key,nama)=>`<i class="${key}" style="height:${b[key]>0?Math.max(2,b[key]/maks*100):0}%" title="${nama} ${b.n}: ${money(b[key])}"></i>`;
+  const top=(r.by_customer||[]).filter(x=>x.outstanding_total>0.009).slice(0,5),maksP=top.length?top[0].outstanding_total:1;
+  const sj=(r.deliveries||[]).slice(0,6);
+  $('dbAnalisa').innerHTML=`<div class="db-angka">
+      <div class="db-card"><small>Penjualan bulan ini</small><strong>${money(kini.jual)}</strong><span>${tren}</span></div>
+      <div class="db-card"><small>Pembayaran diterima bulan ini</small><strong>${money(kini.bayar)}</strong><span>Bulan lalu ${money(lalu.bayar)}</span></div>
+      <div class="db-card"><small>Belum terbayar</small><strong class="merah">${money(piutang)}</strong><span>Dari nota 6 bulan terakhir</span></div></div>
+    <div class="db-card db-grafik"><div class="db-judul"><b>Penjualan &amp; pembayaran 6 bulan</b><span class="db-legenda"><i class="jual"></i>Penjualan <i class="bayar"></i>Pembayaran</span></div>
+      <div class="db-chart">${bulan.map(b=>`<div class="db-kol"><em>${b.jual?dbRingkas(b.jual):'-'}</em><div class="db-bars">${batang(b,'jual','Penjualan')}${batang(b,'bayar','Pembayaran')}</div><span>${b.n}</span></div>`).join('')}</div></div>
+    <div class="db-dua"><div class="db-card"><div class="db-judul"><b>Surat Jalan terbaru</b><button onclick="dbBuka('deliveries')">Lihat semua</button></div>
+      ${sj.map(x=>`<div class="db-baris"><div><b>${esc(x.delivery_no)}</b><small>${esc(x.customer_name)}</small></div><div class="kanan">${dStatus(x.status)}<small>${pTgl(x.tanggal)}</small></div></div>`).join('')||'<div class="empty">Belum ada Surat Jalan.</div>'}</div>
+    <div class="db-card"><div class="db-judul"><b>Tagihan belum lunas terbesar</b><button onclick="dbBuka('reports')">Laporan</button></div>
+      ${top.map(x=>`<div class="db-piutang"><div><span>${esc(x.customer_name)}</span><b>${money(x.outstanding_total)}</b></div><div class="db-jalur"><i style="width:${Math.max(2,x.outstanding_total/maksP*100)}%"></i></div></div>`).join('')||'<div class="empty">Tidak ada tagihan tertunggak.</div>'}</div></div>`}
 function metric(t,v){return `<div class="metric"><small>${t}</small><strong>${Number(v||0).toLocaleString('id-ID')}</strong></div>`}
 async function listPage(page){if(DOCS[page])return listDocs(page);if(page==='customers')return listPelanggan();$('content').innerHTML='<div class="muted">Mengambil data...</div>';try{let rows=await api('webList',TOKEN,SHEETS[page]);if(page==='payments')rows=rows.map(r=>Object.assign({},r,{nominal:money(r.nominal)}));let cfg={
 customers:{name:'Data Pelanggan',cols:[['Nama','nama'],['Alamat','alamat'],['Kel/Kec','kel_kec'],['Kota','kota'],['Wilayah','wilayah'],['Status','status']],add:'customer'},

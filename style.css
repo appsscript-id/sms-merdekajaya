@@ -48,3 +48,34 @@ th,.dl-table th,#printBody table.pi th{text-align:center}
 .ivgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 12px}.ivgrid .wide{grid-column:span 2}
 .ivgrid input,.ivgrid select{height:40px}
 @media(max-width:650px){.ivgrid{grid-template-columns:1fr 1fr}}
+
+/* ===== Dashboard ===== */
+.db{display:grid;gap:14px}#dbAnalisa{display:grid;gap:14px}
+.db-hero{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;padding:24px 26px;border-radius:18px;color:white;background:radial-gradient(circle at 92% -20%,#ffffff33,transparent 45%),linear-gradient(120deg,#172943,#2858c7);box-shadow:0 12px 30px #2858c733}
+.db-hero h1{font-size:24px;margin:6px 0 4px}.db-hero p{margin:0;color:#cfdcf5}.db-tgl{font-size:12px;color:#aebfe3}
+.db-aksi{display:flex;gap:8px;flex-wrap:wrap}.db-aksi button{background:white;color:#1d3f91}.db-aksi button.db-segar{background:#ffffff22;color:white}
+.db-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.db-card,.db-stat{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 4px 16px #1729430a;min-width:0}
+.db-stat{display:flex;align-items:center;gap:14px;text-align:left;color:var(--ink);transition:transform .15s,box-shadow .15s}
+.db-stat:hover{transform:translateY(-3px);box-shadow:0 10px 24px #1729431f}
+.db-ikon{width:46px;height:46px;flex:none;border-radius:13px;display:grid;place-items:center}.db-ikon svg{width:24px;height:24px}
+.db-stat small{display:block;color:var(--muted);font-weight:500}.db-stat strong{display:block;font-size:25px;margin-top:3px}
+.db-stat.biru .db-ikon{background:#e6eeff;color:#2858c7}.db-stat.jingga .db-ikon{background:#ffefe0;color:#c4611a}.db-stat.ungu .db-ikon{background:#efe9fb;color:#6841b8}.db-stat.hijau .db-ikon{background:#e2f5ec;color:#16845b}
+.db-angka{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.db-angka small,.db-angka span{display:block;color:var(--muted);font-size:12px}.db-angka strong{display:block;font-size:22px;margin:8px 0 6px;overflow-wrap:anywhere}
+.db .naik{color:var(--green)}.db .turun,.db .merah{color:var(--red)}
+.db-judul{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;font-size:14px}
+.db-judul button{background:#eef3fc;color:var(--blue);padding:6px 11px;font-size:11px}
+.db-legenda{font-size:11px;color:var(--muted)}.db-legenda i{display:inline-block;width:9px;height:9px;border-radius:3px;margin:0 4px 0 10px}
+.db i.jual{background:#2858c7}.db i.bayar{background:#2fb37e}
+.db-chart{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.db-kol{text-align:center;font-size:11px;color:var(--muted)}.db-kol em{display:block;font-style:normal;font-weight:bold;color:var(--ink);margin-bottom:6px;white-space:nowrap}
+.db-bars{height:170px;display:flex;justify-content:center;align-items:flex-end;gap:4px;border-bottom:1px solid var(--line);margin-bottom:7px}
+.db-bars i{width:36%;max-width:28px;border-radius:6px 6px 0 0}.db-bars i:hover{filter:brightness(1.15)}
+.db-dua{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.db-baris{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.db-baris>div{min-width:0}.db-baris b{font-size:12px}.db-baris small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.db-baris .kanan{text-align:right;flex:none}
+.db-piutang{padding:9px 0}.db-piutang>div:first-child{display:flex;justify-content:space-between;gap:12px;font-size:12px;margin-bottom:6px}.db-piutang b{white-space:nowrap}
+.db-jalur{height:7px;border-radius:9px;background:#eef1f7;overflow:hidden}.db-jalur i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#f0a13a,#e0603f)}
+@media(max-width:1000px){.db-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.db-angka,.db-dua{grid-template-columns:1fr}}
+@media(max-width:650px){.db-hero{padding:18px}.db-hero h1{font-size:20px}.db-stats{gap:9px}.db-stat{padding:12px;gap:9px}.db-ikon{width:36px;height:36px}.db-stat strong{font-size:20px}.db-card{padding:14px}.db-chart{gap:3px}.db-kol em{font-size:9px}}
