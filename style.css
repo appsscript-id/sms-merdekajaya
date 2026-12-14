@@ -79,3 +79,27 @@ th,.dl-table th,#printBody table.pi th{text-align:center}
 .db-jalur{height:7px;border-radius:9px;background:#eef1f7;overflow:hidden}.db-jalur i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#f0a13a,#e0603f)}
 @media(max-width:1000px){.db-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.db-angka,.db-dua{grid-template-columns:1fr}}
 @media(max-width:650px){.db-hero{padding:18px}.db-hero h1{font-size:20px}.db-stats{gap:9px}.db-stat{padding:12px;gap:9px}.db-ikon{width:36px;height:36px}.db-stat strong{font-size:20px}.db-card{padding:14px}.db-chart{gap:3px}.db-kol em{font-size:9px}}
+
+/* ===== Catat Pembayaran ===== */
+.byr{max-width:1040px;margin:0 auto}
+.byr-judul{display:flex;align-items:center;gap:9px;font-weight:bold;margin-bottom:10px}
+.byr-judul span{width:24px;height:24px;border-radius:50%;background:var(--blue);color:white;display:grid;place-items:center;font-size:12px}
+.byr-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1.3fr;gap:0 12px}
+.byr-grid input,.byr-grid select,.byr-grid .ddshow{height:42px}
+.byr-tabel{max-height:400px}
+.byr-tabel th{position:sticky;top:0;z-index:1}
+.byr-tabel td{padding:7px 10px}.byr-tabel td.c{text-align:center}.byr-tabel td.r{text-align:right}
+.byr-tabel tr.on{background:#eef4ff}
+.byr-tabel input[type=checkbox]{width:17px;height:17px}
+.byr-tabel .p_alloc{width:140px;text-align:right;padding:7px 9px}.byr-tabel .p_alloc:disabled{background:#f4f6fa}
+.byr-dua{display:grid;grid-template-columns:1fr 1fr;gap:0 26px}
+.byr-dua input[data-angka]{text-align:right}
+#p_amount{font-size:18px;font-weight:bold}
+.byr-hitung{background:#f3f6fc;border-radius:10px;padding:12px 14px}
+.byr-hitung>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0}
+.byr-hitung .tot{border-top:1px solid #d7deea;margin-top:4px;padding-top:9px;font-size:16px}
+.byr-hitung .pas{color:var(--green);font-weight:bold}.byr-hitung .info{color:var(--muted)}
+.byr-hitung .kurang{color:var(--red);flex-wrap:wrap}.byr-hitung .kurang button{padding:6px 10px;font-size:12px}
+.byr-hitung small{color:var(--muted)}
+@media(max-width:850px){.byr-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:650px){.byr-grid,.byr-dua{grid-template-columns:1fr}}
