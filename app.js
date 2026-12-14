@@ -113,6 +113,7 @@ function tampilUlang(fn,args,v){if(!TOKEN)return;const page=store('mj_page'),fok
 }
 // Ambil data semua menu di latar belakang.
 function siapkanData(){if(!TOKEN)return;const today=new Date().toISOString().slice(0,10);
+  if(!piutangSegar())piutangAmbil().catch(()=>{});
   [['webDashboard'],['webReports',dbFilter()],...Object.values(SHEETS).map(x=>['webList',x]),['webReports',{start_date:today.slice(0,8)+'01',end_date:today,customer_id:''}],['webPengaturan','getCompany'],['webInvoiceHarga',{invoice_id:'#'}],['webInvoiceHarga',{invoice_id:'+'}],['webInvoiceHarga',{invoice_id:'*'}],...(USER&&USER.role==='ADMIN'?[['webPengaturan','listUsers'],['webPengaturan','getNomor',{tahun:new Date().getFullYear()}],['webPengaturan','backupStatus']]:[])]
     .forEach(([fn,...a])=>api(fn,TOKEN,...a).catch(()=>{}))}
 function send(fn,...args){
@@ -143,7 +144,7 @@ function money(v){return new Intl.NumberFormat('id-ID',{style:'currency',currenc
 function store(k,v){try{if(v===undefined)return sessionStorage.getItem(k);v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}return null}
 function pref(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null}
 async function enterApp(page){BOOT=await api('webBootstrap',TOKEN);USER=BOOT.user||USER;$('loginScreen').classList.add('hidden');$('appScreen').classList.remove('hidden');$('userLabel').textContent=(USER.nama||USER.username)+' · '+USER.role;$('sideUser').textContent=(USER.nama||USER.username)+' · '+USER.role;if(!TITLES[page])page='dashboard';await go(page,document.querySelector('.nav button[data-page="'+page+'"]'));siapkanData()}
-function showLogin(msg){segarkan();TOKEN='';USER=null;BOOT=null;store('mj_token',null);store('mj_page',null);closePrint();$('appScreen').classList.add('hidden');$('loginScreen').classList.remove('hidden');$('password').value='';$('loginError').textContent=msg||''}
+function showLogin(msg){segarkan();piutangKosongkan();TOKEN='';USER=null;BOOT=null;store('mj_token',null);store('mj_page',null);closePrint();$('appScreen').classList.add('hidden');$('loginScreen').classList.remove('hidden');$('password').value='';$('loginError').textContent=msg||''}
 async function login(){ $('loginError').textContent='';$('loginBtn').disabled=true;try{let r=await api('webLogin',$('username').value,$('password').value);TOKEN=r.token;USER=r.user;store('mj_token',TOKEN);await enterApp('dashboard')}catch(e){$('loginError').textContent=e.message}finally{$('loginBtn').disabled=false}}
 async function restoreSession(){const t=store('mj_token');if(!t)return;TOKEN=t;$('loginBtn').disabled=true;$('loginError').textContent='Memulihkan sesi...';try{await enterApp(store('mj_page')||'dashboard');$('loginError').textContent=''}catch(e){if(/sesi/i.test(e.message))showLogin(e.message);else $('loginError').textContent=e.message+' Refresh halaman untuk mencoba lagi.'}finally{$('loginBtn').disabled=false}}
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
@@ -524,28 +525,34 @@ async function batalBayar(btn){const d=btn.dataset;btn.disabled=true;
     kabar('Membatalkan pembayaran...',null,600000);await send('webBatalPembayaran',TOKEN,d.id);segarkan();setTimeout(siapkanData,0);
     kabar('Pembayaran dibatalkan.');if(store('mj_page')==='payments')listPage('payments');
   }catch(e){kabar('GAGAL membatalkan: '+e.message,null,10000);btn.disabled=false}}
-async function pelunasanAwal(){if(PA.jalan){kabar('Pelunasan awal masih disimpan. Tunggu sampai selesai.',null,6000);return}
-  $('content').innerHTML='<div class="muted">Mengambil nota yang belum lunas...</div>';
-  try{const r=await send('webReports',TOKEN,{start_date:'',end_date:'',customer_id:''});if(store('mj_page')!=='payments')return;
-    PA={rows:(r.invoices||[]).filter(x=>x.balance>0.009).sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal))),lepas:new Set(),jalan:false};
-    const kemarin=new Date();kemarin.setDate(kemarin.getDate()-1);
-    $('content').innerHTML=header('Pelunasan Awal','Tandai nota lama yang sudah dibayar sebelum memakai aplikasi.')+`<div class="panel">
+function pelunasanAwal(){if(PA.jalan){kabar('Pelunasan awal masih disimpan. Tunggu sampai selesai.',null,6000);return}
+  PA={rows:paBelumLunas(PT.data),lepas:new Set(),jalan:false,siap:piutangSegar(),ada:!!PT.data};
+  const kemarin=new Date();kemarin.setDate(kemarin.getDate()-1);
+  $('content').innerHTML=header('Pelunasan Awal','Tandai nota lama yang sudah dibayar sebelum memakai aplikasi.')+`<div class="panel">
       <div class="note"><b>1.</b> Pilih batas tanggal nota. <b>2.</b> Hilangkan centang pada nota yang <b>belum</b> dibayar. <b>3.</b> Klik Simpan. Nota yang tidak dicentang tetap menjadi piutang.</div>
       <div class="toolbar"><label class="muted" style="align-self:center">Nota sampai tanggal</label><div style="width:170px"><input type="date" id="pa_sampai" value="${dISO(kemarin)}" onchange="paTampil()"></div><input id="pa_q" placeholder="Cari pelanggan / no. nota..." oninput="paTampil()">
       <button class="alt" onclick="paCentang(true)">Centang yang tampil</button><button class="alt" onclick="paCentang(false)">Hilangkan centang</button></div>
+      <div class="muted" id="pa_status" style="margin-bottom:8px"></div>
       <div class="tablewrap" style="max-height:55vh"><table><thead><tr><th>Lunas</th><th>No. Nota</th><th>Tanggal</th><th>Pelanggan</th><th>Sisa Tagihan</th></tr></thead><tbody id="pa_rows"></tbody></table></div>
       <div class="paytotal" id="pa_total"></div>
-      <div class="actions"><button class="alt" onclick="listPage('payments')">Batal</button><button id="pa_simpan" onclick="paSimpan()">Simpan</button></div></div>`;paTampil();
-  }catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
+      <div class="actions"><button class="alt" onclick="listPage('payments')">Batal</button><button id="pa_simpan" onclick="paSimpan()">Simpan</button></div></div>`;
+  paTampil();if(!PA.siap)paSegarkan()}
+const paBelumLunas=d=>((d&&d.invoices)||[]).filter(x=>x.balance>0.009).sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal)));
+// Form sudah tampil; data terbaru menyusul. Simpan baru aktif setelah data terbaru diterima.
+function paSegarkan(){const sesi=PA,masihDibuka=()=>PA===sesi&&store('mj_page')==='payments'&&$('pa_rows');
+  $('pa_status').textContent=sesi.ada?'Memeriksa data terbaru... tombol Simpan aktif setelah selesai.':'Mengambil nota yang belum lunas...';
+  piutangAmbil().then(d=>{if(!masihDibuka())return;sesi.rows=paBelumLunas(d);sesi.siap=sesi.ada=true;$('pa_status').textContent='';paTampil()})
+    .catch(e=>{if(masihDibuka())$('pa_status').innerHTML=`Gagal mengambil data: ${esc(e.message)} <button class="alt dl-btn" onclick="paSegarkan()">Coba lagi</button>`})}
 function paDalam(){const s=$('pa_sampai').value;return PA.rows.filter(x=>String(x.tanggal||'').slice(0,10)<=s)}
 function paTerlihat(){const q=$('pa_q').value.trim().toLowerCase();return paDalam().filter(x=>!q||(x.customer_name+' '+x.invoice_no).toLowerCase().includes(q))}
-function paTampil(){$('pa_rows').innerHTML=paTerlihat().map(x=>`<tr><td style="text-align:center"><input type="checkbox" style="width:auto" data-id="${esc(x.invoice_id)}" ${PA.lepas.has(String(x.invoice_id))?'':'checked'} onchange="paUbah(this)"></td><td>${esc(x.invoice_no)}</td><td>${esc(pTgl(x.tanggal))}</td><td>${esc(x.customer_name)}</td><td style="text-align:right">${money(x.balance)}</td></tr>`).join('')||'<tr><td class="empty" colspan="5">Tidak ada nota yang belum lunas.</td></tr>';paHitung()}
+function paTampil(){$('pa_rows').innerHTML=paTerlihat().map(x=>`<tr><td style="text-align:center"><input type="checkbox" style="width:auto" data-id="${esc(x.invoice_id)}" ${PA.lepas.has(String(x.invoice_id))?'':'checked'} onchange="paUbah(this)"></td><td>${esc(x.invoice_no)}</td><td>${esc(pTgl(x.tanggal))}</td><td>${esc(x.customer_name)}</td><td style="text-align:right">${money(x.balance)}</td></tr>`).join('')||`<tr><td class="empty" colspan="5">${PA.ada?'Tidak ada nota yang belum lunas.':'Sedang mengambil data...'}</td></tr>`;paHitung()}
 function paUbah(c){c.checked?PA.lepas.delete(c.dataset.id):PA.lepas.add(c.dataset.id);paHitung()}
 function paCentang(ya){paTerlihat().forEach(x=>ya?PA.lepas.delete(String(x.invoice_id)):PA.lepas.add(String(x.invoice_id)));paTampil()}
 function paPilih(){return paDalam().filter(x=>!PA.lepas.has(String(x.invoice_id)))}
 function paHitung(){const p=paPilih(),jumlah=a=>a.reduce((s,x)=>s+x.balance,0);
-  $('pa_total').textContent='Ditandai lunas: '+p.length+' nota ('+money(jumlah(p))+') · Tetap piutang: '+(PA.rows.length-p.length)+' nota ('+money(jumlah(PA.rows)-jumlah(p))+')';$('pa_simpan').disabled=!p.length}
-async function paSimpan(){const pilih=paPilih();if(!pilih.length||PA.jalan)return;
+  if(!PA.ada){$('pa_total').textContent='Menghitung...';$('pa_simpan').disabled=true;return}
+  $('pa_total').textContent='Ditandai lunas: '+p.length+' nota ('+money(jumlah(p))+') · Tetap piutang: '+(PA.rows.length-p.length)+' nota ('+money(jumlah(PA.rows)-jumlah(p))+')';$('pa_simpan').disabled=!PA.siap||!p.length}
+async function paSimpan(){const pilih=paPilih();if(!PA.siap||!pilih.length||PA.jalan)return;
   if(!await konfirmasi(pilih.length+' nota akan ditandai LUNAS. Jika keliru, bisa dibatalkan di menu Pembayaran. Lanjutkan?'))return;
   // Satu pembayaran per pelanggan per bulan nota, maksimal 25 nota sekali kirim.
   const grup={};pilih.forEach(x=>{const k=x.customer_id+'|'+x.customer_name+'|'+String(x.tanggal).slice(0,7);(grup[k]=grup[k]||[]).push(x)});
@@ -570,17 +577,42 @@ function kpSusun(r,riwayat){const peta={},ambil=(x,nama)=>{const k=kpKunci(x);re
     return Object.assign(c,{total:jml(c.nota,'total'),dibayar:kpBulat(jml(c.bayar,'nominal')+c.bayar.reduce((t,p)=>t+potongan(p),0)),sisa:jml(belum,'balance'),belum:belum.length,tertua:belum.map(x=>String(x.tanggal).slice(0,10)).sort()[0]||''})})
     .sort((a,b)=>b.sisa-a.sisa||a.nama.localeCompare(b.nama,'id'))}
 function kpUmur(tgl){return tgl?Math.max(0,Math.round((new Date(dISO(new Date()))-new Date(tgl))/864e5)):0}
-async function kartuPiutang(){PL_TAB='piutang';$('content').innerHTML='<div class="muted">Mengambil data piutang...</div>';
-  try{const [r,riwayat]=await Promise.all([api('webReports',TOKEN,{start_date:'',end_date:'',customer_id:''}),send('webPaymentHistory',TOKEN,'').catch(()=>[])]);
-    if(store('mj_page')!=='payments'||PL_TAB!=='piutang')return;KP={data:kpSusun(r,riwayat),pilih:null};kpDaftar()}
-  catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
-function kpDaftar(){KP.pilih=null;const total=KP.data.reduce((s,c)=>s+c.sisa,0),jumlah=KP.data.filter(c=>c.sisa>0.009).length;
+/* Data piutang disimpan tersendiri: data terakhir langsung tampil, yang terbaru menyusul di latar belakang. */
+const PT_SIMPAN='mj_piutang';
+let PT={data:null,gen:-1,t:0,janji:null,janjiGen:-1};
+try{PT.data=JSON.parse(store(PT_SIMPAN))}catch(e){}
+function piutangKosongkan(){PT={data:null,gen:-1,t:0,janji:null,janjiGen:-1};store(PT_SIMPAN,null)}
+function piutangSegar(){return !!PT.data&&PT.gen===GEN&&Date.now()-PT.t<SEGAR_MS}
+function piutangAmbil(){
+  if(PT.janji&&PT.janjiGen===GEN)return PT.janji;
+  const wadah=PT,gen=GEN;
+  const janji=Promise.all([send('webReports',TOKEN,{start_date:'',end_date:'',customer_id:''}),send('webPaymentHistory',TOKEN,'').catch(()=>[])])
+    .then(([r,riwayat])=>{
+      if(wadah!==PT)throw new Error('Sesi berubah.');
+      if(gen!==GEN)return piutangAmbil(); // ada data yang berubah saat mengambil: ambil ulang
+      const data={invoices:r.invoices||[],payments:r.payments||[],riwayat:(riwayat||[]).map(p=>({payment_id:p.payment_id,allocations:p.allocations}))};
+      Object.assign(PT,{data,gen,t:Date.now()});store(PT_SIMPAN,null);store(PT_SIMPAN,JSON.stringify(data));return data})
+    .finally(()=>{if(wadah.janji===janji)wadah.janji=null});
+  PT.janji=janji;PT.janjiGen=gen;return janji}
+function kartuPiutang(){PL_TAB='piutang';KP={data:PT.data?kpSusun(PT.data,PT.data.riwayat):[],pilih:null};kpDaftar();
+  if(piutangSegar())return;
+  const masihDibuka=()=>store('mj_page')==='payments'&&PL_TAB==='piutang'&&($('kp_rows')||$('kp_kartu'));
+  const status=t=>{if($('kp_status'))$('kp_status').textContent=t};
+  status(PT.data?'Memperbarui data...':'Mengambil data piutang...');
+  piutangAmbil().then(d=>{if(!masihDibuka())return;
+    const dipilih=KP.pilih&&KP.pilih.k;KP.data=kpSusun(d,d.riwayat);status('');
+    if($('kp_rows'))return kpIsi();
+    KP.pilih=KP.data.find(c=>c.k===dipilih)||null;KP.pilih?kpIsiKartu():kpDaftar()})
+    .catch(e=>{if(masihDibuka())status('Gagal memperbarui data: '+e.message)})}
+function kpDaftar(){KP.pilih=null;
   $('content').innerHTML=header('Pembayaran','Klik nama pelanggan untuk melihat kartu piutangnya.','<button class="alt" onclick="segarkan();kartuPiutang()">↻ Perbarui</button>')+tabBayar()+
-  `<div class="metrics"><div class="metric"><small>Total piutang</small><strong>${money(total)}</strong></div><div class="metric"><small>Pelanggan berpiutang</small><strong>${jumlah}</strong></div></div>
-  <div class="panel"><div class="toolbar"><input id="kp_q" placeholder="Cari pelanggan..." oninput="kpIsi()"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="kp_semua" style="width:auto" onchange="kpIsi()"> Tampilkan yang sudah lunas</label></div>
+  `<div class="metrics"><div class="metric"><small>Total piutang</small><strong id="kp_total"></strong></div><div class="metric"><small>Pelanggan berpiutang</small><strong id="kp_jumlah"></strong></div></div>
+  <div class="panel"><div class="toolbar"><input id="kp_q" placeholder="Cari pelanggan..." oninput="kpIsi()"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="kp_semua" style="width:auto" onchange="kpIsi()"> Tampilkan yang sudah lunas</label><span class="muted" id="kp_status" style="align-self:center"></span></div>
   <div class="tablewrap"><table><thead><tr><th>Pelanggan</th><th>Total Nota</th><th>Dibayar</th><th>Sisa Piutang</th><th>Nota Belum Lunas</th><th>Umur Tertua</th></tr></thead><tbody id="kp_rows"></tbody></table></div></div>`;kpIsi()}
 function kpIsi(){const q=$('kp_q').value.trim().toLowerCase(),semua=$('kp_semua').checked,n='style="text-align:right"';
-  $('kp_rows').innerHTML=KP.data.map((c,i)=>(semua||c.sisa>0.009)&&c.nama.toLowerCase().includes(q)?`<tr><td><button class="alt dl-btn" onclick="kpBuka(${i})">${esc(c.nama)}</button></td><td ${n}>${money(c.total)}</td><td ${n}>${money(c.dibayar)}</td><td ${n}><b>${money(c.sisa)}</b></td><td style="text-align:center">${c.belum}</td><td style="text-align:center">${c.tertua?kpUmur(c.tertua)+' hari':'-'}</td></tr>`:'').join('')||'<tr><td class="empty" colspan="6">Tidak ada piutang.</td></tr>'}
+  $('kp_total').textContent=PT.data?money(KP.data.reduce((s,c)=>s+c.sisa,0)):'...';
+  $('kp_jumlah').textContent=PT.data?KP.data.filter(c=>c.sisa>0.009).length:'...';
+  $('kp_rows').innerHTML=KP.data.map((c,i)=>(semua||c.sisa>0.009)&&c.nama.toLowerCase().includes(q)?`<tr><td><button class="alt dl-btn" onclick="kpBuka(${i})">${esc(c.nama)}</button></td><td ${n}>${money(c.total)}</td><td ${n}>${money(c.dibayar)}</td><td ${n}><b>${money(c.sisa)}</b></td><td style="text-align:center">${c.belum}</td><td style="text-align:center">${c.tertua?kpUmur(c.tertua)+' hari':'-'}</td></tr>`:'').join('')||`<tr><td class="empty" colspan="6">${PT.data?'Tidak ada piutang.':'Sedang mengambil data...'}</td></tr>`}
 function kpBuka(i){KP.pilih=KP.data[i];const t=new Date();
   $('content').innerHTML=header('Kartu Piutang',esc(KP.pilih.nama),'<div style="display:flex;gap:8px"><button class="alt" onclick="kpDaftar()">← Kembali</button><button onclick="kpCetak()">Cetak</button></div>')+
   `<div class="panel"><div class="toolbar" style="align-items:flex-end"><div class="field" style="margin:0;width:170px"><label>Dari tanggal</label><input type="date" id="kp_dari" value="${t.getFullYear()}-01-01" onchange="kpIsiKartu()"></div><div class="field" style="margin:0;width:170px"><label>Sampai tanggal</label><input type="date" id="kp_ke" value="${dISO(t)}" onchange="kpIsiKartu()"></div></div><div id="kp_kartu"></div></div>`;kpIsiKartu()}
