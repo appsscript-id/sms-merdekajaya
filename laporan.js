@@ -11,12 +11,18 @@ const css=document.createElement('style');css.textContent=`
 .lp h2{text-align:center;font-size:14px;margin:14px 0 2px}.lp-per{text-align:center;margin-bottom:12px}
 .lp table{width:100%;border-collapse:collapse;white-space:normal}
 .lp th,.lp td,.lp tr:last-child td{border:1px solid #555;padding:4px 5px;font-size:10px;background:#fff;color:#000}
-.lp th{font-weight:bold;text-align:center}.lp .r{text-align:right;white-space:nowrap}.lp tr.jml td{font-weight:bold;border-top:2px solid #000}
+.lp th{font-weight:bold;text-align:center}.lp .r{text-align:right;white-space:nowrap}.lp td.c{text-align:center}
+@media screen{.lp th[data-k]{cursor:pointer;user-select:none}.lp th[data-k]:hover{background:#eef3fc}.lp th[data-arah]::after{content:' ▲'}.lp th[data-arah="-1"]::after{content:' ▼'}}.lp tr.jml td{font-weight:bold;border-top:2px solid #000}
 .lp h3{font-size:11px;margin:14px 0 5px}.lp-ttd{display:flex;justify-content:space-between;margin-top:28px;text-align:center;break-inside:avoid}.lp-ttd div{width:32%}.lp-ttd span{display:block;margin-top:55px;border-top:1px solid #000;padding-top:3px}
 @media print{#printBody .lp{width:auto;min-height:0;padding:0 1mm;box-shadow:none}.lp tr{break-inside:avoid}}`;
 document.head.appendChild(css);
 
 let CO={},LAP=null,JENIS='rekap';
+const SORT={}; // urutan per tabel: {i: kolom, arah: 1 naik / -1 turun}
+const nilai=v=>{const t=String(v??''),m=t.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);return m?m[3]+m[2]+m[1]:/^-?\d{1,3}(\.\d{3})*$/.test(t)?Number(t.replace(/\./g,'')):t};
+function urut(b,k){const u=SORT[k];b.k=k;if(!u)return b;
+  const banding=(x,y)=>{const a=nilai(x[u.i]),c=nilai(y[u.i]);return typeof a==='number'&&typeof c==='number'?a-c:String(a).localeCompare(String(c),'id',{numeric:true})};
+  b.baris=[...b.baris].sort((x,y)=>u.arah*banding(x,y)).map((r,i)=>[i+1,...r.slice(1)]);return b}
 const n=v=>Math.round(Number(v||0)).toLocaleString('id-ID');
 const jml=(a,f)=>a.reduce((s,x)=>s+Number(x[f]||0),0);
 const NAMA={rekap:'Rekapitulasi Penjualan dan Piutang',nota:'Rincian Invoice dan Piutang',bayar:'Laporan Penerimaan Pembayaran',sj:'Daftar Surat Jalan',semua:'Laporan Penjualan dan Piutang'};
@@ -25,16 +31,16 @@ const NAMA={rekap:'Rekapitulasi Penjualan dan Piutang',nota:'Rincian Invoice dan
 function bagian(d){
   const inv=d.invoices||[],pel=d.by_customer||[],byr=d.payments||[],sj=d.deliveries||[];
   return {
-    rekap:{judul:'Rekap per Pelanggan',kol:['No','Pelanggan','Jml Nota','Penjualan','Dibayar','Sisa Piutang'],angka:[2,3,4,5],
+    rekap:{judul:'Rekap per Pelanggan',kol:['No','Pelanggan','Jml Nota','Penjualan','Dibayar','Sisa Piutang'],angka:[2,3,4,5],tengah:[0],
       baris:pel.map((x,i)=>[i+1,x.customer_name,x.invoice_count,n(x.sales_total),n(x.paid_total),n(x.outstanding_total)]),
       kaki:['','JUMLAH',inv.length,n(jml(pel,'sales_total')),n(jml(pel,'paid_total')),n(jml(pel,'outstanding_total'))]},
-    nota:{judul:'Rincian Invoice',kol:['No','No. Nota','Tanggal','Pelanggan','DPP','PPN','Total','Dibayar','Sisa'],angka:[4,5,6,7,8],
+    nota:{judul:'Rincian Invoice',kol:['No','No. Nota','Tanggal','Pelanggan','DPP','PPN','Total','Dibayar','Sisa'],angka:[4,5,6,7,8],tengah:[0,1,2],
       baris:inv.map((x,i)=>[i+1,x.invoice_no,pTgl(x.tanggal),x.customer_name,n(x.subtotal),n(x.ppn),n(x.total),n(x.paid),n(x.balance)]),
       kaki:['','','','JUMLAH',...['subtotal','ppn','total','paid','balance'].map(f=>n(jml(inv,f)))]},
     bayar:{judul:'Penerimaan Pembayaran',kol:['No','Tanggal','Pelanggan','Metode','Referensi','Diterima','Potongan'],angka:[5,6],
       baris:byr.map((x,i)=>[i+1,pTgl(x.tanggal_bayar),x.nama_customer,x.metode||'-',x.referensi_bukti||'-',n(x.nominal),n(potongan(x))]),
       kaki:['','','','','JUMLAH',n(jml(byr,'nominal')),n(byr.reduce((s,x)=>s+potongan(x),0))]},
-    sj:{judul:'Surat Jalan',kol:['No','No. SJ','Tanggal','Pelanggan','Sopir','Status'],angka:[],
+    sj:{judul:'Surat Jalan',kol:['No','No. SJ','Tanggal','Pelanggan','Sopir','Status'],angka:[],tengah:[0,1,2],
       baris:sj.map((x,i)=>[i+1,x.delivery_no,pTgl(x.tanggal),x.customer_name,x.driver_name||'-',x.status||'-'])}};
 }
 
@@ -42,12 +48,12 @@ function susun(d){
   const semua=bagian(d),s=d.summary||{},f=d.filters;
   return {judul:NAMA[JENIS].toUpperCase(),
     periode:`Periode: ${f.start_date?pTgl(f.start_date):'awal'} s/d ${f.end_date?pTgl(f.end_date):'sekarang'} · ${f.customer_name||'Semua Pelanggan'} · dalam Rupiah`,
-    ringkas:{kol:['Jumlah Invoice','Nilai Penjualan','Pembayaran Diterima','Sisa Piutang'],baris:[[n(s.invoice_count),n(s.sales_total),n(s.payment_total),n(s.outstanding_total)]],angka:[0,1,2,3]},
-    isi:JENIS==='semua'?Object.values(semua):[semua[JENIS]]};
+    ringkas:{kol:['Jumlah Invoice','Nilai Penjualan','Pembayaran Diterima','Sisa Piutang'],baris:[[n(s.invoice_count),n(s.sales_total),n(s.payment_total),n(s.outstanding_total)]],angka:[1,2,3],tengah:[0]},
+    isi:(JENIS==='semua'?Object.keys(semua):[JENIS]).map(k=>urut(semua[k],k))};
 }
 
-const tabel=b=>{const tr=(r,k)=>`<tr class="${k}">${r.map((v,i)=>`<td class="${b.angka.includes(i)?'r':''}">${esc(v)}</td>`).join('')}</tr>`;
-  return `<table><thead><tr>${b.kol.map(k=>`<th>${k}</th>`).join('')}</tr></thead><tbody>${b.baris.map(r=>tr(r,'')).join('')||`<tr><td colspan="${b.kol.length}" style="text-align:center">Tidak ada data.</td></tr>`}${b.kaki&&b.baris.length?tr(b.kaki,'jml'):''}</tbody></table>`};
+const tabel=b=>{const tr=(r,k)=>`<tr class="${k}">${r.map((v,i)=>`<td class="${b.angka.includes(i)?'r':(b.tengah||[]).includes(i)?'c':''}">${esc(v)}</td>`).join('')}</tr>`;
+  return `<table><thead><tr>${b.kol.map((t,i)=>{const u=SORT[b.k];return `<th${b.k&&i?` data-k="${b.k}" data-i="${i}" title="Klik untuk mengurutkan"${u&&u.i===i?` data-arah="${u.arah}"`:''}`:''}>${t}</th>`}).join('')}</tr></thead><tbody>${b.baris.map(r=>tr(r,'')).join('')||`<tr><td colspan="${b.kol.length}" style="text-align:center">Tidak ada data.</td></tr>`}${b.kaki&&b.baris.length?tr(b.kaki,'jml'):''}</tbody></table>`};
 
 renderReports=d=>{
   const f=d.filters;if(!$('r_start')||f.start_date!==$('r_start').value||f.end_date!==$('r_end').value||f.customer_id!==$('r_customer').value)return;
@@ -75,6 +81,8 @@ reports=()=>{
   $('r_start').onchange=$('r_end').onchange=()=>{$('r_periode').value='';loadReports()};
   $('r_customer').onchange=()=>loadReports();
   $('r_jenis').value=JENIS;$('r_jenis').onchange=e=>{JENIS=e.target.value;if($('lp_kertas'))renderReports(REPORT_DATA)};
+  $('reportResult').onclick=e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k,i=+th.dataset.i,u=SORT[k];
+    SORT[k]={i,arah:u&&u.i===i?-u.arah:1};renderReports(REPORT_DATA)};
   $('r_cetak').onclick=cetakLap;$('r_pdf').onclick=simpanPdf;
   api('webPengaturan',TOKEN,'getCompany').then(c=>{CO=c||{};if($('lp_kertas'))renderReports(REPORT_DATA)}).catch(()=>{});
   loadReports();
@@ -98,7 +106,7 @@ async function simpanPdf(){if(!$('lp_kertas'))return kabar('Laporan belum siap.'
     let y=40;
     const tulis=b=>{pdf.autoTable({startY:y,head:[b.kol],body:b.baris.length?b.baris:[[{content:'Tidak ada data.',colSpan:b.kol.length}]],foot:b.kaki&&b.baris.length?[b.kaki]:undefined,showFoot:'lastPage',theme:'grid',margin:{left:12,right:12,bottom:14},
       styles:{fontSize:b.kol.length>7?7:8,cellPadding:1.4,textColor:0,lineColor:80,lineWidth:.15},headStyles:{fillColor:255,halign:'center'},footStyles:{fillColor:255},
-      didParseCell:c=>{if(c.section!=='head'&&b.angka.includes(c.column.index))c.cell.styles.halign='right'}});y=pdf.lastAutoTable.finalY};
+      didParseCell:c=>{if(c.section==='head')return;const i=c.column.index;if(b.angka.includes(i))c.cell.styles.halign='right';else if((b.tengah||[]).includes(i))c.cell.styles.halign='center'}});y=pdf.lastAutoTable.finalY};
     tulis(L.ringkas);
     L.isi.forEach(b=>{if(y>260){pdf.addPage();y=10}pdf.setFont('helvetica','bold').setFontSize(10);pdf.text(b.judul,12,y+8);y+=10;tulis(b)});
     if(y>250){pdf.addPage();y=10}
