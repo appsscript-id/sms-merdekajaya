@@ -130,7 +130,7 @@ th,.dl-table th,#printBody table.pi th{text-align:center}
 @media(max-width:650px){.fp-isian{grid-template-columns:1fr}.fp-pratinjau,.fp-kartu section,.fp-kaki{padding-left:16px;padding-right:16px}.fp-kaki{flex-wrap:wrap}.fp-kaki .error{flex-basis:100%}.fp-kaki button{flex:1}}
 
 /* ===== Gaya seragam untuk semua form ===== */
-#content .panel:has(.formgrid,.ivgrid,.byr-grid,.byr-dua,.byr-judul,.fm-kop,#p_invoice_list,#iv_delivery_list),#content #coPanel,#content #ctPanel,#content #noPanel,#content #ppnPanel,#content #bkPanel,#content #userPanel{border-radius:16px;box-shadow:0 10px 30px #17294312;padding:22px 24px}
+#content .panel:has(.formgrid,.ivgrid,.byr-grid,.byr-dua,.byr-judul,.fm-kop,#p_invoice_list,#iv_delivery_list){border-radius:16px;box-shadow:0 10px 30px #17294312;padding:22px 24px}
 #content .fm-kop{margin:-22px -24px 20px;padding:18px 24px;border-radius:15px 15px 0 0;background:linear-gradient(120deg,#172943,#2858c7);color:white}
 #content .fm-kop b{display:block;font-size:17px;margin-bottom:4px}#content .fm-kop span{font-size:12px;color:#cfdcf5}
 #content .byr-judul,#content .panel>b:first-child,#content .panel>.head:first-child{padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid var(--line)}
@@ -153,3 +153,32 @@ th,.dl-table th,#printBody table.pi th{text-align:center}
 html #content .ivgrid .field label{text-align:left}
 html #content :is(.formgrid,.ivgrid,.byr-grid) .field :is(input,select){text-align:left;text-align-last:left;padding-left:12px}
 html #content :is(.formgrid,.ivgrid,.byr-grid) .ddshow{justify-content:flex-start}
+
+/* Judul di bar atas hanya untuk Dashboard; menu lain sudah punya judul di isi halaman */
+#title{display:none}.app:has(.nav button[data-page="dashboard"].active) #title{display:inline}
+
+/* ===== Pengaturan ===== */
+.set{max-width:1080px;margin:0 auto;display:grid;gap:16px}
+.set-hero{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:24px 26px;border-radius:18px;color:white;background:radial-gradient(circle at 92% -20%,#ffffff33,transparent 45%),linear-gradient(120deg,#172943,#2858c7);box-shadow:0 12px 30px #2858c733}
+.set-hero h1{font-size:24px;margin:0 0 5px}.set-hero p{margin:0;color:#cfdcf5}
+.set-akun{display:flex;align-items:center;gap:11px;padding:9px 16px 9px 9px;border-radius:40px;background:#ffffff1f}
+.set-akun>span{width:38px;height:38px;border-radius:50%;background:white;color:#1d3f91;display:grid;place-items:center;font-weight:bold;font-size:16px}
+.set-akun b{display:block;font-size:13px}.set-akun small{font-size:11px;color:#cfdcf5}
+.set-grid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;align-items:start}
+.set-menu{display:grid;gap:4px;padding:10px;background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px #17294312;position:sticky;top:82px}
+.set-menu button{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:11px;background:transparent;color:#3d4c63;text-align:left;white-space:nowrap}
+.set-menu button:hover{background:#f3f6fc}.set-menu button.on{background:#e6eeff;color:#2858c7}
+.set-menu i,.set-kop i{flex:none;display:grid;place-items:center;border-radius:10px;background:#f0f3f9}
+.set-menu i{width:34px;height:34px}.set-menu svg{width:18px;height:18px}
+.set-menu button.on i{background:var(--blue);color:white}
+#content .set .set-sec{margin:0;padding:24px 26px;border-radius:16px;box-shadow:0 10px 30px #17294312}
+.set-kop{display:flex;gap:14px;align-items:flex-start;padding-bottom:18px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+.set-kop i{width:46px;height:46px;background:#e6eeff;color:#2858c7}.set-kop svg{width:23px;height:23px}
+.set-kop h2{font-size:17px;margin:3px 0 5px}.set-kop p{margin:0;color:var(--muted);font-size:12px;line-height:1.55}
+#content .set .tablewrap+.formgrid{margin-top:18px}
+.set-atas{display:flex;justify-content:flex-end;margin-bottom:12px}
+#userForm:not(:empty){background:#f8faff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+#userForm .formgrid{margin-bottom:16px}#userForm p{display:none}
+.set-info{margin:0;padding:16px 18px;border-radius:12px;background:#f3f6fc;line-height:1.7}
+@media(max-width:1000px){.set-grid{grid-template-columns:minmax(0,1fr)}.set-menu{position:static;display:flex;overflow-x:auto}.set-menu button{flex:none}}
+@media(max-width:650px){.set-hero{padding:18px}.set-hero h1{font-size:20px}#content .set .set-sec{padding:18px 14px}.set-menu i{display:none}}
