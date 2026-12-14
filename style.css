@@ -161,9 +161,6 @@ html #content :is(.formgrid,.ivgrid,.byr-grid) .ddshow{justify-content:flex-star
 .set{max-width:1080px;margin:0 auto;display:grid;gap:16px}
 .set-hero{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:24px 26px;border-radius:18px;color:white;background:radial-gradient(circle at 92% -20%,#ffffff33,transparent 45%),linear-gradient(120deg,#172943,#2858c7);box-shadow:0 12px 30px #2858c733}
 .set-hero h1{font-size:24px;margin:0 0 5px}.set-hero p{margin:0;color:#cfdcf5}
-.set-akun{display:flex;align-items:center;gap:11px;padding:9px 16px 9px 9px;border-radius:40px;background:#ffffff1f}
-.set-akun>span{width:38px;height:38px;border-radius:50%;background:white;color:#1d3f91;display:grid;place-items:center;font-weight:bold;font-size:16px}
-.set-akun b{display:block;font-size:13px}.set-akun small{font-size:11px;color:#cfdcf5}
 .set-grid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;align-items:start}
 .set-menu{display:grid;gap:4px;padding:10px;background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px #17294312;position:sticky;top:82px}
 .set-menu button{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:11px;background:transparent;color:#3d4c63;text-align:left;white-space:nowrap}
@@ -182,3 +179,7 @@ html #content :is(.formgrid,.ivgrid,.byr-grid) .ddshow{justify-content:flex-star
 .set-info{margin:0;padding:16px 18px;border-radius:12px;background:#f3f6fc;line-height:1.7}
 @media(max-width:1000px){.set-grid{grid-template-columns:minmax(0,1fr)}.set-menu{position:static;display:flex;overflow-x:auto}.set-menu button{flex:none}}
 @media(max-width:650px){.set-hero{padding:18px}.set-hero h1{font-size:20px}#content .set .set-sec{padding:18px 14px}.set-menu i{display:none}}
+
+/* Layar komputer: tanpa bar atas, nama user dan tombol Keluar ada di bawah sidebar */
+.sidefoot button{display:none;width:100%;margin-top:10px;background:#2a4263}.sidefoot button:hover{background:#365480}
+@media screen and (min-width:651px){.top{display:none}.side{position:sticky;top:0;height:100vh;overflow-y:auto}.side>*{flex-shrink:0}.sidefoot button{display:block}.set-menu{top:16px}}

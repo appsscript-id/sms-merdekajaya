@@ -970,9 +970,9 @@ let SET_TAB='co';
 const setIkon=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 function setBuka(k){SET_TAB=k;document.querySelectorAll('.set-menu button').forEach(b=>{const on=b.dataset.k===k;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});document.querySelectorAll('.set-sec').forEach(s=>s.classList.toggle('hidden',s.dataset.k!==k))}
 function settings(){
-const admin=USER.role==='ADMIN',menu=SET_MENU.filter(m=>admin||m[0]==='pw'),nama=USER.nama||USER.username||'';
+const admin=USER.role==='ADMIN',menu=SET_MENU.filter(m=>admin||m[0]==='pw');
 const pw=`<div class="formgrid">${setField('pw_old','Password lama','password').replace('class="field"','class="field full"')}${setField('pw_new','Password baru (minimal 8 karakter)','password')}${setField('pw_new2','Ulangi password baru','password')}</div>`+tombolKanan('pwMsg','<button onclick="changePassword(this)">Simpan password</button>');
-$('content').innerHTML=`<div class="set"><div class="set-hero"><div><h1>Pengaturan</h1><p>${admin?'Data perusahaan, dokumen, dan akun.':'Kelola akun Anda.'}</p></div><div class="set-akun"><span>${esc(nama.charAt(0).toUpperCase())}</span><div><b>${esc(nama)}</b><small>${esc(USER.role)}</small></div></div></div>
+$('content').innerHTML=`<div class="set"><div class="set-hero"><div><h1>Pengaturan</h1><p>${admin?'Data perusahaan, dokumen, dan akun.':'Kelola akun Anda.'}</p></div></div>
 <div class="set-grid"><nav class="set-menu" aria-label="Bagian pengaturan">${menu.map(m=>`<button data-k="${m[0]}" onclick="setBuka('${m[0]}')"><i>${setIkon(m[5])}</i><span>${m[2]}</span></button>`).join('')}</nav>
 <div class="set-isi">${menu.map(m=>`<section class="panel set-sec" data-k="${m[0]}"><div class="set-kop"><i>${setIkon(m[5])}</i><div><h2>${m[3]}</h2><p>${m[4]}</p></div></div><div id="${m[1]}">${m[0]==='pw'?pw:'<span class="muted">Memuat...</span>'}</div></section>`).join('')}</div></div></div>`;
 setBuka(menu.some(m=>m[0]===SET_TAB)?SET_TAB:menu[0][0]);
