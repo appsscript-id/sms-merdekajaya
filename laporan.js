@@ -14,6 +14,7 @@ const css=document.createElement('style');css.textContent=`
 .lp th{font-weight:bold;text-align:center}.lp .r{text-align:right;white-space:nowrap}.lp td.c{text-align:center}
 @media screen{.lp th[data-k]{cursor:pointer;user-select:none}.lp th[data-k]:hover{background:#eef3fc}.lp th[data-arah]::after{content:' ▲'}.lp th[data-arah="-1"]::after{content:' ▼'}}.lp tr.jml td{font-weight:bold;border-top:2px solid #000}
 .lp h3{font-size:11px;margin:14px 0 5px}.lp-ttd{display:flex;justify-content:space-between;margin-top:28px;text-align:center;break-inside:avoid}.lp-ttd div{width:32%}.lp-ttd span{display:block;margin-top:55px;border-top:1px solid #000;padding-top:3px}
+#printBody:has(>.lp){background:none;box-shadow:none;padding:0;max-width:none}
 @media print{#printBody .lp{width:auto;min-height:0;padding:0 1mm;box-shadow:none}.lp tr{break-inside:avoid}}`;
 document.head.appendChild(css);
 
