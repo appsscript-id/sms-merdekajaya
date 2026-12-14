@@ -213,10 +213,9 @@ function numberValue(id){const el=$(id);return el.value===el.dataset.auto?'':el.
 function renumberButton(type,id,no){return ` <button class="alt" style="padding:3px 7px;font-size:10px" data-type="${type}" data-id="${esc(id)}" data-no="${esc(no)}" onclick="renumber(this)">Ubah</button>`}
 async function renumber(btn){const d=btn.dataset,no=await tanya('Nomor baru:',d.no);if(no===null||no.trim()===d.no)return;try{btn.disabled=true;await api('webRenumber',TOKEN,d.type,d.id,no);await listPage(d.type==='INVOICE'?'invoices':'deliveries')}catch(e){alert(e.message);btn.disabled=false}}
 function filterRows(){let q=$('q').value.toLowerCase();document.querySelectorAll('#rows tr').forEach(r=>r.style.display=r.innerText.toLowerCase().includes(q)?'':'none')}
-function masterForm(type){let customer=type==='customer';$('content').innerHTML=header(customer?'Tambah Pelanggan':'Tambah Sopir','Lengkapi data berikut. Data akan disimpan ke database.')+`<div class="panel"><div class="formgrid">
-${field('Nama '+(customer?'Pelanggan':'Sopir'),'m_name',true)}
-${customer?field('Alamat','m_address')+field('Kelurahan / Kecamatan','m_kel')+field('Kota','m_city')+field('NPWP','m_npwp')+field('Wilayah','m_region')+field('Sopir Default','m_driver')+field('Ukuran Default','m_size')+field('Bulan Default','m_month'):''}
-</div><div class="actions"><button class="alt" onclick="listPage('${customer?'customers':'drivers'}')">Batal</button><button id="saveMaster" onclick="saveMaster('${type}')">Simpan Data</button></div><div id="formMsg"></div></div>`}
+function masterForm(type){if(type==='customer')return formPelanggan();$('content').innerHTML=header('Tambah Sopir','Lengkapi data berikut. Data akan disimpan ke database.')+`<div class="panel"><div class="formgrid">
+${field('Nama Sopir','m_name',true)}
+</div><div class="actions"><button class="alt" onclick="listPage('drivers')">Batal</button><button id="saveMaster" onclick="saveMaster('${type}')">Simpan Data</button></div><div id="formMsg"></div></div>`}
 
 /* ===== Simpan cepat: tampil langsung di daftar, kirim ke server di latar belakang ===== */
 function simpanCepat(o){
@@ -249,14 +248,35 @@ function pulihkanSJ(sn){
   $('items').innerHTML='';sn.items.forEach(i=>{addItem();const r=[...document.querySelectorAll('#items .itemrow')].pop();
     r.querySelector('.i_desc').value=i.uraian;r.querySelector('.i_qty').value=i.qtyTeks;r.querySelector('.i_unit').value=i.satuan;r.querySelector('.i_size').value=i.ukuran});
 }
+function formPelanggan(){
+  const isi=(id,label,contoh,kelas='',attr='')=>`<div class="field ${kelas}"><label for="${id}">${label}</label><input id="${id}" placeholder="${contoh}" autocomplete="off" ${attr}></div>`;
+  $('content').innerHTML=`<div class="fp">${header('Tambah Pelanggan','Isi data pelanggan baru. Kolom bertanda * wajib diisi.')}
+  <div class="fp-kartu">
+    <div class="fp-pratinjau" aria-live="polite"><div class="fp-inisial" id="fp_inisial">+</div><div><b id="fp_nama">Pelanggan baru</b><span id="fp_alamat">Alamat akan tampil di sini</span></div></div>
+    <section><div class="fp-judul"><h2>Identitas</h2><p>Nama dan nomor pajak pelanggan.</p></div>
+      <div class="fp-isian">${isi('m_name','Nama pelanggan *','Contoh: Toko Sumber Rejeki','dua','required')}${isi('m_npwp','NPWP','Boleh dikosongkan','dua','inputmode="numeric"')}</div></section>
+    <section><div class="fp-judul"><h2>Alamat</h2><p>Tujuan pengiriman dan wilayah penjualan.</p></div>
+      <div class="fp-isian">${isi('m_address','Alamat','Nama jalan dan nomor','penuh')}${isi('m_kel','Kelurahan / Kecamatan','Kelurahan, Kecamatan','penuh')}${isi('m_city','Kota','Nama kota')}${isi('m_region','Wilayah','Nama wilayah')}</div></section>
+    <div class="fp-kaki"><div id="formMsg" class="error" role="alert"></div><button class="alt" onclick="listPage('customers')">Batal</button><button id="saveMaster" onclick="saveMaster('customer')">Simpan pelanggan</button></div>
+  </div></div>`;
+  document.querySelector('.fp-kartu').addEventListener('input',pratinjauPelanggan);
+  $('m_name').focus();
+}
+function pratinjauPelanggan(){
+  const v=id=>$(id).value.trim(),nama=v('m_name');
+  $('fp_nama').textContent=nama||'Pelanggan baru';
+  $('fp_inisial').textContent=nama?nama.split(/\s+/).slice(0,2).map(k=>k[0]).join('').toUpperCase():'+';
+  $('fp_alamat').textContent=['m_address','m_kel','m_city'].map(v).filter(Boolean).join(', ')||'Alamat akan tampil di sini';
+  $('formMsg').textContent='';
+}
 function field(label,id,required=false){return `<div class="field"><label>${label}${required?' *':''}</label><input id="${id}" ${required?'required':''}></div>`}
-async function saveMaster(type){let customer=type==='customer',record=customer?{nama:$('m_name').value,alamat:$('m_address').value,kel_kec:$('m_kel').value,kota:$('m_city').value,npwp:$('m_npwp').value,wilayah:$('m_region').value,default_driver:$('m_driver').value,ukuran_default:$('m_size').value,bulan_default:$('m_month').value,status:'AKTIF'}:{nama_sopir:$('m_name').value,status:'AKTIF'};if(!record[customer?'nama':'nama_sopir'].trim()){ $('formMsg').textContent='Nama wajib diisi.';return}const sheet=customer?'Customers':'Drivers',page=customer?'customers':'drivers',idf=customer?'customer_id':'driver_id',tmp='TMP-'+Date.now(),sn={};
-['m_name','m_address','m_kel','m_city','m_npwp','m_region','m_driver','m_size','m_month'].forEach(id=>{if($(id))sn[id]=$(id).value});
+async function saveMaster(type){let customer=type==='customer',record=customer?{nama:$('m_name').value,alamat:$('m_address').value,kel_kec:$('m_kel').value,kota:$('m_city').value,npwp:$('m_npwp').value,wilayah:$('m_region').value,status:'AKTIF'}:{nama_sopir:$('m_name').value,status:'AKTIF'};if(!record[customer?'nama':'nama_sopir'].trim()){ $('formMsg').textContent='Nama wajib diisi.';return}const sheet=customer?'Customers':'Drivers',page=customer?'customers':'drivers',idf=customer?'customer_id':'driver_id',tmp='TMP-'+Date.now(),sn={};
+['m_name','m_address','m_kel','m_city','m_npwp','m_region'].forEach(id=>{if($(id))sn[id]=$(id).value});
 simpanCepat({sheet,page,idf,tmp,pend:tmp,tukar:true,nama:customer?'pelanggan '+record.nama:'sopir '+record.nama,
  ubah:rows=>rows.concat([Object.assign({[idf]:tmp},record)]),
  kirim:t=>send('webSaveMaster',t,sheet,record),
  sukses:r=>{const lst=customer?BOOT.customers:BOOT.drivers;if(lst&&r&&r.id)lst.push(Object.assign({[idf]:r.id},record))},
- buka:()=>{masterForm(type);Object.keys(sn).forEach(id=>{if($(id))$(id).value=sn[id]})}})}
+ buka:()=>{masterForm(type);Object.keys(sn).forEach(id=>{if($(id))$(id).value=sn[id]});if(customer)pratinjauPelanggan()}})}
 function deliveryForm(){let customers=BOOT.customers||[],drivers=BOOT.drivers||[];$('content').innerHTML='<div style="max-width:880px;margin:0 auto">'+header('Buat Surat Jalan','Isi identitas pengiriman dan rincian barang.')+`<div class="panel"><div class="formgrid">
 <div class="field"><label>Nomor Surat Jalan</label><input id="d_no" placeholder="Otomatis"></div>
 <div class="field"><label>Tanggal *</label><input type="date" id="d_date" value="${new Date().toISOString().slice(0,10)}" onchange="suggestNumber('SURAT_JALAN','d_no','d_date')"></div>

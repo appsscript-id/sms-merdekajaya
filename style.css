@@ -110,3 +110,21 @@ th,.dl-table th,#printBody table.pi th{text-align:center}
 .byr-hitung small{color:var(--muted)}
 @media(max-width:850px){.byr-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:650px){.byr-grid,.byr-dua{grid-template-columns:1fr}}
+
+/* ===== Form Tambah Pelanggan ===== */
+.fp{max-width:880px;margin:0 auto}
+.fp-kartu{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px #17294312;overflow:hidden}
+.fp-pratinjau{display:flex;align-items:center;gap:14px;padding:20px 24px;background:linear-gradient(120deg,#172943,#2858c7);color:white}
+.fp-pratinjau>div:last-child{min-width:0;overflow-wrap:anywhere}.fp-pratinjau b{display:block;font-size:18px;margin-bottom:4px}.fp-pratinjau span{color:#cfdcf5;font-size:13px}
+.fp-inisial{width:52px;height:52px;flex:none;border-radius:14px;background:white;color:#1d3f91;display:grid;place-items:center;font-size:19px;font-weight:bold}
+.fp-kartu section{display:grid;grid-template-columns:200px 1fr;gap:24px;padding:22px 24px;border-bottom:1px solid var(--line)}
+.fp-judul h2{font-size:15px;margin:0 0 6px}.fp-judul p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.fp-isian{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.fp-isian .field{margin:0;align-content:start}.fp-isian .dua,.fp-isian .penuh{grid-column:1/-1}
+.fp-isian .field label{font-size:13px}
+.fp-isian input{height:44px;border-radius:10px;font-size:14px;background:#f9fbfe;transition:border-color .15s,box-shadow .15s}
+.fp-isian input:focus{outline:0;background:white;border-color:var(--blue);box-shadow:0 0 0 3px #2858c72b}
+.fp-kaki{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:16px 24px;background:#f8faff}
+.fp-kaki .error{margin-right:auto;font-size:13px;min-height:0}.fp-kaki button{padding:11px 20px;border-radius:10px}
+@media(max-width:850px){.fp-kartu section{grid-template-columns:1fr;gap:14px}}
+@media(max-width:650px){.fp-isian{grid-template-columns:1fr}.fp-pratinjau,.fp-kartu section,.fp-kaki{padding-left:16px;padding-right:16px}.fp-kaki{flex-wrap:wrap}.fp-kaki .error{flex-basis:100%}.fp-kaki button{flex:1}}
