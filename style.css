@@ -33,6 +33,12 @@
 .dl-pager{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;color:var(--muted);font-size:12px}
 .dl-pager div{display:flex;gap:8px;align-items:center}.dl-pager select{width:auto;padding:6px}.dl-pager button{padding:6px 12px}
 @media(max-width:1000px){.dl-filters{grid-template-columns:1fr 1fr}}
+/* Huruf filter: isian sebelumnya ikut ukuran label (11px tebal) */
+.dl-filters label{font-size:13px}
+@media(min-width:1001px){.dl .dl-filters{grid-template-columns:1.7fr 1.3fr 1.3fr 1.4fr 1.05fr 1.05fr}}
+.dl-filters select{padding-left:8px;padding-right:4px}
+.dl-filters input,.dl-filters select,.dl-filters .ddshow{font-size:14px;font-weight:normal;height:42px}
+.dl .dl-chips button,.dl-filters~.dl-chips button,#content>.dl-chips button{font-size:13px;padding:8px 16px}
 .itemrow.edit{grid-template-columns:3fr 1fr 1fr 1.3fr 1.3fr 40px}
 .dl-btn.danger:disabled,.dl-btn.alt:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:700px){.itemrow.edit{grid-template-columns:1fr 1fr}}

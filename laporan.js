@@ -1,8 +1,9 @@
 /* ===== Laporan formal A4: tampilan layar = pratinjau cetak ===== */
 (()=>{
 const css=document.createElement('style');css.textContent=`
+.lp-tab button{font-size:14px;padding:8px 18px}
 .lf{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;max-width:210mm;margin:0 auto 14px}
-.lf label{flex:1 1 130px;display:grid;gap:4px;font-size:11px;font-weight:bold;color:#526176}.lf input,.lf select{height:38px}
+.lf label{flex:1 1 130px;display:grid;gap:4px;font-size:13px;font-weight:bold;color:#526176}.lf input,.lf select,.lf .ddshow{height:42px;font-size:14px;font-weight:normal}
 .lf-aksi{display:flex;gap:8px;margin-left:auto}
 .lp-awas{max-width:210mm;margin:0 auto 14px;background:#fff4d6;color:#8a6100;border-radius:10px;padding:11px 14px}
 .lp-gulir{overflow-x:auto}
@@ -107,7 +108,7 @@ window.resetLaporan=()=>{JENIS='omzet';TAMPIL.omzet='pel';TAMPIL.piutang='umur';
 
 reports=()=>{
   const opsi=a=>a.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
-  $('content').innerHTML=`<div class="dl-chips" style="max-width:210mm;margin:0 auto 10px">${[['omzet','Omzet'],['piutang','Piutang'],['bayar','Pembayaran'],['sj','Surat Jalan']].map(([v,t])=>`<button class="alt" data-jenis="${v}">${t}</button>`).join('')}</div><div class="lf">
+  $('content').innerHTML=`<div class="dl-chips lp-tab" style="max-width:210mm;margin:0 auto 10px">${[['omzet','Omzet'],['piutang','Piutang'],['bayar','Pembayaran'],['sj','Surat Jalan']].map(([v,t])=>`<button class="alt" data-jenis="${v}">${t}</button>`).join('')}</div><div class="lf">
     <label>Tampilan<select id="r_tampil"></select></label>
     <label>Periode<select id="r_periode">${opsi([['ini','Bulan ini'],['lalu','Bulan lalu'],['tahun','Tahun ini'],['semua','Semua'],['','Pilih tanggal']])}</select></label>
     <label>Dari<input type="date" id="r_start"></label><label>Sampai<input type="date" id="r_end"></label>

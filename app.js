@@ -733,7 +733,7 @@ const sts=[...new Set(rows.map(r=>String(r.status||'').toUpperCase().trim()).fil
 const cus=[...new Set(rows.map(r=>String(r.customer_name||'').trim()).filter(Boolean))].sort();
 $('content').innerHTML=header(cfg.title,'<span id="dCount"></span>',cfg.add)+`<div class="panel dl">
 <div class="dl-filters">
-<label>Cari<input id="dq" placeholder="${page==='invoices'?'No. Nota, No. Surat Jalan, pelanggan...':'Nomor, pelanggan, PO, sopir...'}" oninput="dChange('${page}')"></label>
+<label>Cari<input id="dq" placeholder="${page==='invoices'?'Nota, SJ, pelanggan...':'Nomor, pelanggan...'}" oninput="dChange('${page}')"></label>
 <label>Status<select id="ds" onchange="dChange('${page}')"><option value="">Semua status</option>${sts.map(s=>`<option value="${esc(s)}">${esc(dLabel(s))}</option>`).join('')}</select></label>
 <label>Pelanggan<input id="dc" list="dcl" placeholder="Semua pelanggan" oninput="dChange('${page}')"><datalist id="dcl">${cus.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
 <label>Sumber<select id="dsrc" onchange="dChange('${page}')"><option value="">Semua sumber</option><option value="WEB">Dibuat di web</option><option value="LAMA">Data lama</option></select></label>
