@@ -79,6 +79,29 @@ renderReports=d=>{
   <div class="lp-ttd"><div>Dibuat oleh,<span>${esc(USER.nama||USER.username)}</span></div><div>Mengetahui,<span>Pimpinan</span></div></div></div></div>`;
 };
 
+/* Semua data diambil sekali (di latar belakang), lalu disaring di browser: klik laporan langsung tampil. */
+const lengkap=()=>!!(PT.data&&PT.data.deliveries);
+function saring(d){
+  const a=$('r_start').value,z=$('r_end').value,c=$('r_customer').value;
+  const cocok=kolom=>x=>{const t=String(x[kolom]||'').slice(0,10);return (!c||String(x.customer_id||'')===c)&&(!a||(t&&t>=a))&&(!z||(t&&t<=z))};
+  const pel=(BOOT.customers||[]).find(x=>String(x.customer_id)===c);
+  return {filters:{start_date:a,end_date:z,customer_id:c,customer_name:pel?pel.nama:''},
+    invoices:d.invoices.filter(cocok('tanggal')),payments:d.payments.filter(cocok('tanggal_bayar')),deliveries:d.deliveries.filter(cocok('tanggal'))};
+}
+loadReports=()=>{
+  if(!$('r_start'))return;
+  const a=$('r_start').value,z=$('r_end').value;
+  if(a&&z&&a>z){$('reportResult').innerHTML='<div class="panel error">Tanggal mulai tidak boleh melewati tanggal akhir.</div>';return}
+  const tampil=()=>{if(store('mj_page')!=='reports'||!$('r_start'))return;const x=$('r_start').value,y=$('r_end').value;if(!x||!y||x<=y)renderReports(saring(PT.data))};
+  if(lengkap()){tampil();if(piutangSegar())return}
+  else $('reportResult').innerHTML='<div class="panel muted">Mengambil data laporan...</div>';
+  // Data PT lama (tanpa Surat Jalan) dianggap basi agar diambil ulang.
+  if(!lengkap())PT.gen=-1;
+  piutangAmbil().then(tampil).catch(e=>{if(!$('reportResult'))return;
+    if(lengkap())kabar('Data laporan belum bisa diperbarui: '+e.message,null,8000);
+    else $('reportResult').innerHTML=`<div class="panel error">Gagal memuat laporan: ${esc(e.message)}</div>`});
+};
+
 reports=()=>{
   const opsi=a=>a.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
   $('content').innerHTML=`<div class="dl-chips" style="max-width:210mm;margin:0 auto 10px">${[['omzet','Omzet'],['piutang','Piutang'],['bayar','Pembayaran'],['sj','Surat Jalan']].map(([v,t])=>`<button class="alt" data-jenis="${v}">${t}</button>`).join('')}</div><div class="lf">

@@ -112,9 +112,9 @@ function tampilUlang(fn,args,v){if(!TOKEN)return;const page=store('mj_page'),fok
   else if(fn==='webReports'&&page==='reports'&&$('r_start')&&$('r_start').value===args[1].start_date&&$('r_end').value===args[1].end_date&&!args[1].customer_id){REPORT_DATA=v;renderReports(v)}
 }
 // Ambil data semua menu di latar belakang.
-function siapkanData(){if(!TOKEN)return;const today=new Date().toISOString().slice(0,10);
+function siapkanData(){if(!TOKEN)return;
   if(!piutangSegar())piutangAmbil().catch(()=>{});
-  [['webDashboard'],['webReports',dbFilter()],...Object.values(SHEETS).map(x=>['webList',x]),['webReports',{start_date:today.slice(0,8)+'01',end_date:today,customer_id:''}],['webPengaturan','getCompany'],['webInvoiceHarga',{invoice_id:'#'}],['webInvoiceHarga',{invoice_id:'+'}],['webInvoiceHarga',{invoice_id:'*'}],...(USER&&USER.role==='ADMIN'?[['webPengaturan','listUsers'],['webPengaturan','getNomor',{tahun:new Date().getFullYear()}],['webPengaturan','backupStatus']]:[])]
+  [['webDashboard'],['webReports',dbFilter()],...Object.values(SHEETS).map(x=>['webList',x]),['webPengaturan','getCompany'],['webInvoiceHarga',{invoice_id:'#'}],['webInvoiceHarga',{invoice_id:'+'}],['webInvoiceHarga',{invoice_id:'*'}],...(USER&&USER.role==='ADMIN'?[['webPengaturan','listUsers'],['webPengaturan','getNomor',{tahun:new Date().getFullYear()}],['webPengaturan','backupStatus']]:[])]
     .forEach(([fn,...a])=>api(fn,TOKEN,...a).catch(()=>{}))}
 function send(fn,...args){
   return callApi(fn,...args).catch(e=>{if(TOKEN&&fn!=='webLogout'&&/Sesi (telah berakhir|tidak ditemukan)/.test(e.message))showLogin(e.message);throw e});
@@ -590,7 +590,7 @@ function piutangAmbil(){
     .then(([r,riwayat])=>{
       if(wadah!==PT)throw new Error('Sesi berubah.');
       if(gen!==GEN)return piutangAmbil(); // ada data yang berubah saat mengambil: ambil ulang
-      const data={invoices:r.invoices||[],payments:r.payments||[],riwayat:(riwayat||[]).map(p=>({payment_id:p.payment_id,allocations:p.allocations}))};
+      const data={invoices:r.invoices||[],payments:r.payments||[],deliveries:r.deliveries||[],riwayat:(riwayat||[]).map(p=>({payment_id:p.payment_id,allocations:p.allocations}))};
       Object.assign(PT,{data,gen,t:Date.now()});store(PT_SIMPAN,null);store(PT_SIMPAN,JSON.stringify(data));return data})
     .finally(()=>{if(wadah.janji===janji)wadah.janji=null});
   PT.janji=janji;PT.janjiGen=gen;return janji}
