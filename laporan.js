@@ -102,6 +102,8 @@ loadReports=()=>{
     else $('reportResult').innerHTML=`<div class="panel error">Gagal memuat laporan: ${esc(e.message)}</div>`});
 };
 
+window.resetLaporan=()=>{JENIS='omzet';TAMPIL.omzet='pel';TAMPIL.piutang='umur';Object.keys(SORT).forEach(k=>delete SORT[k])};
+
 reports=()=>{
   const opsi=a=>a.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
   $('content').innerHTML=`<div class="dl-chips" style="max-width:210mm;margin:0 auto 10px">${[['omzet','Omzet'],['piutang','Piutang'],['bayar','Pembayaran'],['sj','Surat Jalan']].map(([v,t])=>`<button class="alt" data-jenis="${v}">${t}</button>`).join('')}</div><div class="lf">
