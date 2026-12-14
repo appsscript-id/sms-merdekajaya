@@ -128,3 +128,28 @@ th,.dl-table th,#printBody table.pi th{text-align:center}
 .fp-kaki .error{margin-right:auto;font-size:13px;min-height:0}.fp-kaki button{padding:11px 20px;border-radius:10px}
 @media(max-width:850px){.fp-kartu section{grid-template-columns:1fr;gap:14px}}
 @media(max-width:650px){.fp-isian{grid-template-columns:1fr}.fp-pratinjau,.fp-kartu section,.fp-kaki{padding-left:16px;padding-right:16px}.fp-kaki{flex-wrap:wrap}.fp-kaki .error{flex-basis:100%}.fp-kaki button{flex:1}}
+
+/* ===== Gaya seragam untuk semua form ===== */
+#content .panel:has(.formgrid,.ivgrid,.byr-grid,.byr-dua,.byr-judul,.fm-kop,#p_invoice_list,#iv_delivery_list),#content #coPanel,#content #ctPanel,#content #noPanel,#content #ppnPanel,#content #bkPanel,#content #userPanel{border-radius:16px;box-shadow:0 10px 30px #17294312;padding:22px 24px}
+#content .fm-kop{margin:-22px -24px 20px;padding:18px 24px;border-radius:15px 15px 0 0;background:linear-gradient(120deg,#172943,#2858c7);color:white}
+#content .fm-kop b{display:block;font-size:17px;margin-bottom:4px}#content .fm-kop span{font-size:12px;color:#cfdcf5}
+#content .byr-judul,#content .panel>b:first-child,#content .panel>.head:first-child{padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+#content .panel>b:first-child{display:block;font-size:15px}
+#content :is(.formgrid,.ivgrid){gap:16px}
+#content :is(.formgrid,.ivgrid,.byr-grid,.byr-dua) .field{margin:0;align-content:start}
+#content :is(.byr-grid,.byr-dua,.byr-dua>div){gap:16px}#content .byr-dua>div{display:grid;align-content:start}
+#content :is(.formgrid,.ivgrid,.byr-grid,.byr-dua) .field label{font-size:13px;text-align:left;color:#3d4c63}
+#content :is(.formgrid,.ivgrid,.byr-grid,.byr-dua,.itemrow) :is(input:not([type=checkbox]),select,.ddshow){height:44px;border-radius:10px;font-size:14px}
+#content :is(.formgrid,.ivgrid,.byr-grid,.byr-dua,.itemrow) :is(input:not([type=checkbox]),select,textarea){background-color:#f9fbfe;transition:border-color .15s,box-shadow .15s}
+#content textarea{border-radius:10px}
+#content .panel :is(input:not([type=checkbox]),select,textarea):focus{outline:0;background-color:white;border-color:var(--blue);box-shadow:0 0 0 3px #2858c72b}
+#content .ddwrap:focus-within .ddshow{border-color:var(--blue);box-shadow:0 0 0 3px #2858c72b}
+#content .itemrow{padding:10px;border:1px solid var(--line);border-radius:12px;background:white}
+#content .itemrow button{height:44px}
+#content .panel .actions{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+#content .panel .actions button{padding:11px 20px;border-radius:10px}
+@media(max-width:650px){#content .panel:has(.formgrid,.ivgrid,.byr-grid,.byr-judul,.fm-kop){padding:18px 14px}#content .fm-kop{margin:-18px -14px 16px;padding:16px 14px}#content .panel .actions button{flex:1}}
+/* Label dan isi form rata kiri, termasuk form Invoice */
+html #content .ivgrid .field label{text-align:left}
+html #content :is(.formgrid,.ivgrid,.byr-grid) .field :is(input,select){text-align:left;text-align-last:left;padding-left:12px}
+html #content :is(.formgrid,.ivgrid,.byr-grid) .ddshow{justify-content:flex-start}

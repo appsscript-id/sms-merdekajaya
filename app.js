@@ -213,9 +213,10 @@ function numberValue(id){const el=$(id);return el.value===el.dataset.auto?'':el.
 function renumberButton(type,id,no){return ` <button class="alt" style="padding:3px 7px;font-size:10px" data-type="${type}" data-id="${esc(id)}" data-no="${esc(no)}" onclick="renumber(this)">Ubah</button>`}
 async function renumber(btn){const d=btn.dataset,no=await tanya('Nomor baru:',d.no);if(no===null||no.trim()===d.no)return;try{btn.disabled=true;await api('webRenumber',TOKEN,d.type,d.id,no);await listPage(d.type==='INVOICE'?'invoices':'deliveries')}catch(e){alert(e.message);btn.disabled=false}}
 function filterRows(){let q=$('q').value.toLowerCase();document.querySelectorAll('#rows tr').forEach(r=>r.style.display=r.innerText.toLowerCase().includes(q)?'':'none')}
-function masterForm(type){if(type==='customer')return formPelanggan();$('content').innerHTML=header('Tambah Sopir','Lengkapi data berikut. Data akan disimpan ke database.')+`<div class="panel"><div class="formgrid">
-${field('Nama Sopir','m_name',true)}
-</div><div class="actions"><button class="alt" onclick="listPage('drivers')">Batal</button><button id="saveMaster" onclick="saveMaster('${type}')">Simpan Data</button></div><div id="formMsg"></div></div>`}
+function masterForm(type){if(type==='customer')return formPelanggan();$('content').innerHTML=`<div class="fp">${header('Tambah Sopir','Isi data sopir baru. Kolom bertanda * wajib diisi.')}
+  <div class="panel"><div class="fm-kop"><b>Data sopir</b><span>Nama ini tampil di pilihan sopir pada Surat Jalan</span></div>
+  <div class="formgrid"><div class="field full"><label for="m_name">Nama sopir *</label><input id="m_name" autocomplete="off" placeholder="Nama lengkap sopir" required></div></div>
+  <div class="actions"><button class="alt" onclick="listPage('drivers')">Batal</button><button id="saveMaster" onclick="saveMaster('driver')">Simpan sopir</button></div><div id="formMsg" class="error" role="alert"></div></div></div>`;$('m_name').focus()}
 
 /* ===== Simpan cepat: tampil langsung di daftar, kirim ke server di latar belakang ===== */
 function simpanCepat(o){
@@ -277,7 +278,7 @@ simpanCepat({sheet,page,idf,tmp,pend:tmp,tukar:true,nama:customer?'pelanggan '+r
  kirim:t=>send('webSaveMaster',t,sheet,record),
  sukses:r=>{const lst=customer?BOOT.customers:BOOT.drivers;if(lst&&r&&r.id)lst.push(Object.assign({[idf]:r.id},record))},
  buka:()=>{masterForm(type);Object.keys(sn).forEach(id=>{if($(id))$(id).value=sn[id]});if(customer)pratinjauPelanggan()}})}
-function deliveryForm(){let customers=BOOT.customers||[],drivers=BOOT.drivers||[];$('content').innerHTML='<div style="max-width:880px;margin:0 auto">'+header('Buat Surat Jalan','Isi identitas pengiriman dan rincian barang.')+`<div class="panel"><div class="formgrid">
+function deliveryForm(){let customers=BOOT.customers||[],drivers=BOOT.drivers||[];$('content').innerHTML='<div style="max-width:880px;margin:0 auto">'+header('Buat Surat Jalan','Isi identitas pengiriman dan rincian barang.')+`<div class="panel"><div class="fm-kop"><b>Data pengiriman</b><span>Pelanggan, sopir, dan nomor dokumen</span></div><div class="formgrid">
 <div class="field"><label>Nomor Surat Jalan</label><input id="d_no" placeholder="Otomatis"></div>
 <div class="field"><label>Tanggal *</label><input type="date" id="d_date" value="${new Date().toISOString().slice(0,10)}" onchange="suggestNumber('SURAT_JALAN','d_no','d_date')"></div>
 <div class="field"><label>Pelanggan *</label><select id="d_customer" onchange="customerChanged()"><option value="">Pilih pelanggan</option>${customers.map(c=>`<option value="${esc(c.customer_id)}">${esc(c.nama)}</option>`).join('')}</select></div>
@@ -298,7 +299,7 @@ simpanCepat({sheet:'Delivery_Header',page:'deliveries',idf:'delivery_id',noF:'de
 async function invoiceForm(){
   let customers=BOOT.customers||[];
   $('content').innerHTML=header('Buat Invoice / Nota','Semua Surat Jalan yang belum punya Nota tampil dari yang terlama. Pilih Surat Jalan yang akan dibuatkan Invoice.')+`
-  <div class="panel ivform"><div class="ivgrid">
+  <div class="panel ivform"><div class="fm-kop"><b>Data nota</b><span>Nomor, tanggal, dan pelanggan</span></div><div class="ivgrid">
     <div class="field"><label for="iv_no">Nomor Nota</label><input id="iv_no" placeholder="Otomatis"></div>
     <div class="field"><label for="iv_date">Tanggal Invoice *</label><input type="date" id="iv_date" value="${new Date().toISOString().slice(0,10)}" onchange="if($('iv_total'))hitungInvoice();suggestNumber('INVOICE','iv_no','iv_date')"></div>
     <div class="field wide"><label for="iv_customer_name">Pelanggan</label><input id="iv_customer_name" readonly placeholder="Otomatis dari Surat Jalan yang dipilih"><input type="hidden" id="iv_customer"></div>
@@ -549,7 +550,7 @@ async function batalBayar(btn){const d=btn.dataset;btn.disabled=true;
 function pelunasanAwal(){if(PA.jalan){kabar('Pelunasan awal masih disimpan. Tunggu sampai selesai.',null,6000);return}
   PA={rows:paBelumLunas(PT.data),lepas:new Set(),jalan:false,siap:piutangSegar(),ada:!!PT.data};
   const kemarin=new Date();kemarin.setDate(kemarin.getDate()-1);
-  $('content').innerHTML=header('Pelunasan Awal','Tandai nota lama yang sudah dibayar sebelum memakai aplikasi.')+`<div class="panel">
+  $('content').innerHTML=header('Pelunasan Awal','Tandai nota lama yang sudah dibayar sebelum memakai aplikasi.')+`<div class="panel"><div class="fm-kop"><b>Daftar nota lama</b><span>Pilih nota yang sudah dibayar</span></div>
       <div class="note"><b>1.</b> Pilih batas tanggal nota. <b>2.</b> Hilangkan centang pada nota yang <b>belum</b> dibayar. <b>3.</b> Klik Simpan. Nota yang tidak dicentang tetap menjadi piutang.</div>
       <div class="toolbar"><label class="muted" style="align-self:center">Nota sampai tanggal</label><div style="width:170px"><input type="date" id="pa_sampai" value="${dISO(kemarin)}" onchange="paTampil()"></div><input id="pa_q" placeholder="Cari pelanggan / no. nota..." oninput="paTampil()">
       <button class="alt" onclick="paCentang(true)">Centang yang tampil</button><button class="alt" onclick="paCentang(false)">Hilangkan centang</button></div>
@@ -846,7 +847,7 @@ async function saveDeliveryEdit(id){const h=EDITDOC.header;
   kirim:t=>send('webUpdateDelivery',t,id,data),
   buka:()=>{const doc={header:Object.assign({},h,campur,{delivery_no:data.delivery_no||h.delivery_no}),items:data.items};EDITDOC=doc;deliveryEdit(doc)}})}
 function invoiceEdit(doc){const h=doc.header,v=x=>esc(x||'');
- $('content').innerHTML=header('Edit Invoice / Nota','Nomor '+esc(h.invoice_no)+' · '+esc(h.customer_name))+`<div class="panel"><div class="ivgrid">
+ $('content').innerHTML=header('Edit Invoice / Nota','Nomor '+esc(h.invoice_no)+' · '+esc(h.customer_name))+`<div class="panel"><div class="fm-kop"><b>Data nota</b><span>Ubah tanggal, wilayah, atau harga barang</span></div><div class="ivgrid">
 <div class="field"><label>Nomor Nota</label><input id="iv_no" value="${v(h.invoice_no)}"></div>
 <div class="field"><label>Tanggal Invoice *</label><input type="date" id="iv_date" value="${esc(String(h.tanggal).slice(0,10))}"></div>
 <div class="field wide"><label>Pelanggan</label><input value="${v(h.customer_name)}" disabled></div>
