@@ -116,7 +116,8 @@ function siapkanData(){if(!TOKEN)return;
   if(!piutangSegar())piutangAmbil().catch(()=>{});
   api('webList',TOKEN,SHEETS.deliveries).then(muatSJ).catch(()=>{});
   [['webDashboard'],['webReports',dbFilter()],...Object.values(SHEETS).map(x=>['webList',x]),['webPengaturan','getCompany'],['webInvoiceHarga',{invoice_id:'#'}],['webInvoiceHarga',{invoice_id:'+'}],['webInvoiceHarga',{invoice_id:'*'}],...(USER&&USER.role==='ADMIN'?[['webPengaturan','listUsers'],['webPengaturan','getNomor',{tahun:new Date().getFullYear()}],['webPengaturan','backupStatus']]:[])]
-    .forEach(([fn,...a])=>api(fn,TOKEN,...a).catch(()=>{}))}
+    .forEach(([fn,...a])=>api(fn,TOKEN,...a).catch(()=>{}));
+  const hari=dISO(new Date());['SURAT_JALAN','INVOICE'].forEach(t=>api('webNextNumber',TOKEN,t,hari).then(n=>{if(!MENYIMPAN.size)NOMOR[t+hari.slice(0,4)]=String(n)}).catch(()=>{}))}
 function send(fn,...args){
   return callApi(fn,...args).catch(e=>{if(TOKEN&&fn!=='webLogout'&&/Sesi (telah berakhir|tidak ditemukan)/.test(e.message))showLogin(e.message);throw e});
 }
@@ -208,7 +209,20 @@ invoices:{name:'Invoice / Nota',cols:[['No. Invoice','invoice_no'],['Tanggal','t
 payments:{name:'Pembayaran',cols:[['Tanggal','tanggal_bayar'],['Pelanggan','nama_customer'],['Metode','metode'],['Uang Diterima','nominal'],['Potongan / Selisih','potongan'],['Referensi','referensi_bukti'],['Status','status']]}
 }[page];let btn=page==='deliveries'?`<button onclick="deliveryForm()">+ Buat Surat Jalan</button>`:page==='invoices'?`<button onclick="invoiceForm()">+ Buat Invoice / Nota</button>`:page==='payments'?`<div style="display:flex;gap:8px;flex-wrap:wrap">${USER&&USER.role==='ADMIN'?'<button class="alt" onclick="pelunasanAwal()">✓ Pelunasan Awal</button>':''}<button onclick="paymentForm()">+ Catat Pembayaran</button></div>`:cfg.add?`<button onclick="masterForm('${cfg.add}')">+ Tambah ${cfg.add==='customer'?'Pelanggan':'Sopir'}</button>`:'';let body=rows.slice(0,1000).map(r=>'<tr>'+cfg.cols.map(c=>`<td>${esc(c[1]==='nominal'?money(r[c[1]]):/^tanggal/.test(c[1])?pTgl(r[c[1]]):r[c[1]])}${c[1]==='delivery_no'?renumberButton('SURAT_JALAN',r.delivery_id,r.delivery_no)+printButton('SURAT_JALAN',r.delivery_id):c[1]==='invoice_no'?renumberButton('INVOICE',r.invoice_id,r.invoice_no)+printButton('INVOICE',r.invoice_id):c[1]==='status'&&page==='payments'&&r.status==='POSTED'&&USER&&USER.role==='ADMIN'&&!String(r.payment_id).startsWith('TMP-')?` <button class="danger" style="padding:3px 7px;font-size:10px" data-id="${esc(r.payment_id)}" data-cust="${esc(r.customer_id)}" onclick="batalBayar(this)">Batalkan</button>`:''}</td>`).join('')+'</tr>').join('');$('content').innerHTML=header(cfg.name,`${rows.length.toLocaleString('id-ID')} data ditemukan.`,btn)+(page==='payments'?tabBayar():'')+`<div class="panel"><div class="toolbar"><input id="q" placeholder="Cari data..." oninput="filterRows()"><button class="alt" onclick="segarkan();listPage('${page}')">Muat ulang</button></div><div class="tablewrap"><table><thead><tr>${cfg.cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody id="rows">${body||`<tr><td class="empty" colspan="${cfg.cols.length}">Belum ada data.</td></tr>`}</tbody></table></div></div>`}catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
 // Isian otomatis hanya dikirim bila user mengubahnya, agar server memilih nomor terbaru.
-async function suggestNumber(type,inputId,dateId){const el=$(inputId);if(el.value&&el.value!==el.dataset.auto)return;try{const n=await api('webNextNumber',TOKEN,type,$(dateId).value);if(el.value&&el.value!==el.dataset.auto)return;el.value=n;el.dataset.auto=n}catch(e){el.placeholder='Otomatis'}}
+// Nomor tampil seketika dari ingatan/daftar terakhir, lalu dicocokkan dengan server.
+let NOMOR={};
+function tebakNomor(type,tahun){
+  const inv=type==='INVOICE',rows=CACHE.get(kunci('webList',inv?SHEETS.invoices:SHEETS.deliveries))?.v||[];
+  const angka=rows.filter(r=>String((inv&&r.invoice_year)||String(r.tanggal||'').slice(0,4))===tahun).map(r=>String((inv?r.invoice_no:r.delivery_no)??'').trim()).filter(n=>/^\d+$/.test(n)).map(Number);
+  return angka.length?String(angka.reduce((a,b)=>Math.max(a,b))+1):''}
+function naikkanNomor(type,tanggal,no){const k=type+String(tanggal).slice(0,4);no=String(no??'').trim();
+  if(/^\d+$/.test(no)&&Number(no)>=Number(NOMOR[k]||0))NOMOR[k]=String(Number(no)+1)}
+async function suggestNumber(type,inputId,dateId){const el=$(inputId);if(el.value&&el.value!==el.dataset.auto)return;
+  const tgl=$(dateId).value,tahun=tgl.slice(0,4),k=type+tahun,isi=n=>{if(el.value&&el.value!==el.dataset.auto)return;el.value=n;el.dataset.auto=n};
+  isi(NOMOR[k]||tebakNomor(type,tahun));
+  try{let n=String(await api('webNextNumber',TOKEN,type,tgl));
+    if(MENYIMPAN.size&&Number(n)<Number(NOMOR[k]))n=NOMOR[k]; // yang sedang disimpan belum tercatat di server
+    NOMOR[k]=n;if($(dateId)&&$(dateId).value===tgl)isi(n)}catch(e){el.placeholder='Otomatis'}}
 function numberValue(id){const el=$(id);return el.value===el.dataset.auto?'':el.value.trim()}
 function renumberButton(type,id,no){return ` <button class="alt" style="padding:3px 7px;font-size:10px" data-type="${type}" data-id="${esc(id)}" data-no="${esc(no)}" onclick="renumber(this)">Ubah</button>`}
 async function renumber(btn){const d=btn.dataset,no=await tanya('Nomor baru:',d.no);if(no===null||no.trim()===d.no)return;try{btn.disabled=true;await api('webRenumber',TOKEN,d.type,d.id,no);await listPage(d.type==='INVOICE'?'invoices':'deliveries')}catch(e){alert(e.message);btn.disabled=false}}
@@ -335,23 +349,41 @@ function muatRincianAwal(){
     }
   })();
 }
+// IV_PROSES: Surat Jalan yang Notanya sedang disimpan, jangan ditawarkan lagi.
+let IV_PROSES=new Set(),IV_CEK=null,IV_MUAT=0;
+function susunSJ(all,ditagih){
+  const punyaNota=new Set(ditagih),noSj=d=>Number.parseInt(d.delivery_no)||0;
+  return all.filter(d=>!punyaNota.has(String(d.delivery_id))&&!IV_PROSES.has(String(d.delivery_id))&&!['INVOICED','NONAKTIF'].includes(String(d.status||'').toUpperCase().trim())).sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal))||noSj(a)-noSj(b)||String(a.delivery_no).localeCompare(String(b.delivery_no)));
+}
+function tampilSJ(){
+  if(!INVOICE_DELIVERIES.length){$('iv_delivery_list').innerHTML='<div class="empty">Tidak ada Surat Jalan yang belum punya Nota.</div>';return}
+  $('iv_delivery_list').innerHTML=`<div class="tablewrap"><table class="ivsj"><thead><tr><th>Pilih</th><th>Nomor Surat Jalan</th><th>Tanggal Surat Jalan</th><th>Pelanggan</th><th>Nomor Surat Jalan Pelanggan</th><th>Nomor PO</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${INVOICE_DELIVERIES.map(d=>`<tr><td><input type="checkbox" class="iv_check" value="${esc(d.delivery_id)}" data-cust="${esc(d.customer_id||'')}" onchange="updateInvoiceSelection()" style="width:auto"></td><td>${esc(d.delivery_no)}</td><td>${esc(pTgl(d.tanggal))}</td><td>${esc(d.customer_name||'')}</td><td>${esc(d.sj_customer||'')}</td><td>${esc(d.customer_po||'')}</td><td><span class="badge">${String(d.status).toUpperCase().trim()==='FINAL_LEGACY'?'Data lama, belum ada Nota':esc(d.status||'')}</span></td><td><button type="button" class="alt dl-btn" data-id="${esc(d.delivery_id)}" data-no="${esc(d.delivery_no)}" data-aktif="0" data-ctx="iv" title="Sembunyikan dari daftar Invoice. Data tetap ada di menu Surat Jalan." onclick="setDeliveryActive(this)">Nonaktifkan</button></td></tr>`).join('')}</tbody></table></div>`;
+    muatRincianAwal();
+}
+const sidikDaftar=a=>JSON.stringify(a.map(d=>[d.delivery_id,d.delivery_no,d.tanggal,d.customer_id,d.customer_po,d.sj_customer,d.status]));
 async function loadInvoiceDeliveries(){
   IV_DOCS={};IV_PRICE={};IV_SEQ++;IV_READY=false;IV_CUST='';$('iv_items').textContent='Pilih Surat Jalan untuk mengisi harga.';
   $('iv_customer').value='';$('iv_customer_name').value='';$('iv_region').value='';
-  $('iv_delivery_list').innerHTML='<div class="muted">Mengambil Surat Jalan...</div>';
   $('iv_selected_summary').textContent='Belum ada Surat Jalan dipilih.';
-  try{
-    const [all,ditagih]=await Promise.all([api('webList',TOKEN,'Delivery_Header'),api('webInvoiceHarga',TOKEN,{invoice_id:'+'})]);
-    const punyaNota=new Set(ditagih);
-    const noSj=d=>Number.parseInt(d.delivery_no)||0;
-    INVOICE_DELIVERIES=all.filter(d=>!punyaNota.has(String(d.delivery_id))&&!['INVOICED','NONAKTIF'].includes(String(d.status||'').toUpperCase().trim())).sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal))||noSj(a)-noSj(b)||String(a.delivery_no).localeCompare(String(b.delivery_no)));
-    if(!INVOICE_DELIVERIES.length){
-      $('iv_delivery_list').innerHTML='<div class="empty">Tidak ada Surat Jalan yang belum punya Nota.</div>';
-      return;
-    }
-    $('iv_delivery_list').innerHTML=`<div class="tablewrap"><table class="ivsj"><thead><tr><th>Pilih</th><th>Nomor Surat Jalan</th><th>Tanggal Surat Jalan</th><th>Pelanggan</th><th>Nomor Surat Jalan Pelanggan</th><th>Nomor PO</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${INVOICE_DELIVERIES.map(d=>`<tr><td><input type="checkbox" class="iv_check" value="${esc(d.delivery_id)}" data-cust="${esc(d.customer_id||'')}" onchange="updateInvoiceSelection()" style="width:auto"></td><td>${esc(d.delivery_no)}</td><td>${esc(pTgl(d.tanggal))}</td><td>${esc(d.customer_name||'')}</td><td>${esc(d.sj_customer||'')}</td><td>${esc(d.customer_po||'')}</td><td><span class="badge">${String(d.status).toUpperCase().trim()==='FINAL_LEGACY'?'Data lama, belum ada Nota':esc(d.status||'')}</span></td><td><button type="button" class="alt dl-btn" data-id="${esc(d.delivery_id)}" data-no="${esc(d.delivery_no)}" data-aktif="0" data-ctx="iv" title="Sembunyikan dari daftar Invoice. Data tetap ada di menu Surat Jalan." onclick="setDeliveryActive(this)">Nonaktifkan</button></td></tr>`).join('')}</tbody></table></div>`;
-    muatRincianAwal();
-  }catch(e){$('iv_delivery_list').textContent=/Invoice tidak ditemukan/.test(e.message)?'Server masih memakai Harga.gs lama. Perbarui file itu, lalu deploy versi baru.':'Gagal mengambil Surat Jalan: '+e.message;}
+  const muat=++IV_MUAT,kotak=$('iv_delivery_list'),masih=()=>muat===IV_MUAT&&kotak.isConnected;
+  // Tampilkan data terakhir seketika, lalu cocokkan dengan server di latar belakang.
+  const lamaSJ=CACHE.get(kunci('webList',SHEETS.deliveries))?.v,lamaNota=CACHE.get(kunci('webInvoiceHarga',{invoice_id:'+'}))?.v,sudah=!!(lamaSJ&&lamaNota);
+  if(sudah){INVOICE_DELIVERIES=susunSJ(lamaSJ,lamaNota);tampilSJ()}
+  else kotak.innerHTML='<div class="muted">Mengambil Surat Jalan...</div>';
+  IV_CEK=(async()=>{
+    try{
+      const [all,ditagih]=await Promise.all([api('webList',TOKEN,'Delivery_Header'),api('webInvoiceHarga',TOKEN,{invoice_id:'+'})]);
+      if(!masih())return;
+      const baru=susunSJ(all,ditagih);
+      if(sudah&&sidikDaftar(baru)===sidikDaftar(INVOICE_DELIVERIES))return;
+      const dipilih=[...document.querySelectorAll('.iv_check:checked')].map(x=>x.value);
+      INVOICE_DELIVERIES=baru;tampilSJ();
+      if(dipilih.length){document.querySelectorAll('.iv_check').forEach(x=>x.checked=dipilih.includes(x.value));
+        if(document.querySelectorAll('.iv_check:checked').length<dipilih.length)kabar('Sebagian Surat Jalan yang dipilih ternyata sudah punya Nota.',null,8000);
+        updateInvoiceSelection()}
+    }catch(e){if(masih()&&!sudah)kotak.textContent=/Invoice tidak ditemukan/.test(e.message)?'Server masih memakai Harga.gs lama. Perbarui file itu, lalu deploy versi baru.':'Gagal mengambil Surat Jalan: '+e.message}
+  })();
+  if(!sudah)await IV_CEK;
 }
 let IV_DOCS={},IV_PRICE={},IV_SEQ=0,IV_READY=false,IV_CUST='';
 async function updateInvoiceSelection(){
@@ -386,10 +418,13 @@ function hitungInvoice(){
   $('iv_total').innerHTML=brs('Subtotal',sub)+brs('PPN '+angkaTeks(persen)+'%',ppn)+brs('Total penjualan',bulat(sub+ppn),'tot');
 }
 async function saveInvoice(){
+  const tombol=$('saveInvoice');if(tombol.disabled)return;
+  tombol.disabled=true;await IV_CEK;if(!tombol.isConnected)return;tombol.disabled=false;
   const ids=[...document.querySelectorAll('.iv_check:checked')].map(x=>x.value);
   const customer=(BOOT.customers||[]).find(c=>String(c.customer_id)===String($('iv_customer').value))||{customer_id:$('iv_customer').value,nama:$('iv_customer_name').value};
   if(!$('iv_date').value||!customer||!ids.length){$('iv_msg').textContent='Isi tanggal dan pilih minimal satu Surat Jalan.';return;}
   const selected=INVOICE_DELIVERIES.filter(d=>ids.includes(String(d.delivery_id)));
+  if(selected.length!==ids.length){$('iv_msg').textContent='Daftar Surat Jalan berubah. Periksa lagi pilihan Anda.';return;}
   if(selected.some(d=>String(d.customer_id)!==String(customer.customer_id))){$('iv_msg').textContent='Semua Surat Jalan harus berasal dari pelanggan yang sama.';return;}
   const inputs=[...document.querySelectorAll('.iv_price')];
   if(!IV_READY||!inputs.length||inputs.some(x=>x.value===''||angka(x.value)<0)){$('iv_msg').textContent='Tunggu rincian barang tampil, lalu isi harga setiap baris.';return;}
@@ -402,19 +437,21 @@ async function saveInvoice(){
   const lama=(CACHE.get(kList)&&CACHE.get(kList).v)||(DOCSTATE.invoices&&DOCSTATE.invoices.rows)||null;
   const row={invoice_id:tmp,invoice_no:data.invoice_no||'…',invoice_year:Number(String(data.tanggal).slice(0,4)),tanggal:data.tanggal,customer_name:data.customer_name,customer_id:data.customer_id,wilayah:data.wilayah,status:'OPEN',source_system:'WEB'};
   const ring=CACHE.get(kRing)&&CACHE.get(kRing).v;
-  MENYIMPAN.add(tmp);tandaiLama();
+  MENYIMPAN.add(tmp);ids.forEach(id=>IV_PROSES.add(id));naikkanNomor('INVOICE',data.tanggal,snap.no);tandaiLama();
   if(lama)isiCache(kList,dSort(lama.concat([row])));
   if(ring){const r2=Object.assign({},ring);r2[tmp]={sj:selected.map(d=>d.delivery_no).join(', '),subtotal};isiCache(kRing,r2)}
   listPage('invoices');kabar('Menyimpan Invoice... jangan tutup halaman ini.');
   send('webInvoiceHarga',token,data).then(r=>{
-    MENYIMPAN.delete(tmp);if(token!==TOKEN)return;
+    MENYIMPAN.delete(tmp);ids.forEach(id=>IV_PROSES.delete(id));if(token!==TOKEN)return;
+    naikkanNomor('INVOICE',data.tanggal,r.invoice_no);
+    const tagih=CACHE.get(kunci('webInvoiceHarga',{invoice_id:'+'}));if(tagih&&tagih.v)tagih.v.push(...ids);
     const tukar=rows=>(rows||[]).forEach(x=>{if(x.invoice_id===tmp){x.invoice_id=r.invoice_id;x.invoice_no=r.invoice_no}});
     tukar(DOCSTATE.invoices&&DOCSTATE.invoices.rows);const c=CACHE.get(kList);if(c)tukar(c.v);
     const cr=CACHE.get(kRing);if(cr&&cr.v&&cr.v[tmp]){cr.v[r.invoice_id]=cr.v[tmp];delete cr.v[tmp]}
     if(store('mj_page')==='invoices'&&$('dRows')&&DOCSTATE.invoices)dRender('invoices');
     tandaiLama();siapkanData();kabar('Invoice '+r.invoice_no+' tersimpan.');
   }).catch(e=>{
-    MENYIMPAN.delete(tmp);if(token!==TOKEN)return;
+    MENYIMPAN.delete(tmp);ids.forEach(id=>IV_PROSES.delete(id));delete NOMOR['INVOICE'+data.tanggal.slice(0,4)];if(token!==TOKEN)return;
     tandaiLama();if(lama)isiCache(kList,lama);
     if(DOCSTATE.invoices&&lama)DOCSTATE.invoices.rows=lama;
     if(store('mj_page')==='invoices'&&$('dRows'))listPage('invoices');
