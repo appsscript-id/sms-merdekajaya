@@ -14,7 +14,8 @@ const css=document.createElement('style');css.textContent=`
 .lp th,.lp td,.lp tr:last-child td{border:1px solid #555;padding:4px 5px;font-size:10px;background:#fff;color:#000}
 .lp th{font-weight:bold;text-align:center}.lp .r{text-align:right;white-space:nowrap}.lp td.c{text-align:center}
 @media screen{.lp th[data-k]{cursor:pointer;user-select:none}.lp th[data-k]:hover{background:#eef3fc}.lp th[data-arah]::after{content:' ▲'}.lp th[data-arah="-1"]::after{content:' ▼'}}.lp tr.jml td{font-weight:bold;border-top:2px solid #000}
-.lp h3{font-size:11px;margin:14px 0 5px}.lp-ttd{display:flex;justify-content:space-between;margin-top:28px;text-align:center;break-inside:avoid}.lp-ttd div{width:32%}.lp-ttd span{display:block;margin-top:55px;border-top:1px solid #000;padding-top:3px}
+.lp h3{font-size:11px;margin:14px 0 5px}
+.lp table.rk tbody td{text-align:center;font-weight:bold;font-size:20px;padding:7px 5px}
 #printBody:has(>.lp){background:none;box-shadow:none;padding:0;max-width:none}
 @media print{#printBody .lp{width:auto;min-height:0;padding:0 1mm;box-shadow:none}.lp tr{break-inside:avoid}}`;
 document.head.appendChild(css);
@@ -37,7 +38,7 @@ const thNota=x=>Number(x.invoice_year)||Number(String(x.tanggal).slice(0,4))||0;
 const urutNota=a=>[...a].sort((x,y)=>thNota(x)-thNota(y)||String(x.invoice_no??'').localeCompare(String(y.invoice_no??''),'id',{numeric:true}));
 function susun(d){
   const inv=d.invoices||[],f=d.filters,total=jml(inv,'total');let judul,ringkas,b;
-  const kotak=(kol,isi,tengah)=>({kol,baris:[isi],tengah,angka:kol.map((_,i)=>i).filter(i=>!tengah.includes(i))});
+  const kotak=(kol,isi,tengah)=>({besar:true,kol,baris:[isi],tengah,angka:kol.map((_,i)=>i).filter(i=>!tengah.includes(i))});
   const nomor=a=>a.map((r,i)=>[i+1,...r]);
   if(JENIS==='omzet'){
     ringkas=kotak(['Jumlah Nota','DPP','PPN','Total Omzet'],[n(inv.length),n(jml(inv,'subtotal')),n(jml(inv,'ppn')),n(total)],[0]);
@@ -71,8 +72,12 @@ function susun(d){
   return {judul:judul.toUpperCase(),periode:`${periode} · ${f.customer_name||'Semua Pelanggan'} · dalam Rupiah`,ringkas,isi:[urut(b,JENIS+'_'+(TAMPIL[JENIS]||''))]};
 }
 
+// Sel di kiri baris jumlah digabung menjadi satu, supaya tulisan JUMLAH tepat di tengah.
+const lebarJumlah=k=>{let i=k.indexOf('JUMLAH');if(i<0)return 0;i++;while(k[i]==='')i++;return i};
 const tabel=b=>{const tr=(r,k)=>`<tr class="${k}">${r.map((v,i)=>`<td class="${b.angka.includes(i)?'r':(b.tengah||[]).includes(i)?'c':''}">${esc(v)}</td>`).join('')}</tr>`;
-  return `<table><thead><tr>${b.kol.map((t,i)=>{const u=SORT[b.k];return `<th${b.k&&i?` data-k="${b.k}" data-i="${i}" title="Klik untuk mengurutkan"${u&&u.i===i?` data-arah="${u.arah}"`:''}`:''}>${t}</th>`}).join('')}</tr></thead><tbody>${b.baris.map(r=>tr(r,'')).join('')||`<tr><td colspan="${b.kol.length}" style="text-align:center">Tidak ada data.</td></tr>`}${b.kaki&&b.baris.length?tr(b.kaki,'jml'):''}</tbody></table>`};
+  const kaki=k=>{const g=lebarJumlah(k),baris=tr(k,'jml');if(!g)return baris;
+    return `<tr class="jml"><td class="c" colspan="${g}">JUMLAH</td>${k.slice(g).map((v,i)=>`<td class="${b.angka.includes(i+g)?'r':(b.tengah||[]).includes(i+g)?'c':''}">${esc(v)}</td>`).join('')}</tr>`};
+  return `<table${b.besar?' class="rk"':''}><thead><tr>${b.kol.map((t,i)=>{const u=SORT[b.k];return `<th${b.k&&i?` data-k="${b.k}" data-i="${i}" title="Klik untuk mengurutkan"${u&&u.i===i?` data-arah="${u.arah}"`:''}`:''}>${t}</th>`}).join('')}</tr></thead><tbody>${b.baris.map(r=>tr(r,'')).join('')||`<tr><td colspan="${b.kol.length}" style="text-align:center">Tidak ada data.</td></tr>`}${b.kaki&&b.baris.length?kaki(b.kaki):''}</tbody></table>`};
 
 renderReports=d=>{
   const f=d.filters;if(!$('r_start')||f.start_date!==$('r_start').value||f.end_date!==$('r_end').value||f.customer_id!==$('r_customer').value)return;
@@ -80,8 +85,7 @@ renderReports=d=>{
   const nol=['omzet','piutang'].includes(JENIS)?(d.invoices||[]).filter(x=>!(x.total>0)).length:0;
   $('reportResult').innerHTML=(nol?`<div class="lp-awas">⚠ <b>${nol} nota bernilai Rp 0</b>, kemungkinan harganya belum diisi. Periksa sebelum laporan diserahkan.</div>`:'')+
   `<div class="lp-gulir"><div class="lp" id="lp_kertas"><div class="lp-kop"><b>${esc(CO.nama||'CV. MERDEKA JAYA')}</b>${esc(CO.alamat||'')}${CO.telp?'<br>Telp. '+esc(CO.telp):''}</div>
-  <h2>${LAP.judul}</h2><div class="lp-per">${esc(LAP.periode)}</div>${tabel(LAP.ringkas)}${LAP.isi.map(b=>`<h3>${b.judul}</h3>${tabel(b)}`).join('')}
-  <div class="lp-ttd"><div>Dibuat oleh,<span>${esc(USER.nama||USER.username)}</span></div><div>Mengetahui,<span>Pimpinan</span></div></div></div></div>`;
+  <h2>${LAP.judul}</h2><div class="lp-per">${esc(LAP.periode)}</div>${tabel(LAP.ringkas)}${LAP.isi.map(b=>`<h3>${b.judul}</h3>${tabel(b)}`).join('')}</div></div>`;
 };
 
 /* Semua data diambil sekali (di latar belakang), lalu disaring di browser: klik laporan langsung tampil. */
@@ -159,14 +163,11 @@ async function simpanPdf(){if(!$('lp_kertas'))return kabar('Laporan belum siap.'
     tengah(CO.nama||'CV. MERDEKA JAYA',15,15,true);tengah([CO.alamat,CO.telp&&'Telp. '+CO.telp].filter(Boolean).join(' · '),20,9);
     pdf.setLineWidth(.6).line(12,24,198,24);tengah(L.judul,31,12,true);tengah(L.periode,36,9);
     let y=40;
-    const tulis=b=>{pdf.autoTable({startY:y,head:[b.kol],body:b.baris.length?b.baris:[[{content:'Tidak ada data.',colSpan:b.kol.length}]],foot:b.kaki&&b.baris.length?[b.kaki]:undefined,showFoot:'lastPage',theme:'grid',margin:{left:12,right:12,bottom:14},
+    const tulis=b=>{pdf.autoTable({startY:y,head:[b.kol],body:b.baris.length?b.baris:[[{content:'Tidak ada data.',colSpan:b.kol.length}]],foot:b.kaki&&b.baris.length?[lebarJumlah(b.kaki)?[{content:'JUMLAH',colSpan:lebarJumlah(b.kaki),styles:{halign:'center'}},...b.kaki.slice(lebarJumlah(b.kaki))]:b.kaki]:undefined,showFoot:'lastPage',theme:'grid',margin:{left:12,right:12,bottom:14},
       styles:{fontSize:b.kol.length>7?7:8,cellPadding:1.4,textColor:0,lineColor:80,lineWidth:.15},headStyles:{fillColor:255,halign:'center'},footStyles:{fillColor:255},
-      didParseCell:c=>{if(c.section==='head')return;const i=c.column.index;if(b.angka.includes(i))c.cell.styles.halign='right';else if((b.tengah||[]).includes(i))c.cell.styles.halign='center'}});y=pdf.lastAutoTable.finalY};
+      didParseCell:c=>{if(c.section==='head'||c.cell.colSpan>1)return;if(b.besar){Object.assign(c.cell.styles,{halign:'center',fontStyle:'bold',fontSize:16});return}const i=c.column.index;if(b.angka.includes(i))c.cell.styles.halign='right';else if((b.tengah||[]).includes(i))c.cell.styles.halign='center'}});y=pdf.lastAutoTable.finalY};
     tulis(L.ringkas);
     L.isi.forEach(b=>{if(y>260){pdf.addPage();y=10}pdf.setFont('helvetica','bold').setFontSize(10);pdf.text(b.judul,12,y+8);y+=10;tulis(b)});
-    if(y>250){pdf.addPage();y=10}
-    pdf.setFont('helvetica','normal').setFontSize(9);
-    [['Dibuat oleh,',USER.nama||USER.username,45],['Mengetahui,','Pimpinan',165]].forEach(([a,b,x])=>{pdf.text(a,x,y+10,{align:'center'});pdf.setLineWidth(.2).line(x-25,y+30,x+25,y+30);pdf.text(String(b),x,y+34,{align:'center'})});
     const hal=pdf.getNumberOfPages();for(let i=1;i<=hal;i++){pdf.setPage(i);pdf.setFontSize(8);pdf.text(`Dicetak ${pTgl(dISO(new Date()))} · Halaman ${i} dari ${hal}`,198,291,{align:'right'})}
     pdf.save(`${L.judul.replace(/ /g,'_')}_${dISO(new Date())}.pdf`);
   }catch(e){kabar('Gagal membuat PDF: '+e.message,null,8000)}
