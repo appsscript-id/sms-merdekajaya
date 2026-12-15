@@ -741,7 +741,11 @@ invoices:{title:'Invoice / Nota',no:'invoice_no',id:'invoice_id',type:'INVOICE',
  cols:['invoice_no','sj','tanggal','customer_name','subtotal','status'],labels:['No. Invoice','No. Surat Jalan','Tanggal','Pelanggan','Subtotal','Status']}};
 const DOCSTATE={};
 function dDate(r){return String(r.tanggal||'').slice(0,10)}
-function dSort(rows){return rows.map((r,i)=>({r,i})).sort((a,b)=>dDate(b.r).localeCompare(dDate(a.r))||b.i-a.i).map(x=>x.r)}
+// Invoice diurutkan menurut tahun lalu nomor Nota (terbesar di atas); Surat Jalan menurut tanggal.
+const dTahun=r=>Number(r.invoice_year)||Number(dDate(r).slice(0,4))||0;
+function dUrutNota(a,b){const x=String(a.invoice_no??''),y=String(b.invoice_no??'');
+  return dTahun(b)-dTahun(a)||(y==='…')-(x==='…')||y.localeCompare(x,'id',{numeric:true})}
+function dSort(rows){return rows.map((r,i)=>({r,i})).sort((a,b)=>('invoice_no' in a.r?dUrutNota(a.r,b.r):dDate(b.r).localeCompare(dDate(a.r)))||b.i-a.i).map(x=>x.r)}
 function dLabel(s){const k=String(s||'').toUpperCase().trim();return k==='FINAL_LEGACY'?'ARSIP':k.replace(/_/g,' ')||'-'}
 function dStatus(s){const k=String(s||'').toUpperCase().trim();const m={DRAFT:'gray',INVOICED:'blue',OPEN:'amber','BAYAR SEBAGIAN':'orange',LUNAS:'green',FINAL_LEGACY:'violet',NONAKTIF:'gray'};return `<span class="bdg bdg-${m[k]||'gray'}"${k==='NONAKTIF'?' style="opacity:.6;text-decoration:line-through"':''}>${esc(dLabel(k))}</span>`}
 function dISO(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
