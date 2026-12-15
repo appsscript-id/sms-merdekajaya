@@ -505,8 +505,9 @@ async function loadPaymentInvoices(){
     PAYMENT_INVOICES=Array.isArray(rows)?[...rows].sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal))):[];
     if(!PAYMENT_INVOICES.length){el.innerHTML='<div class="empty">Tidak ada Invoice dengan sisa tagihan untuk pelanggan ini.</div>';return;}
     el.innerHTML=`<div class="toolbar"><input id="p_cari" placeholder="Cari no. invoice..." oninput="paymentFilter()"><button class="alt" onclick="paymentAll(true)">Pilih semua</button><button class="alt" onclick="paymentAll(false)">Kosongkan</button></div>
+    <div class="dl-chips" id="p_bulan" style="margin:0 0 12px"></div>
     <div class="tablewrap byr-tabel"><table><thead><tr><th>Pilih</th><th>Invoice</th><th>Tanggal</th><th>Total</th><th>Sudah Dibayar</th><th>Sisa Tagihan</th><th>Dibayar Sekarang</th></tr></thead><tbody>
-    ${PAYMENT_INVOICES.map(x=>`<tr data-no="${esc(String(x.invoice_no).toLowerCase())}">
+    ${PAYMENT_INVOICES.map(x=>`<tr data-no="${esc(String(x.invoice_no).toLowerCase())}" data-bln="${esc(String(x.tanggal||'').slice(0,7))}">
       <td class="c"><input type="checkbox" class="p_check" value="${esc(x.invoice_id)}" onchange="paymentSelectionChanged()"></td>
       <td class="c"><b>${esc(x.invoice_no)}</b></td><td class="c">${esc(pTgl(x.tanggal||''))}</td>
       <td class="r" title="Subtotal ${money(x.subtotal)} + PPN ${money(x.ppn)}">${money(x.total)}</td>
@@ -514,12 +515,18 @@ async function loadPaymentInvoices(){
       <td><input class="p_alloc" data-id="${esc(x.invoice_id)}" type="text" inputmode="decimal" data-angka placeholder="0" disabled oninput="updatePaymentAllocationTotal()"></td>
     </tr>`).join('')}
     </tbody></table></div>`;
+    const bln=[...new Set(PAYMENT_INVOICES.map(x=>String(x.tanggal||'').slice(0,7)).filter(Boolean))].sort(),NM=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    $('p_bulan').innerHTML='<span class="muted" style="align-self:center;font-size:12px">Centang per bulan:</span>'+bln.map(b=>`<button type="button" class="alt" data-b="${b}" onclick="paymentBulan('${b}')">${NM[+b.slice(5)-1]} ${b.slice(0,4)}</button>`).join('');
     updatePaymentAllocationTotal();
   }catch(e){el.textContent='Gagal memuat Invoice: '+e.message;}
 }
 function paymentFilter(){const q=$('p_cari').value.trim().toLowerCase();document.querySelectorAll('.byr-tabel tbody tr').forEach(r=>r.style.display=r.dataset.no.includes(q)?'':'none')}
 function paymentAll(ya){document.querySelectorAll('.p_check').forEach(c=>{if(!ya||c.closest('tr').style.display!=='none')c.checked=ya});paymentSelectionChanged()}
 
+// Klik bulan: centang semua nota bulan itu; klik lagi bila sudah semua tercentang: lepas.
+function paymentBulan(b){const c=[...document.querySelectorAll('.p_check')].filter(x=>x.closest('tr').dataset.bln===b),semua=c.every(x=>x.checked);
+  c.forEach(x=>x.checked=!semua);paymentSelectionChanged()}
+function paymentBulanTanda(){document.querySelectorAll('#p_bulan [data-b]').forEach(t=>{const c=[...document.querySelectorAll('.p_check')].filter(x=>x.closest('tr').dataset.bln===t.dataset.b);t.classList.toggle('on',c.length>0&&c.every(x=>x.checked))})}
 // Nota yang dicentang langsung terisi sebesar sisa tagihannya.
 function paymentSelectionChanged(){
   document.querySelectorAll('.p_check').forEach(ch=>{
@@ -528,7 +535,7 @@ function paymentSelectionChanged(){
     if(!ch.checked)input.value='';
     else if(!input.value){const inv=PAYMENT_INVOICES.find(x=>String(x.invoice_id)===ch.value);input.value=angkaTeks(inv.balance)}
   });
-  updatePaymentAllocationTotal();
+  paymentBulanTanda();updatePaymentAllocationTotal();
 }
 function nilaiPot(id){const v=angka($(id).value);return id==='potongan_selisih'&&$('selisih_arah').value==='lebih'?-v:v}
 function paymentHitung(){
