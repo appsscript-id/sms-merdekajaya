@@ -301,7 +301,7 @@ async function invoiceForm(){
   $('content').innerHTML=header('Buat Invoice / Nota','Semua Surat Jalan yang belum punya Nota tampil dari yang terlama. Pilih Surat Jalan yang akan dibuatkan Invoice.')+`
   <div class="panel ivform"><div class="fm-kop"><b>Data nota</b><span>Nomor, tanggal, dan pelanggan</span></div><div class="ivgrid">
     <div class="field"><label for="iv_no">Nomor Nota</label><input id="iv_no" placeholder="Otomatis"></div>
-    <div class="field"><label for="iv_date">Tanggal Invoice *</label><input type="date" id="iv_date" value="${new Date().toISOString().slice(0,10)}" onchange="if($('iv_total'))hitungInvoice();suggestNumber('INVOICE','iv_no','iv_date')"></div>
+    <div class="field"><label for="iv_date">Tanggal Invoice *</label><input type="date" id="iv_date" value="${dISO(new Date())}" onchange="if($('iv_total'))hitungInvoice();suggestNumber('INVOICE','iv_no','iv_date')"></div>
     <div class="field wide"><label for="iv_customer_name">Pelanggan</label><input id="iv_customer_name" readonly placeholder="Otomatis dari Surat Jalan yang dipilih"><input type="hidden" id="iv_customer"></div>
     <div class="field"><label for="iv_region">Wilayah</label><input id="iv_region"></div>
     <input type="hidden" id="iv_po"><input type="hidden" id="iv_sj">
@@ -316,6 +316,8 @@ async function invoiceForm(){
   await loadInvoiceDeliveries();
 }
 let INVOICE_DELIVERIES=[],IV_PRE=null;
+// Tanggal Nota mengikuti tanggal Surat Jalan; bila lebih dari satu, dipakai yang paling akhir.
+const tglTerbaru=daftar=>daftar.map(d=>String(d.tanggal||'').slice(0,10)).filter(t=>/^\d{4}-\d{2}-\d{2}$/.test(t)).sort().pop()||'';
 // Ambil rincian barang semua Surat Jalan yang tampil di latar belakang, supaya tabel harga langsung muncul saat dicentang.
 function muatRincianAwal(){
   const store=IV_DOCS,ids=INVOICE_DELIVERIES.map(d=>String(d.delivery_id));
@@ -362,6 +364,8 @@ async function updateInvoiceSelection(){
     $('iv_customer').value=cust;$('iv_customer_name').value=first?(c?c.nama:first.closest('tr').children[3].textContent):'';$('iv_region').value=c?.wilayah||'';
   }
   $('iv_selected_summary').textContent=ids.length?ids.length+' Surat Jalan dipilih untuk '+$('iv_customer_name').value+'.':'Belum ada Surat Jalan dipilih.';
+  const tgl=tglTerbaru(INVOICE_DELIVERIES.filter(d=>ids.includes(String(d.delivery_id))));
+  if(tgl&&tgl!==$('iv_date').value){$('iv_date').value=tgl;suggestNumber('INVOICE','iv_no','iv_date')}
   if(!ids.length){box.textContent='Pilih Surat Jalan untuk mengisi harga.';return}
   if(ids.some(id=>!IV_DOCS[id])){box.textContent='Mengambil rincian barang...';if(IV_PRE)await IV_PRE.catch(()=>{});if(seq!==IV_SEQ)return}
   try{
@@ -853,14 +857,29 @@ function invoiceEdit(doc){const h=doc.header,v=x=>esc(x||'');
 <div class="field wide"><label>Pelanggan</label><input value="${v(h.customer_name)}" disabled></div>
 <div class="field"><label>Wilayah</label><input id="iv_region" value="${v(h.wilayah)}"></div>
 <input type="hidden" id="iv_po" value="${v(h.customer_po)}"><input type="hidden" id="iv_sj" value="${v(h.sj_customer)}"><input type="hidden" id="iv_type" value="${v(h.jenis)}"></div>
-<div class="note">Surat Jalan di Invoice ini: <b id="iv_sjlist">${esc((doc.sj_list||[]).join(', ')||'...')}</b>. Untuk mengganti Surat Jalan, hapus Invoice ini lalu buat ulang.</div>
+<div class="note">Surat Jalan di Invoice ini: <b id="iv_sjlist">${esc((doc.sj_list||[]).join(', ')||'...')}</b>. Untuk mengganti Surat Jalan, hapus Invoice ini lalu buat ulang.</div><div id="iv_tglinfo" class="note hidden"></div>
 <div class="panel"><b>Harga barang</b><div id="iv_items" class="muted">Mengambil rincian barang...</div></div>
-<div class="actions"><button class="alt" onclick="listPage('invoices')">Batal</button><button id="saveInvoiceEdit" onclick="saveInvoiceEdit('${esc(h.invoice_id)}')">Simpan Perubahan</button></div><div id="iv_msg"></div></div>`;muatHargaEdit(h.invoice_id)}
+<div class="actions"><button class="alt" onclick="listPage('invoices')">Batal</button><button id="saveInvoiceEdit" onclick="saveInvoiceEdit('${esc(h.invoice_id)}')">Simpan Perubahan</button></div><div id="iv_msg"></div></div>`;EDIT_NOTA=h;muatHargaEdit(h.invoice_id)}
+let EDIT_NOTA=null;
+async function tanggalDariSJ(items){
+  const el=$('iv_date'),h=EDIT_NOTA;if(!el||el.dataset.sj||!h||h.pulih||!items.length)return;
+  el.dataset.sj='1';const awal=el.value,nomor=new Set(items.map(i=>String(i.sj)));
+  const semua=await api('webList',TOKEN,'Delivery_Header').catch(()=>[]);
+  if(!el.isConnected||el.value!==awal)return; // jangan menimpa tanggal yang sudah diubah user
+  const milik=semua.filter(d=>h.customer_id?String(d.customer_id)===String(h.customer_id):d.customer_name===h.customer_name);
+  // Nomor SJ bisa berulang antar tahun: ambil yang tanggalnya paling dekat dengan Nota.
+  const jarak=d=>Math.abs(new Date(String(d.tanggal).slice(0,10))-new Date(awal));
+  const sj=[...nomor].map(n=>milik.filter(d=>String(d.delivery_no)===n).sort((a,b)=>jarak(a)-jarak(b))[0]).filter(Boolean);
+  const tgl=tglTerbaru(sj);if(!tgl||tgl===awal)return;
+  el.value=tgl;hitungInvoice();
+  const info=$('iv_tglinfo');info.textContent='Tanggal Nota disesuaikan dengan tanggal Surat Jalan: '+pTgl(awal)+' menjadi '+pTgl(tgl)+'. Klik "Simpan Perubahan" untuk menyimpannya.';info.classList.remove('hidden');
+}
 let EDIT_HARGA=null;
 function tampilHarga(id,items){
   $('iv_items').innerHTML=`<div class="tablewrap" style="margin-top:12px"><table class="ivhrg"><thead><tr><th>No. SJ</th><th>Uraian</th><th>Qty</th><th>Harga satuan</th><th>Jumlah</th></tr></thead><tbody>${items.map(i=>{const qty=Number(i.qty||0),harga=Number(i.harga_satuan||0)||(qty?Number(i.jumlah||0)/qty:0);return `<tr><td>${esc(i.sj)}</td><td>${esc(i.uraian)} ${esc(i.ukuran)}</td><td>${qty.toLocaleString('id-ID')} ${esc(i.satuan)}</td><td><input class="iv_price allocinput" type="text" inputmode="decimal" data-angka aria-label="Harga satuan ${esc(i.uraian)}" data-id="${esc(i.delivery_detail_id)}" data-qty="${qty}" value="${angkaTeks(harga)}" oninput="hitungInvoice()"></td><td class="iv_sum"></td></tr>`}).join('')}</tbody><tfoot id="iv_total"></tfoot></table></div>`;
   $('iv_sjlist').textContent=[...new Set(items.map(i=>i.sj))].join(', ')||'-';
   IV_PRICE={};hitungInvoice();EDIT_HARGA={id,awal:JSON.stringify(bacaHarga())};
+  tanggalDariSJ(items);
   if(DRAFT[id]){document.querySelectorAll('.iv_price').forEach(el=>{const p=DRAFT[id].find(x=>x.delivery_detail_id===el.dataset.id);if(p)el.value=angkaTeks(p.harga_satuan)});hitungInvoice()}}
 async function muatHargaEdit(id){EDIT_HARGA=null;const box=$('iv_items');
   const semua=CACHE.get(JSON.stringify(['webInvoiceHarga',[TOKEN,{invoice_id:'*'}]]));
@@ -903,7 +922,7 @@ function saveInvoiceEdit(id){
       MENYIMPAN.delete(String(id));if(token!==TOKEN)return;
       tandaiLama();if(asal)isiCache(kunci('webList',SHEETS.invoices),lama);
       DRAFT[id]=prices;if(store('mj_page')==='invoices'&&$('dRows'))listPage('invoices');
-      kabar('GAGAL menyimpan Nota '+(data.invoice_no||'')+': '+e.message+' ',()=>invoiceEdit({header:Object.assign({},asal,data,{invoice_id:id})}));
+      kabar('GAGAL menyimpan Nota '+(data.invoice_no||'')+': '+e.message+' ',()=>invoiceEdit({header:Object.assign({},asal,data,{invoice_id:id,pulih:true})}));
     }
   })();
 }
