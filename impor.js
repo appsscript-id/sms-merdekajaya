@@ -17,7 +17,8 @@ const KOLOM=[ // kunci, label, wajib, nama judul kolom yang dikenali
   ['keterangan','Keterangan',0,['keterangan','ket']]
 ];
 const BULAN={jan:1,feb:2,peb:2,mar:3,apr:4,mei:5,may:5,jun:6,jul:7,agu:8,agt:8,ags:8,aug:8,sep:9,okt:10,oct:10,nov:11,nop:11,des:12,dec:12};
-let TABEL=[],PETA={},SIAP=null,AWAL=0;
+let TABEL=[],PETA={},SIAP=null,AWAL=0,VERSI=0,JALAN=false;
+const BAGIAN=500,MAKS=1000; // baris per kiriman; server menerima paling banyak 1.000
 const bersih=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');
 
 const PUSTAKA='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
@@ -65,10 +66,39 @@ function susun(mulai){
   ikut.delete('');
   return semua.filter(r=>(r.tanggal>=mulai&&r.tanggal!=='SALAH')||ikut.has(kunci(r,'faktur'))||ikut.has(kunci(r,'sj')));
 }
-function batal(){SIAP=null;const h=$('im_hasil');if(h)h.innerHTML=''}
+// Pecah menjadi beberapa kiriman. Baris yang satu Nota atau satu Surat Jalan tidak pernah dipisah.
+function bagi(rows){
+  const induk=rows.map((_,i)=>i),akar=i=>{while(induk[i]!==i)i=induk[i]=induk[induk[i]];return i},gabung=(a,b)=>{induk[akar(a)]=akar(b)};
+  const pertama=new Map();let tahun='';
+  rows.forEach((r,i)=>{
+    if(/^\d{4}/.test(r.tanggal))tahun=r.tanggal.slice(0,4);
+    const kunci=['faktur','sj'].filter(k=>r[k]).map(k=>k+tahun+'|'+r[k].toUpperCase());
+    if(!kunci.length&&i)gabung(i,i-1); // baris lanjutan tanpa nomor ikut baris di atasnya
+    kunci.forEach(k=>pertama.has(k)?gabung(i,pertama.get(k)):pertama.set(k,i));
+  });
+  const kelompok=new Map();
+  rows.forEach((r,i)=>{const a=akar(i);if(!kelompok.has(a))kelompok.set(a,[]);kelompok.get(a).push(r)});
+  const hasil=[];let isi=[];
+  kelompok.forEach(k=>{
+    if(k.length>MAKS)throw new Error('Surat Jalan '+k[0].sj+' / Nota '+(k[0].faktur||'-')+' terhubung dengan '+k.length+' baris (maksimal 1.000). Periksa nomor yang sama di Excel.');
+    if(isi.length&&isi.length+k.length>BAGIAN){hasil.push(isi);isi=[]}
+    isi.push(...k);
+  });
+  if(isi.length)hasil.push(isi);
+  return hasil;
+}
+function jumlahkan(daftar){
+  const h={};
+  ['sj_baru','nota_baru','sj_diganti','beda','masalah'].forEach(k=>h[k]=daftar.flatMap(x=>x[k]||[]));
+  ['barang_baru','sj_sudah_ada','nota_sudah_ada'].forEach(k=>h[k]=daftar.reduce((n,x)=>n+Number(x[k]||0),0));
+  h.masalah=[...new Set(h.masalah)];
+  return h;
+}
+const ringkas=(a,n)=>a.slice(0,n).join(', ')+(a.length>n?', dan '+(a.length-n)+' lainnya':'');
+function batal(){VERSI++;SIAP=null;const h=$('im_hasil');if(h)h.innerHTML=''}
 
 function halaman(){
-  TABEL=[];PETA={};SIAP=null;
+  TABEL=[];PETA={};SIAP=null;VERSI++;
   const d=new Date(),awalBulan=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';
   $('content').innerHTML=header('Impor dari Excel','Pilih file Excel Anda. Data dibaca dari sheet "Data". Simpan dulu file di Excel sebelum dipilih.')+
   `<div class="panel"><div class="formgrid"><div class="field"><label>1. Pilih file Excel</label><input id="im_file" type="file" accept=".xlsx,.xlsm,.xlsb,.xls"></div>
@@ -117,42 +147,62 @@ async function periksa(){
   if(!mulai)return alert('Isi tanggal mulai.');
   const rows=susun(mulai);
   if(!rows.length)return alert('Tidak ada data mulai tanggal tersebut.');
-  if(rows.length>1000)return alert(rows.length+' baris terlalu banyak (maksimal 1.000). Pilih tanggal mulai yang lebih baru.');
+  let bagian;try{bagian=bagi(rows)}catch(e){return alert(e.message)}
   const ingat={};KOLOM.forEach(([k])=>{if(PETA[k]>=0)ingat[k]=bersih(TABEL[0][PETA[k]])});pref('mj_impor',JSON.stringify(ingat));
-  const tombol=$('im_periksa'),tabel=TABEL;tombol.disabled=true;$('im_hasil').innerHTML='<p class="muted">Memeriksa...</p>';
+  if(JALAN)return alert('Impor sebelumnya masih berjalan. Tunggu sampai selesai.');
+  const tombol=$('im_periksa'),versi=VERSI,masih=()=>versi===VERSI&&tombol===$('im_periksa');tombol.disabled=true;
   try{
-    const h=await api('webImportExcel',TOKEN,rows,false);
-    if(tombol!==$('im_periksa')||tabel!==TABEL||$('im_mulai').value!==mulai)return;
-    SIAP=rows;tampil(h,rows);
-  }catch(e){if($('im_hasil'))$('im_hasil').innerHTML=`<p class="error">${esc(e.message)}</p>`}
+    const hasil=[];
+    for(let n=0;n<bagian.length;n++){
+      $('im_hasil').innerHTML=`<p class="muted">Memeriksa ${rows.length} baris... bagian ${n+1} dari ${bagian.length}</p>`;
+      hasil.push(await api('webImportExcel',TOKEN,bagian[n],false));
+      if(!masih())return;
+    }
+    SIAP=rows;tampil(jumlahkan(hasil),rows,bagian.map((b,n)=>({rows:b,h:hasil[n]})));
+  }catch(e){if(masih())$('im_hasil').innerHTML=`<p class="error">${esc(e.message)}</p>`}
   finally{tombol.disabled=false}
 }
-function tampil(h,rows){
-  const daftar=a=>a.length?esc(a.join(', ')):'-';
+function tampil(h,rows,bagian){
+  const daftar=a=>a.length?esc(ringkas(a,50)):'-';
   const beda=h.beda||[],ada=h.sj_baru.length||h.nota_baru.length||beda.length;
   const tgl=t=>t.split('-').reverse().join('/');
   const sisi=(judul,x)=>`<div style="min-width:0"><b>${judul}</b><div class="muted">${esc(x.nama)} · ${esc(tgl(x.tanggal))}<br>PO: ${esc(x.po||'-')} · SJ Customer: ${esc(x.sj_customer||'-')}</div><div class="tablewrap"><table><thead><tr><th>Uraian</th><th>Ukuran</th><th>Qty</th><th>Harga</th></tr></thead><tbody>`+
     x.items.map(i=>`<tr><td>${esc(i.uraian)}</td><td>${esc(i.ukuran)}</td><td>${esc(angkaTeks(i.qty))} ${esc(i.satuan)}</td><td>${i.harga?esc(angkaTeks(i.harga)):'-'}</td></tr>`).join('')+`</tbody></table></div></div>`;
   const konflik=beda.map((b,n)=>`<div class="panel"><b>Surat Jalan ${esc(b.sj)} berubah di Excel</b><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:10px 0">${sisi('Di aplikasi sekarang',b.lama)}${sisi('Di Excel',b.baru)}</div><label style="display:flex;gap:8px;align-items:center;font-weight:bold"><input type="checkbox" data-ganti="${n}" style="width:auto"> Ganti dengan data Excel</label></div>`).join('');
   $('im_hasil').innerHTML=`<div class="note"><b>Belum disimpan.</b><br>Surat Jalan baru (${h.sj_baru.length}): ${daftar(h.sj_baru)}<br>Nota baru (${h.nota_baru.length}): ${daftar(h.nota_baru)}<br>Barang baru: ${h.barang_baru}<br>Sudah ada di aplikasi, dilewati: ${h.sj_sudah_ada} Surat Jalan, ${h.nota_sudah_ada} Nota</div>`+
-  (h.masalah.length?`<p class="error"><b>Perlu diperhatikan (${h.masalah.length}):</b><br>${h.masalah.map(esc).join('<br>')}</p>`:'')+
+  (h.masalah.length?`<p class="error"><b>Perlu diperhatikan (${h.masalah.length}):</b><br>${h.masalah.slice(0,100).map(esc).join('<br>')+(h.masalah.length>100?'<br>dan '+(h.masalah.length-100)+' lainnya':'')}</p>`:'')+
   konflik+`<p class="muted">Contoh ${Math.min(rows.length,10)} baris terakhir:</p><div class="tablewrap"><table><thead><tr><th>SJ</th><th>Tanggal</th><th>Pelanggan</th><th>Uraian</th><th>Qty</th><th>Harga</th><th>Nota</th></tr></thead><tbody>`+
   rows.slice(-10).map(r=>`<tr><td>${esc(r.sj)}</td><td>${esc(r.tanggal==='SALAH'?'tidak terbaca':r.tanggal.split('-').reverse().join('/'))}</td><td>${esc(r.nama)}</td><td>${esc(r.uraian)}</td><td>${esc(angkaTeks(r.qty))}</td><td>${esc(angkaTeks(r.harga))}</td><td>${esc(r.faktur)}</td></tr>`).join('')+
   `</tbody></table></div>`+(ada?`<div class="actions"><button id="im_simpan">4. Simpan ke Aplikasi</button></div>`:'');
-  if(ada)$('im_simpan').onclick=()=>simpan(h);
+  if(ada)$('im_simpan').onclick=()=>simpan(bagian);
 }
-async function simpan(periksaan){
-  const rows=SIAP;if(!rows)return;
-  const ganti={},nomor=[];
-  $('im_hasil').querySelectorAll('[data-ganti]:checked').forEach(c=>{const b=periksaan.beda[+c.dataset.ganti];ganti[b.kunci]=b.tanda;nomor.push(b.sj)});
-  if(!nomor.length&&!periksaan.sj_baru.length&&!periksaan.nota_baru.length)return alert('Centang dulu "Ganti dengan data Excel".');
-  if(!await konfirmasi((nomor.length?'Isi Surat Jalan '+nomor.join(', ')+' akan DIGANTI dengan data Excel.\n':'')+'Simpan ke aplikasi?')||SIAP!==rows)return;
-  const tombol=$('im_simpan');tombol.disabled=true;tombol.textContent='Menyimpan...';
+async function simpan(bagian){
+  const rows=SIAP;if(!rows||JALAN)return;
+  const dicentang=new Set([...$('im_hasil').querySelectorAll('[data-ganti]:checked')].map(c=>+c.dataset.ganti));
+  // Hanya kirim bagian yang memang ada isinya untuk disimpan.
+  let n=0;const kirim=[],nomor=[];
+  bagian.forEach(({rows:isi,h})=>{
+    const ganti={};
+    (h.beda||[]).forEach(b=>{if(dicentang.has(n++)){ganti[b.kunci]=b.tanda;nomor.push(b.sj)}});
+    if(Object.keys(ganti).length||h.sj_baru.length||h.nota_baru.length)kirim.push({isi,ganti});
+  });
+  if(!kirim.length)return alert('Centang dulu "Ganti dengan data Excel".');
+  if(!await konfirmasi((nomor.length?'Isi Surat Jalan '+ringkas(nomor,30)+' akan DIGANTI dengan data Excel.\n':'')+'Simpan ke aplikasi?')||SIAP!==rows||JALAN)return;
+  const tombol=$('im_simpan'),hasil=[],tahan=e=>{e.preventDefault();e.returnValue=''};
+  JALAN=true;tombol.disabled=true;addEventListener('beforeunload',tahan);
+  const total=()=>{const h=jumlahkan(hasil);return `${h.sj_baru.length} Surat Jalan baru, ${h.sj_diganti.length} diganti, ${h.nota_baru.length} Nota`};
   try{
-    const h=await api('webImportExcel',TOKEN,rows,true,ganti);
-    alert(`Tersimpan: ${h.sj_baru.length} Surat Jalan baru, ${(h.sj_diganti||[]).length} diganti, ${h.nota_baru.length} Nota.`);
-    halaman();
-  }catch(e){alert(e.message+'\nKlik "Periksa Data" lagi untuk melihat apa yang sudah masuk.');batal()}
+    for(let i=0;i<kirim.length;i++){
+      const teks=`Menyimpan bagian ${i+1} dari ${kirim.length}`;tombol.textContent=teks+'...';kabar(teks+'... jangan tutup halaman ini.',null,600000);
+      hasil.push(await api('webImportExcel',TOKEN,kirim[i].isi,true,kirim[i].ganti));
+    }
+    kabar('Impor selesai.');alert(`Tersimpan: ${total()}.`);
+    if(tombol===$('im_simpan'))halaman();
+  }catch(e){
+    kabar('Impor berhenti sebelum selesai.',null,10000);
+    alert(`${e.message}\nBerhenti di bagian ${hasil.length+1} dari ${kirim.length}. Sudah tersimpan: ${total()}.\nKlik "Periksa Data" lagi untuk melihat apa yang sudah masuk, lalu simpan sisanya.`);
+    if(tombol===$('im_simpan'))batal();
+  }finally{JALAN=false;removeEventListener('beforeunload',tahan)}
 }
 
 TITLES.impor='Impor Excel';
