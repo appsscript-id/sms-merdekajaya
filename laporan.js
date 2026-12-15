@@ -32,6 +32,9 @@ const jml=(a,f)=>a.reduce((s,x)=>s+Number(x[f]||0),0);
 // kol: judul kolom; angka: rata kanan; tengah: rata tengah; kaki: baris jumlah
 const hari=t=>Math.max(0,Math.round((new Date(dISO(new Date()))-new Date(String(t).slice(0,10)))/864e5))||0;
 function kelompok(a,kunci){const m=new Map();a.forEach(x=>{const k=kunci(x);(m.get(k)||m.set(k,[]).get(k)).push(x)});return [...m]}
+// Laporan per Nota: urut tahun lalu nomor Nota, kecil ke besar.
+const thNota=x=>Number(x.invoice_year)||Number(String(x.tanggal).slice(0,4))||0;
+const urutNota=a=>[...a].sort((x,y)=>thNota(x)-thNota(y)||String(x.invoice_no??'').localeCompare(String(y.invoice_no??''),'id',{numeric:true}));
 function susun(d){
   const inv=d.invoices||[],f=d.filters,total=jml(inv,'total');let judul,ringkas,b;
   const kotak=(kol,isi,tengah)=>({kol,baris:[isi],tengah,angka:kol.map((_,i)=>i).filter(i=>!tengah.includes(i))});
@@ -40,7 +43,7 @@ function susun(d){
     ringkas=kotak(['Jumlah Nota','DPP','PPN','Total Omzet'],[n(inv.length),n(jml(inv,'subtotal')),n(jml(inv,'ppn')),n(total)],[0]);
     const t=TAMPIL.omzet,rp=a=>['subtotal','ppn','total'].map(k=>n(jml(a,k)));
     if(t==='nota'){judul='Laporan Omzet - Rincian Nota';b={judul:'Rincian Nota',kol:['No','No. Nota','Tanggal','Pelanggan','DPP','PPN','Total'],tengah:[0,1,2],angka:[4,5,6],
-      baris:nomor(inv.map(x=>[x.invoice_no,pTgl(x.tanggal),x.customer_name,n(x.subtotal),n(x.ppn),n(x.total)])),kaki:['','','','JUMLAH',...rp(inv)]}}
+      baris:nomor(urutNota(inv).map(x=>[x.invoice_no,pTgl(x.tanggal),x.customer_name,n(x.subtotal),n(x.ppn),n(x.total)])),kaki:['','','','JUMLAH',...rp(inv)]}}
     else if(t==='bln'){judul='Laporan Omzet per Bulan';b={judul:'Omzet per Bulan',kol:['No','Bulan','Jml Nota','DPP','PPN','Omzet'],tengah:[0,1,2],angka:[3,4,5],
       baris:nomor(kelompok(inv,x=>String(x.tanggal).slice(0,7)).sort((a,c)=>a[0].localeCompare(c[0])).map(([k,a])=>[k.slice(5)+'/'+k.slice(0,4),a.length,...rp(a)])),kaki:['','JUMLAH',inv.length,...rp(inv)]}}
     else{judul='Laporan Omzet per Pelanggan';b={judul:'Omzet per Pelanggan',kol:['No','Pelanggan','Jml Nota','DPP','PPN','Omzet','Porsi'],tengah:[0,2,6],angka:[3,4,5],
@@ -50,7 +53,7 @@ function susun(d){
     const umur=a=>[[0,30],[31,60],[61,90],[91,1e9]].map(([x,y])=>n(jml(a.filter(v=>{const h=hari(v.tanggal);return h>=x&&h<=y}),'balance')));
     ringkas=kotak(['Nota Belum Lunas','Pelanggan Berpiutang','Total Piutang','Lewat 90 Hari'],[n(belum.length),n(pel.length),n(sisa),umur(belum)[3]],[0,1]);
     if(TAMPIL.piutang==='nota'){judul='Rincian Nota Belum Lunas';b={judul,kol:['No','No. Nota','Tanggal','Pelanggan','Umur (hari)','Total','Dibayar','Sisa'],tengah:[0,1,2,4],angka:[5,6,7],
-      baris:nomor([...belum].sort((a,c)=>String(a.tanggal).localeCompare(String(c.tanggal))).map(x=>[x.invoice_no,pTgl(x.tanggal),x.customer_name,hari(x.tanggal),n(x.total),n(x.paid),n(x.balance)])),
+      baris:nomor(urutNota(belum).map(x=>[x.invoice_no,pTgl(x.tanggal),x.customer_name,hari(x.tanggal),n(x.total),n(x.paid),n(x.balance)])),
       kaki:['','','','JUMLAH','',n(jml(belum,'total')),n(jml(belum,'paid')),n(sisa)]}}
     else{judul='Laporan Umur Piutang';b={judul:'Umur Piutang per Pelanggan',kol:['No','Pelanggan','Jml Nota','0-30 hari','31-60 hari','61-90 hari','> 90 hari','Total Piutang'],tengah:[0,2],angka:[3,4,5,6,7],
       baris:nomor(pel.map(([k,a])=>[k,a.length,...umur(a),n(jml(a,'balance'))])),kaki:['','JUMLAH',belum.length,...umur(belum),n(sisa)]}}
