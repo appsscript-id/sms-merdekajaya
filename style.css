@@ -225,15 +225,15 @@ html body #printBody table th{background:#dce6f9!important;color:#0f1f3d!importa
 /* ===== Surat Jalan: continuous form 8,5 x 5,5 inci ===== */
 @media screen{#printBody:has(.sj){max-width:215.9mm;min-height:139.7mm;padding:5mm 10mm}.ptool:has(+#printBody .sj){max-width:215.9mm}}
 #printBody.pdfmode.pdfsj{width:205.9mm!important}
-#printBody .sj .pk{padding-bottom:4px;margin-bottom:5px;line-height:1.3}#printBody .sj .pk b{font-size:15px}
-#printBody .sj .pt{margin:4px 0 6px;font-size:13px}
+#printBody .sj .pk{padding-bottom:4px;margin-bottom:5px;line-height:1.3;font-size:13px}#printBody .sj .pk b{font-size:18px}
+#printBody .sj .pt{margin:4px 0 6px;font-size:16px}
 #printBody .sj .pinfo{margin-bottom:8px}
 #printBody .sj .pinfo td{padding:0 5px 0 0;line-height:1.3;font-size:13px}
 #printBody .sj .pinfo table:last-child{max-width:48%;align-self:flex-start;white-space:normal}
 #printBody .sj .pinfo table:first-child{align-self:flex-start}
 #printBody .sj table.pi th,#printBody .sj table.pi td{padding:5px 6px;font-size:12px;line-height:1.25}
 #printBody .sj table.pi th,#printBody .sj table.pi th.r,#printBody .sj table.pi td.c{text-align:center}
-#printBody .sj .psign{margin-top:10px}
+#printBody .sj .psign{margin-top:18px}
 #printBody .sj .psign span{border-top:0;margin:65px 8px 3px}
 #printBody .sj .pinfo table{width:auto}
 #printBody .sj .pinfo table:first-child td:first-child{padding-right:10px}
