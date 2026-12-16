@@ -891,7 +891,7 @@ function kpTabel(kelas){const d=$('kp_dari').value,m=kpMutasi(KP.pilih,d,$('kp_k
   return `<table class="${kelas}"><thead><tr><th>Tanggal</th><th>No. Bukti</th><th>Keterangan</th><th>Debit (Nota)</th><th>Kredit (Bayar)</th><th>Saldo</th></tr></thead><tbody>
   <tr><td class="c" style="text-align:center">${d?pTgl(d):''}</td><td></td><td><b>Saldo awal</b></td><td></td><td></td><td ${r}><b>${money(m.awal)}</b></td></tr>
   ${m.baris.map(x=>`<tr><td style="text-align:center">${x.sub?'':pTgl(x.tgl)}</td><td style="text-align:center">${esc(x.bukti)}</td><td style="white-space:normal">${esc(x.ket)}</td><td ${r}>${x.debit?money(x.debit):''}</td><td ${r}>${x.kredit?money(x.kredit):''}</td><td ${r}>${money(x.saldo)}</td></tr>`).join('')}
-  <tr><td colspan="3" ${r}><b>Jumlah / Saldo akhir</b></td><td ${r}><b>${money(m.debit)}</b></td><td ${r}><b>${money(m.kredit)}</b></td><td ${r}><b>${money(m.akhir)}</b></td></tr></tbody></table>`}
+  <tr><td colspan="3" style="text-align:center"><b>Jumlah / Saldo akhir</b></td><td ${r}><b>${money(m.debit)}</b></td><td ${r}><b>${money(m.kredit)}</b></td><td ${r}><b>${money(m.akhir)}</b></td></tr></tbody></table>`}
 function kpIsiKartu(){$('kp_kartu').innerHTML=`<div class="tablewrap">${kpTabel('')}</div>`}
 async function kpCetak(){const c=await api('webPengaturan',TOKEN,'getCompany').catch(()=>({})),d=$('kp_dari').value,k=$('kp_ke').value;
   $('printBody').innerHTML=`<div class="pk"><b>${esc(c.nama||'CV. MERDEKA JAYA')}</b>${esc(c.alamat||'')}${c.telp?'<br>Telp. '+esc(c.telp):''}</div><div class="pt">KARTU PIUTANG</div>
@@ -1339,7 +1339,7 @@ async function simpanPdf(){
   try{
     await muatPdfLib();
     body.classList.add('pdfmode');
-    await html2pdf().set({margin:[12,12,12,12],filename:namaPdf(),image:{type:'jpeg',quality:.98},
+    await html2pdf().set({margin:[12,8,12,8],filename:namaPdf(),image:{type:'jpeg',quality:.98},
       html2canvas:{scale:2,useCORS:true,scrollY:0,backgroundColor:'#ffffff'},
       jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
       pagebreak:{mode:['css','legacy'],avoid:['tr','.psign']}}).from(body).save();
