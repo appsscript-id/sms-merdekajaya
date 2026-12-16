@@ -234,6 +234,8 @@ html body #printBody table th{background:#dce6f9!important;color:#0f1f3d!importa
 #printBody .sj table.pi th,#printBody .sj table.pi td{padding:5px 6px;font-size:12px;line-height:1.25}
 #printBody .sj table.pi th,#printBody .sj table.pi th.r,#printBody .sj table.pi td.c{text-align:center}
 #printBody .sj .psign{margin-top:10px}
-#printBody .sj .psign span{border-top:0;margin:38px 8px 3px}
+#printBody .sj .psign span{border-top:0;margin:65px 8px 3px}
 #printBody .sj .pinfo table{width:auto}
-#printBody .sj .pinfo table:first-child td:first-child{padding-right:22px}
+#printBody .sj .pinfo table:first-child td:first-child{padding-right:10px}
+.ttk{margin-right:.3em}
+#printBody .sj .ttk{display:inline-block;width:14px;margin-right:0}
