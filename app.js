@@ -201,7 +201,7 @@ function metric(t,v){return `<div class="metric"><small>${t}</small><strong>${Nu
 // Menu Pembayaran punya dua tab: riwayat pembayaran dan kartu piutang.
 let PL_TAB='riwayat';
 function tabBayar(){return `<div class="dl-chips" style="margin:0 0 14px"><button class="alt ${PL_TAB==='riwayat'?'on':''}" onclick="listPage('payments')">Riwayat Pembayaran</button><button class="alt ${PL_TAB==='piutang'?'on':''}" onclick="kartuPiutang()">Kartu Piutang</button></div>`}
-async function listPage(page){if(page==='payments')PL_TAB='riwayat';if(DOCS[page])return listDocs(page);if(page==='customers')return listPelanggan();$('content').innerHTML='<div class="muted">Mengambil data...</div>';try{let rows=await api('webList',TOKEN,SHEETS[page]);if(page==='payments'&&(PL_TAB!=='riwayat'||store('mj_page')!=='payments'))return;if(page==='payments'){ambilBukti().catch(()=>{});api('webPengaturan',TOKEN,'getCompany').catch(()=>{})}if(page==='payments')rows=(PAY_ROWS=rows).map(r=>Object.assign({},r,{potongan:money(potongan(r))}));let cfg={
+async function listPage(page){if(page==='payments')PL_TAB='riwayat';if(DOCS[page])return listDocs(page);if(page==='customers')return listPelanggan();$('content').innerHTML='<div class="muted">Mengambil data...</div>';try{let rows=await api('webList',TOKEN,SHEETS[page]);if(page==='payments'&&(PL_TAB!=='riwayat'||store('mj_page')!=='payments'))return;if(page==='payments'){ambilBukti().catch(()=>{});if(!(PT.data&&PT.gen===GEN))piutangAmbil().catch(()=>{});api('webPengaturan',TOKEN,'getCompany').catch(()=>{})}if(page==='payments')rows=(PAY_ROWS=rows).map(r=>Object.assign({},r,{potongan:money(potongan(r))}));let cfg={
 customers:{name:'Data Pelanggan',cols:[['Nama','nama'],['Alamat','alamat'],['Kel/Kec','kel_kec'],['Kota','kota'],['Wilayah','wilayah'],['Status','status']],add:'customer'},
 drivers:{name:'Data Sopir',cols:[['Nama Sopir','nama_sopir'],['Status','status']],add:'driver'},
 deliveries:{name:'Surat Jalan',cols:[['No. Surat Jalan','delivery_no'],['Tanggal','tanggal'],['Pelanggan','customer_name'],['PO','customer_po'],['Sopir','driver_name'],['Wilayah','wilayah'],['Status','status']]},
@@ -668,7 +668,7 @@ async function savePayment(){
 let PAY_ROWS=[],EDIT_BAYAR=null;
 const IKON_MATA='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="display:block"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 function aksiBayar(r){
-  if(String(r.payment_id).startsWith('TMP-'))return '<span class="muted">Menyimpan...</span>';
+  if(String(r.payment_id).startsWith('TMP-')||MENYIMPAN.has(String(r.payment_id)))return '<span class="muted">Menyimpan...</span>';
   const kecil='padding:4px 8px;font-size:11px',data=`data-id="${esc(r.payment_id)}" data-cust="${esc(r.customer_id)}"`;
   const admin=r.status==='POSTED'&&USER&&USER.role==='ADMIN';
   return `<div style="display:flex;gap:6px;justify-content:center;align-items:center"><button class="alt" style="${kecil}" ${data} title="Lihat rincian pembayaran" aria-label="Lihat rincian pembayaran" onclick="lihatBukti(this)">${IKON_MATA}</button>`+
@@ -702,9 +702,10 @@ function pBukti(p,co,memuat){
   const total=Number(p.nominal||0)+potongan(p),nota=p.allocations||[];
   // Daftar nota dibagi ke samping (urut ke bawah) agar muat satu halaman.
   const kolom=nota.length>30?3:nota.length>12?2:1,isi=Math.ceil(nota.length/kolom)||1;
-  const tabel=Array.from({length:kolom},(_,k)=>`<table class="pi"><thead><tr><th class="c">No</th><th class="c">No. Nota</th><th class="r">Jumlah (Rp)</th></tr></thead><tbody>${nota.slice(k*isi,(k+1)*isi).map((a,i)=>`<tr><td class="c">${k*isi+i+1}</td><td class="c">${esc(a.invoice_no)}</td><td class="r">${pNum(Math.round(a.nominal_alokasi))}</td></tr>`).join('')}</tbody></table>`).join('');
+  const tabel=Array.from({length:kolom},(_,k)=>`<table class="pi"><thead><tr><th class="c">No</th><th class="c">No. Nota</th><th class="r">Jumlah (Rp)</th></tr></thead><tbody>${nota.slice(k*isi,(k+1)*isi).map((a,i)=>`<tr><td class="c">${k*isi+i+1}</td><td class="c">${esc(a.invoice_no)}</td><td class="r">${pNum(Math.round(a.nominal_alokasi))}</td></tr>`).join('')}<tr><td colspan="2" class="c"><b>Subtotal</b></td><td class="r"><b>${pNum(Math.round(nota.slice(k*isi,(k+1)*isi).reduce((t,a)=>t+Number(a.nominal_alokasi||0),0)))}</b></td></tr></tbody></table>`).join('');
   const baris=(a,v,k='')=>`<div class="${k}"><span>${a}</span><b>${money(v)}</b></div>`;
-  return `<style>.pr-kol{display:grid;gap:10px;align-items:start;padding-right:1px}#printBody .pr-kol table{width:100%;margin:0}#printBody .pr-kol :is(th,td){padding:3px 5px;font-size:11px;line-height:1.25}#printBody .pr-kol .c{text-align:center}#printBody .pr-kol .r{text-align:right}
+  return `<style>.pr-kol{display:grid;gap:10px;align-items:start;padding-right:1px}#printBody .pr-kol table{width:100%;margin:0}#printBody .pr-kol :is(th,td){padding:3px 5px;font-size:11px;line-height:1.25}#printBody .pr-kol .c{text-align:center}#printBody .pr-kol .r{text-align:right}#printBody .pr-kol table.pi th{text-align:center}
+  @media screen and (min-width:820px){#printBody:has(.pr){max-width:210mm;min-height:297mm;padding:12mm}}@media print{@page{size:A4 portrait;margin:12mm}}
   .pr-total{margin:12px 0 0 auto;max-width:340px;font-size:12px;break-inside:avoid}.pr-total div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.pr-total .tot{border-top:2px solid #000;margin-top:3px;padding-top:6px;font-size:14px;font-weight:bold}.pr-akhir{break-inside:avoid}
   @media screen and (max-width:600px){.pr-kol{grid-template-columns:1fr!important}}</style>
   <div class="pr"><div class="pk"><b>${esc(c.nama)}</b>${esc(c.alamat||'')}<br>${c.telp?'Telp. '+esc(c.telp):''}${c.npwp?' &nbsp; NPWP: '+esc(c.npwp):''}</div>
@@ -715,33 +716,71 @@ function pBukti(p,co,memuat){
   <p>Terbilang: <i>${esc(pTerbilang(p.nominal))}</i></p>
   ${p.keterangan_potongan?`<p>Keterangan potongan: ${esc(p.keterangan_potongan)}</p>`:''}</div></div>`;
 }
-async function editBayar(btn){const d=btn.dataset;btn.disabled=true;
-  try{const e=await send('webGetPaymentEdit',TOKEN,d.id),p=e.payment;
-    paymentForm(e);
-    if(p.metode&&![...$('p_method').options].some(o=>o.value===p.metode))$('p_method').add(new Option(p.metode,p.metode));
-    $('p_date').value=String(p.tanggal_bayar).slice(0,10);$('p_method').value=p.metode||'';$('p_ref').value=p.referensi_bukti||'';$('p_potnote').value=p.keterangan_potongan||'';
-    const sel=Number(p.potongan_selisih||0);$('selisih_arah').value=sel<0?'lebih':'kurang';$('potongan_selisih').value=sel?angkaTeks(Math.abs(sel)):'';
-    ['potongan_jasa','potongan_lain'].forEach(k=>$(k).value=Number(p[k])?angkaTeks(p[k]):'');
-    $('p_amount').value=angkaTeks(Number(p.nominal||0));$('p_amount').dataset.manual='1';
-    await loadPaymentInvoices();
-    e.allocations.forEach(a=>{const c=[...document.querySelectorAll('.p_check')].find(x=>x.value===String(a.invoice_id));if(!c)return;
-      c.checked=true;const i=c.closest('tr').querySelector('.p_alloc');i.dataset.exact=a.nominal_alokasi;i.value=angkaTeks(Math.max(1,Math.round(a.nominal_alokasi)))});
-    paymentSelectionChanged();
-  }catch(err){alert(err.message);btn.disabled=false}}
-async function simpanEditBayar(data){const b=$('savePayment');b.disabled=true;$('p_msg').textContent='';
-  try{await api('webUpdatePayment',TOKEN,EDIT_BAYAR.payment.payment_id,data);EDIT_BAYAR=null;kabar('Perubahan pembayaran disimpan.');if(store('mj_page')==='payments')listPage('payments')}
-  catch(e){$('p_msg').textContent=e.message;b.disabled=false}}
+// Susun data edit dari yang sudah ada di browser; null bila belum lengkap (lalu diambil dari server).
+function editDariData(p){
+  const segar=PT.data&&PT.gen===GEN,riwayat=(BUKTI.gen===GEN&&BUKTI.data)||(segar&&PT.data.riwayat);
+  const h=riwayat&&riwayat.find(x=>String(x.payment_id)===String(p.payment_id));
+  if(!segar||!h||!p.customer_id)return null;
+  const nota=PT.data.invoices.filter(x=>String(x.customer_id)===String(p.customer_id)),milik={},allocations=[];
+  for(const a of h.allocations){
+    const cocok=nota.filter(x=>String(x.invoice_no)===String(a.invoice_no));
+    if(cocok.length!==1)return null; // nomor nota kembar antar tahun: biar server yang menentukan
+    const id=String(cocok[0].invoice_id);milik[id]=Number(a.nominal_alokasi);
+    allocations.push({invoice_id:id,nominal_alokasi:Number(a.nominal_alokasi)});
+  }
+  const invoices=nota.map(x=>{const paid=kpBulat(x.paid-(milik[x.invoice_id]||0));return Object.assign({},x,{paid,balance:kpBulat(Math.max(0,x.total-paid))})})
+    .filter(x=>x.balance>0.009||milik[x.invoice_id]);
+  return {payment:p,allocations,invoices};
+}
+function formEdit(e){
+  const p=e.payment;paymentForm(e);
+  if(p.metode&&![...$('p_method').options].some(o=>o.value===p.metode))$('p_method').add(new Option(p.metode,p.metode));
+  $('p_date').value=String(p.tanggal_bayar).slice(0,10);$('p_method').value=p.metode||'';$('p_ref').value=p.referensi_bukti||'';$('p_potnote').value=p.keterangan_potongan||'';
+  const sel=Number(p.potongan_selisih||0);$('selisih_arah').value=sel<0?'lebih':'kurang';$('potongan_selisih').value=sel?angkaTeks(Math.abs(sel)):'';
+  ['potongan_jasa','potongan_lain'].forEach(k=>$(k).value=Number(p[k])?angkaTeks(p[k]):'');
+  $('p_amount').value=angkaTeks(Number(p.nominal||0));$('p_amount').dataset.manual='1';
+  updatePaymentAllocationTotal();
+}
+async function notaEdit(e){
+  await loadPaymentInvoices();
+  e.allocations.forEach(a=>{const c=[...document.querySelectorAll('.p_check')].find(x=>x.value===String(a.invoice_id));if(!c)return;
+    c.checked=true;const i=c.closest('tr').querySelector('.p_alloc');i.dataset.exact=a.nominal_alokasi;i.value=angkaTeks(Math.max(1,Math.round(a.nominal_alokasi)))});
+  paymentSelectionChanged();
+}
+async function editBayar(btn){
+  const id=btn.dataset.id,row=PAY_ROWS.find(x=>String(x.payment_id)===id);if(!row)return;
+  const siap=editDariData(row);
+  if(siap){formEdit(siap);await notaEdit(siap);return}
+  // Form langsung tampil; daftar nota menyusul.
+  const e={payment:row,invoices:[],allocations:[]};formEdit(e);
+  $('p_invoice_list').textContent='Memuat nota...';$('savePayment').disabled=true;
+  try{const d=await send('webGetPaymentEdit',TOKEN,id);
+    if(EDIT_BAYAR!==e||!$('p_invoice_list'))return;
+    e.invoices=d.invoices;e.allocations=d.allocations;await notaEdit(e);$('savePayment').disabled=false;
+  }catch(err){if(EDIT_BAYAR===e&&$('p_invoice_list'))$('p_invoice_list').textContent='Gagal memuat nota: '+err.message}
+}
+// Daftar langsung diperbarui; server menyimpan di belakang layar.
+function simpanEditBayar(data){
+  const e=EDIT_BAYAR,id=String(e.payment.payment_id);EDIT_BAYAR=null;
+  simpanCepat({sheet:'Payments',page:'payments',idf:'payment_id',pend:id,nama:'perubahan pembayaran',
+   ubah:rows=>rows.map(r=>{if(String(r.payment_id)!==id)return r;const x=Object.assign(r,data);delete x.allocations;return x}),
+   kirim:t=>send('webUpdatePayment',t,id,data),
+   buka:async()=>{const lagi={payment:Object.assign({},e.payment,data),invoices:e.invoices,allocations:data.allocations};formEdit(lagi);await notaEdit(lagi)}});
+}
 
 /* ===== Pelunasan Awal: tandai nota lama yang sudah dibayar sebelum memakai aplikasi ===== */
 let PA={rows:[],lepas:new Set(),jalan:false};
 addEventListener('beforeunload',e=>{if(PA.jalan){e.preventDefault();e.returnValue=''}});
-async function batalBayar(btn){const d=btn.dataset;btn.disabled=true;
-  try{const h=(await send('webPaymentHistory',TOKEN,d.cust)).find(x=>String(x.payment_id)===d.id);if(!h)throw new Error('Pembayaran tidak ditemukan.');
-    const nota=h.allocations.map(a=>a.invoice_no),daftar=nota.slice(0,10).join(', ')+(nota.length>10?' dan '+(nota.length-10)+' lainnya':'');
-    if(!await konfirmasi('Batalkan pembayaran '+h.nama_customer+' sebesar '+money(h.nominal)+' untuk nota '+daftar+'? Nota tersebut kembali menjadi tagihan.')){btn.disabled=false;return}
-    kabar('Membatalkan pembayaran...',null,600000);await send('webBatalPembayaran',TOKEN,d.id);segarkan();setTimeout(siapkanData,0);
-    kabar('Pembayaran dibatalkan.');if(store('mj_page')==='payments')listPage('payments');
-  }catch(e){kabar('GAGAL membatalkan: '+e.message,null,10000);btn.disabled=false}}
+async function batalBayar(btn){
+  const id=btn.dataset.id,row=PAY_ROWS.find(x=>String(x.payment_id)===id);if(!row)return;
+  const riwayat=(BUKTI.gen===GEN&&BUKTI.data)||(PT.data&&PT.data.riwayat)||[],h=riwayat.find(x=>String(x.payment_id)===id);
+  const nota=((h&&h.allocations)||[]).map(a=>a.invoice_no),daftar=nota.slice(0,10).join(', ')+(nota.length>10?' dan '+(nota.length-10)+' lainnya':'');
+  if(!await konfirmasi('Batalkan pembayaran '+row.nama_customer+' sebesar '+money(row.nominal)+(daftar?' untuk nota '+daftar:'')+'? Nota yang dibayar kembali menjadi tagihan.'))return;
+  simpanCepat({sheet:'Payments',page:'payments',idf:'payment_id',pend:id,nama:'pembatalan pembayaran',
+   ubah:rows=>rows.map(r=>String(r.payment_id)===id?Object.assign(r,{status:'BATAL'}):r),
+   kirim:t=>send('webBatalPembayaran',t,id),
+   buka:()=>listPage('payments')});
+}
 function pelunasanAwal(){if(PA.jalan){kabar('Pelunasan awal masih disimpan. Tunggu sampai selesai.',null,6000);return}
   PA={rows:paBelumLunas(PT.data),lepas:new Set(),jalan:false,siap:piutangSegar(),ada:!!PT.data};
   const kemarin=new Date();kemarin.setDate(kemarin.getDate()-1);
