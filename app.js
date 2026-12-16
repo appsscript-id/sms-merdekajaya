@@ -877,15 +877,20 @@ function kpBuka(i){KP.pilih=KP.data[i];const t=new Date();
   `<div class="panel"><div class="toolbar" style="align-items:flex-end"><div class="field" style="margin:0;width:170px"><label>Dari tanggal</label><input type="date" id="kp_dari" value="${t.getFullYear()}-01-01" onchange="kpIsiKartu()"></div><div class="field" style="margin:0;width:170px"><label>Sampai tanggal</label><input type="date" id="kp_ke" value="${dISO(t)}" onchange="kpIsiKartu()"></div></div><div id="kp_kartu"></div></div>`;kpIsiKartu()}
 // Saldo awal = semua nota dikurangi semua pembayaran sebelum tanggal "Dari".
 function kpMutasi(c,dari,ke){const semua=[...c.nota.map(x=>({tgl:String(x.tanggal).slice(0,10),urut:0,bukti:x.invoice_no,ket:'Nota penjualan',debit:Number(x.total||0),kredit:0})),
-    ...c.bayar.map(p=>({tgl:String(p.tanggal_bayar).slice(0,10),urut:1,bukti:p.referensi_bukti||'-',ket:'Pembayaran'+(p.metode?' '+p.metode:'')+(p.nota?' nota '+p.nota:'')+(potongan(p)?' ('+POTONGAN.filter(x=>Number(p[x[0]])).map(x=>(x[0]==='potongan_selisih'?'selisih '+(Number(p[x[0]])<0?'lebih':'kurang'):x[1])+' '+money(Math.abs(p[x[0]]))).join(', ')+')':''),debit:0,kredit:kpBulat(Number(p.nominal||0)+potongan(p))}))]
+    ...[].concat(...c.bayar.map(p=>{
+      const tgl=String(p.tanggal_bayar).slice(0,10),
+        pot=POTONGAN.filter(x=>Number(p[x[0]])).map(x=>({tgl,urut:1,sub:true,bukti:'',kredit:kpBulat(Number(p[x[0]])),
+          ket:x[0]==='potongan_selisih'?'Selisih (uang '+(Number(p[x[0]])<0?'lebih':'kurang')+')':x[1],debit:0})),
+        utama=kpBulat(Number(p.nominal||0)+potongan(p))-pot.reduce((s,x)=>s+x.kredit,0);
+      return [{tgl,urut:1,bukti:p.no_bukti||p.referensi_bukti||'-',ket:'Pembayaran'+(p.metode?' '+p.metode:'')+(p.nota?' nota '+p.nota:''),debit:0,kredit:kpBulat(utama)},...pot]}))]
     .sort((a,b)=>a.tgl.localeCompare(b.tgl)||a.urut-b.urut);
   let saldo=0,awal=0,debit=0,kredit=0;const baris=[];
   semua.forEach(m=>{if(ke&&m.tgl>ke)return;saldo=kpBulat(saldo+m.debit-m.kredit);if(dari&&m.tgl<dari){awal=saldo;return}debit=kpBulat(debit+m.debit);kredit=kpBulat(kredit+m.kredit);baris.push(Object.assign({saldo},m))});
   return {awal,baris,debit,kredit,akhir:saldo}}
 function kpTabel(kelas){const d=$('kp_dari').value,m=kpMutasi(KP.pilih,d,$('kp_ke').value),r='class="r" style="text-align:right"';
   return `<table class="${kelas}"><thead><tr><th>Tanggal</th><th>No. Bukti</th><th>Keterangan</th><th>Debit (Nota)</th><th>Kredit (Bayar)</th><th>Saldo</th></tr></thead><tbody>
-  <tr><td>${d?pTgl(d):''}</td><td></td><td><b>Saldo awal</b></td><td></td><td></td><td ${r}><b>${money(m.awal)}</b></td></tr>
-  ${m.baris.map(x=>`<tr><td>${pTgl(x.tgl)}</td><td>${esc(x.bukti)}</td><td style="white-space:normal">${esc(x.ket)}</td><td ${r}>${x.debit?money(x.debit):''}</td><td ${r}>${x.kredit?money(x.kredit):''}</td><td ${r}>${money(x.saldo)}</td></tr>`).join('')}
+  <tr><td class="c" style="text-align:center">${d?pTgl(d):''}</td><td></td><td><b>Saldo awal</b></td><td></td><td></td><td ${r}><b>${money(m.awal)}</b></td></tr>
+  ${m.baris.map(x=>`<tr><td style="text-align:center">${x.sub?'':pTgl(x.tgl)}</td><td style="text-align:center">${esc(x.bukti)}</td><td style="white-space:normal${x.sub?';padding-left:24px':''}">${esc(x.ket)}</td><td ${r}>${x.debit?money(x.debit):''}</td><td ${r}>${x.kredit?money(x.kredit):''}</td><td ${r}>${money(x.saldo)}</td></tr>`).join('')}
   <tr><td colspan="3" ${r}><b>Jumlah / Saldo akhir</b></td><td ${r}><b>${money(m.debit)}</b></td><td ${r}><b>${money(m.kredit)}</b></td><td ${r}><b>${money(m.akhir)}</b></td></tr></tbody></table>`}
 function kpIsiKartu(){$('kp_kartu').innerHTML=`<div class="tablewrap">${kpTabel('')}</div>`}
 async function kpCetak(){const c=await api('webPengaturan',TOKEN,'getCompany').catch(()=>({})),d=$('kp_dari').value,k=$('kp_ke').value;
