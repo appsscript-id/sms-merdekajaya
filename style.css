@@ -197,3 +197,8 @@ html #content :is(.formgrid,.ivgrid,.byr-grid) .ddshow{justify-content:flex-star
 .byr-nomor{margin-top:16px;padding-top:14px;border-top:1px solid #dbe5f7}.byr-nomor textarea{margin-top:10px;min-height:64px;resize:vertical}
 /* Lebar A4 saat membuat PDF: margin jsPDF 8mm + ruang aman 5mm kiri/kanan, agar tidak terpotong oleh scrollbar */
 #printBody.pdfmode{width:194mm!important;max-width:none!important;min-height:0!important;margin:0!important;padding:0 5mm!important;box-shadow:none!important}
+
+/* Header tabel: kontras tinggi di layar, biru muda + tulisan navy di cetakan/PDF */
+html body th,html body #content table th{background:#1e3a6e!important;color:#fff!important;font-weight:700}
+html body #printBody table th{background:#dce6f9!important;color:#0f1f3d!important;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@media print{html body th,html body #content table th{background:#dce6f9!important;color:#0f1f3d!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}

@@ -179,16 +179,16 @@ async function dashboard(){const el=$('content');if(!el.querySelector('.db'))el.
   catch(e){if($('dbAnalisa'))$('dbAnalisa').innerHTML=`<div class="db-card">Gagal memuat grafik: ${esc(e.message)}</div>`}}
 function dbAnalisa(r){const t=new Date(),bulan=[...Array(6)].map((_,i)=>{const d=new Date(t.getFullYear(),t.getMonth()-5+i,1);return {k:dISO(d).slice(0,7),n:d.toLocaleDateString('id-ID',{month:'short'}),jual:0,bayar:0}});
   const tambah=(rows,tgl,nilai,key)=>rows.forEach(x=>{const b=bulan.find(b=>b.k===String(x[tgl]||'').slice(0,7));if(b)b[key]+=Number(x[nilai]||0)});
-  tambah(r.invoices||[],'tanggal','total','jual');tambah(r.payments||[],'tanggal_bayar','nominal','bayar');
+  tambah(r.invoices||[],'tanggal','subtotal','jual');tambah(r.payments||[],'tanggal_bayar','nominal','bayar');
   const maks=Math.max(1,...bulan.map(b=>Math.max(b.jual,b.bayar))),kini=bulan[5],lalu=bulan[4];
   const beda=lalu.jual?Math.round((kini.jual-lalu.jual)/lalu.jual*100):null;
-  const tren=beda===null?'Belum ada pembanding bulan lalu':`<b class="${beda<0?'turun':'naik'}">${beda<0?'▼':'▲'} ${Math.abs(beda)}%</b> dibanding total bulan lalu`;
+  const tren=beda===null?'Belum ada pembanding bulan lalu':`<b class="${beda<0?'turun':'naik'}">${beda<0?'▼':'▲'} ${Math.abs(beda)}%</b> dibanding bulan lalu`;
   const piutang=Number((r.summary||{}).outstanding_total||0);
   const batang=(b,key,nama)=>`<i class="${key}" style="height:${b[key]>0?Math.max(2,b[key]/maks*100):0}%" title="${nama} ${b.n}: ${money(b[key])}"></i>`;
   const top=(r.by_customer||[]).filter(x=>x.outstanding_total>0.009).slice(0,5),maksP=top.length?top[0].outstanding_total:1;
   const sj=(r.deliveries||[]).slice(0,6);
   $('dbAnalisa').innerHTML=`<div class="db-angka">
-      <div class="db-card"><small>Penjualan bulan ini</small><strong>${money(kini.jual)}</strong><span>${tren}</span></div>
+      <div class="db-card"><small>Penjualan bulan ini (sebelum PPN)</small><strong>${money(kini.jual)}</strong><span>${tren}</span></div>
       <div class="db-card"><small>Pembayaran diterima bulan ini</small><strong>${money(kini.bayar)}</strong><span>Bulan lalu ${money(lalu.bayar)}</span></div>
       <div class="db-card"><small>Belum terbayar</small><strong class="merah">${money(piutang)}</strong><span>Dari nota 6 bulan terakhir</span></div></div>
     <div class="db-card db-grafik"><div class="db-judul"><b>Penjualan &amp; pembayaran 6 bulan</b><span class="db-legenda"><i class="jual"></i>Penjualan <i class="bayar"></i>Pembayaran</span></div>
