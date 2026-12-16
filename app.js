@@ -987,7 +987,7 @@ x+=`<div class="pinfo"><table><tr><td>No.</td><td>: <b>${esc(h.no)}</b></td></tr
 if(inv){
 x+=`<table class="pi"><thead><tr><th>No</th><th>No. SJ</th><th>Uraian</th><th>Ukuran</th><th class="r">Qty</th><th>Satuan</th><th class="r">Harga</th><th class="r">Jumlah</th></tr></thead><tbody>`+items.map((i,n)=>`<tr><td>${n+1}</td><td>${esc(i.sj)}</td><td>${esc(i.uraian)}</td><td>${esc(i.ukuran)}</td><td class="r">${pNum(i.qty)}</td><td>${esc(i.satuan)}</td><td class="r">${pNum(i.harga)}</td><td class="r">${pNum(i.jumlah)}</td></tr>`).join('')+`<tr><td colspan="7" class="r">Subtotal</td><td class="r">${pNum(t.subtotal)}</td></tr><tr><td colspan="7" class="r">PPN ${pNum(t.persen??11)}%</td><td class="r">${pNum(t.ppn)}</td></tr><tr><td colspan="7" class="r"><b>TOTAL</b></td><td class="r"><b>${pNum(t.total)}</b></td></tr></tbody></table><p>Terbilang: <i>${esc(pTerbilang(t.total))}</i></p>${c.bank?`<p>Pembayaran ke: ${esc(c.bank)}</p>`:''}${c.catatan?`<p style="white-space:pre-line">${esc(c.catatan)}</p>`:''}<div class="psign"><div>Penerima<span></span></div><div>Hormat Kami<span></span>${esc(c.ttd)}</div></div>`;
 }else{
-x+=`<style>@media print{@page{size:9.5in 5.5in;margin:5mm 15mm}}</style><table class="pi"><thead><tr><th>No</th><th>Uraian</th><th>Ukuran</th><th class="r">Qty</th><th>Satuan</th><th>Keterangan</th></tr></thead><tbody>`+items.map((i,n)=>`<tr><td class="c">${n+1}</td><td>${esc(i.uraian)}</td><td class="c">${esc(i.ukuran)}</td><td class="r">${pNum(i.qty)}</td><td class="c">${esc(i.satuan)}</td><td>${esc(i.keterangan)}</td></tr>`).join('')+`</tbody></table><div class="psign"><div>Penerima<span></span></div><div>Hormat Kami<span></span>${esc(c.ttd)}</div></div>`;
+x+=`<style>@media print{@page{size:8.5in 5.5in;margin:5mm 10mm}}</style><table class="pi"><thead><tr><th>No</th><th>Uraian</th><th>Ukuran</th><th class="r">Qty</th><th>Satuan</th><th>Keterangan</th></tr></thead><tbody>`+items.map((i,n)=>`<tr><td class="c">${n+1}</td><td>${esc(i.uraian)}</td><td class="c">${esc(i.ukuran)}</td><td class="r">${pNum(i.qty)}</td><td class="c">${esc(i.satuan)}</td><td>${esc(i.keterangan)}</td></tr>`).join('')+`</tbody></table><div class="psign"><div>Penerima<span></span></div><div>Hormat Kami<span></span>${esc(c.ttd)}</div></div>`;
 }
 return inv?x:`<div class="sj">${x}</div>`}
 
@@ -1360,9 +1360,9 @@ async function simpanPdf(){
   try{
     await muatPdfLib();
     body.classList.add('pdfmode');body.classList.toggle('pdfsj',sj);
-    await html2pdf().set({margin:sj?[5,10,5,10]:[12,8,12,8],filename:namaPdf(),image:{type:'jpeg',quality:.98},
+    await html2pdf().set({margin:sj?[5,5,5,5]:[12,8,12,8],filename:namaPdf(),image:{type:'jpeg',quality:.98},
       html2canvas:{scale:2,useCORS:true,scrollY:0,backgroundColor:'#ffffff'},
-      jsPDF:{unit:'mm',format:sj?[241.3,139.7]:'a4',orientation:sj?'landscape':'portrait'},
+      jsPDF:{unit:'mm',format:sj?[215.9,139.7]:'a4',orientation:sj?'landscape':'portrait'},
       pagebreak:{mode:['css','legacy'],avoid:['tr','.psign']}}).from(body).save();
   }catch(e){alert((e&&e.message)||'Gagal membuat PDF.')}
   finally{body.classList.remove('pdfmode','pdfsj');btn.textContent=teks;btn.disabled=false}
