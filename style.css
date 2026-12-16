@@ -195,3 +195,5 @@ html #content :is(.formgrid,.ivgrid,.byr-grid) .ddshow{justify-content:flex-star
 .byr-bulan-info{margin-top:10px;font-size:13px;color:#3d4c63;min-height:18px}.byr-bulan-info b{color:var(--navy)}
 @media(max-width:650px){.byr-bulan-isi label,.byr-bulan-isi label:nth-child(2){flex:1 1 45%}.byr-bulan-isi button{flex:1}}
 .byr-nomor{margin-top:16px;padding-top:14px;border-top:1px solid #dbe5f7}.byr-nomor textarea{margin-top:10px;min-height:64px;resize:vertical}
+/* Lebar isi A4 (210mm - margin 12mm kiri/kanan) saat membuat PDF */
+#printBody.pdfmode{width:186mm!important;max-width:none!important;min-height:0!important;margin:0!important;padding:0!important;box-shadow:none!important}

@@ -686,7 +686,7 @@ async function lihatBukti(btn){
   const id=btn.dataset.id,row=PAY_ROWS.find(x=>String(x.payment_id)===id),cetakBtn=document.querySelector('#printOverlay .ptool button');
   const cari=d=>(d||[]).find(x=>String(x.payment_id)===id);
   let co=CACHE.get(kunci('webPengaturan','getCompany'))?.v||{};
-  const tampil=(h,memuat)=>{$('printBody').innerHTML=pBukti(Object.assign({},row,h),co,memuat);cetakBtn.disabled=memuat};
+  const tampil=(h,memuat)=>{$('printBody').innerHTML=pBukti(Object.assign({},row,h),co,memuat);cetakBtn.disabled=memuat;$('pdfBtn').disabled=memuat};
   const lama=BUKTI.gen===GEN?cari(BUKTI.data):null;
   BUKTI_BUKA=id;tampil(lama,!lama);
   $('printOverlay').classList.remove('hidden');document.body.classList.add('printing');$('printOverlay').scrollTop=0;
@@ -945,7 +945,7 @@ function printButton(type,id){return ` <button class="alt" style="padding:3px 7p
 async function cetak(btn){const d=btn.dataset;if(MENYIMPAN.has(String(d.id))){alert('Masih disimpan. Tunggu sebentar.');return}btn.disabled=true;try{const [doc,co]=await Promise.all([api('webPrintDoc',TOKEN,d.type,d.id),api('webPengaturan',TOKEN,'getCompany').catch(()=>({}))]);
 doc.company=Object.assign({},doc.company,Object.fromEntries(Object.entries(co||{}).filter(x=>x[1])));showPrint(doc)}catch(e){alert(e.message)}finally{btn.disabled=false}}
 function showPrint(r){$('printBody').innerHTML=pHtml(r);$('printOverlay').classList.remove('hidden');document.body.classList.add('printing');$('printOverlay').scrollTop=0}
-function closePrint(){BUKTI_BUKA='';const c=document.querySelector('#printOverlay .ptool button');if(c)c.disabled=false;$('printOverlay').classList.add('hidden');document.body.classList.remove('printing')}
+function closePrint(){BUKTI_BUKA='';const c=document.querySelector('#printOverlay .ptool button');if(c)c.disabled=false;const p=$('pdfBtn');if(p)p.disabled=false;$('printOverlay').classList.add('hidden');document.body.classList.remove('printing')}
 function pTgl(s){const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]+'/'+m[1]:String(s||'')}
 function pNum(v){return Number(v||0).toLocaleString('id-ID',{maximumFractionDigits:2})}
 function pTerbilang(n){n=Math.round(Math.abs(Number(n)||0));const s=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
@@ -1310,3 +1310,31 @@ function plSaring(tetap){const q=$('pl_q').value.toLowerCase(),w=$('pl_w').value
   HAL.pel.page=halaman;halRender('pel')}
 
 restoreSession();
+
+/* ===== Simpan PDF (A4) dari tampilan cetak ===== */
+let PDF_LIB=null;
+function muatPdfLib(){
+  if(window.html2pdf)return Promise.resolve();
+  return PDF_LIB||(PDF_LIB=new Promise((ok,gagal)=>{const s=document.createElement('script');
+    s.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+    s.onload=ok;s.onerror=()=>{PDF_LIB=null;gagal(new Error('Pustaka PDF gagal dimuat. Periksa koneksi internet, lalu coba lagi.'))};
+    document.head.appendChild(s)}));
+}
+function namaPdf(){
+  const b=$('printBody'),judul=((b.querySelector('.pt')||{}).textContent||'Dokumen').trim(),
+    no=BUKTI_BUKA||((b.querySelector('.pinfo b')||{}).textContent||'').trim();
+  return (judul+' '+no).replace(/[\\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim()+'.pdf';
+}
+async function simpanPdf(){
+  const btn=$('pdfBtn'),body=$('printBody'),teks=btn.textContent;
+  btn.disabled=true;btn.textContent='Membuat PDF...';
+  try{
+    await muatPdfLib();
+    body.classList.add('pdfmode');
+    await html2pdf().set({margin:[12,12,12,12],filename:namaPdf(),image:{type:'jpeg',quality:.98},
+      html2canvas:{scale:2,useCORS:true,scrollY:0,backgroundColor:'#ffffff'},
+      jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
+      pagebreak:{mode:['css','legacy'],avoid:['tr','.psign']}}).from(body).save();
+  }catch(e){alert((e&&e.message)||'Gagal membuat PDF.')}
+  finally{body.classList.remove('pdfmode');btn.textContent=teks;btn.disabled=false}
+}
