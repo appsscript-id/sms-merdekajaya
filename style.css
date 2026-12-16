@@ -245,3 +245,16 @@ html body #printBody table th{background:#dce6f9!important;color:#0f1f3d!importa
 #printBody .sj table.pi th:nth-child(4){width:8%}
 #printBody .sj table.pi th:nth-child(5){width:9%}
 #printBody .sj table.pi th:nth-child(6){width:25%}
+/* ===== Invoice / Nota: kertas sama dengan Surat Jalan ===== */
+#printBody .sj.nota table.pi th{width:1%;white-space:nowrap}
+#printBody .sj.nota table.pi td{white-space:nowrap}
+#printBody .sj.nota table.pi th:nth-child(3){width:auto}
+#printBody .sj.nota table.pi td:nth-child(3):not([class]){white-space:normal}
+#printBody .sj.nota .pinfo table:first-child{max-width:50%;white-space:normal}
+#printBody .sj.nota .pinfo table:first-child td:first-child{white-space:nowrap}
+#printBody .sj.nota p{margin:5px 0}
+#printBody .sj.nota .psign{justify-content:flex-end}
+#printBody .sj.nota table.pi th,#printBody .sj.nota table.pi td{padding:3px 6px}
+#printBody .sj.nota p{margin:3px 0;line-height:1.25}
+#printBody .sj.nota .psign{margin-top:4px;break-inside:avoid}
+#printBody .sj.nota .psign span{margin-top:45px}
