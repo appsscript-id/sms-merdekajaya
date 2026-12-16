@@ -764,6 +764,7 @@ async function editBayar(btn){
 function simpanEditBayar(data){
   const e=EDIT_BAYAR,id=String(e.payment.payment_id);EDIT_BAYAR=null;
   simpanCepat({sheet:'Payments',page:'payments',idf:'payment_id',pend:id,nama:'perubahan pembayaran',
+   sukses:()=>{if(store('mj_page')==='payments'&&PL_TAB==='riwayat')listPage('payments')},
    ubah:rows=>rows.map(r=>{if(String(r.payment_id)!==id)return r;const x=Object.assign(r,data);delete x.allocations;return x}),
    kirim:t=>send('webUpdatePayment',t,id,data),
    buka:async()=>{const lagi={payment:Object.assign({},e.payment,data),invoices:e.invoices,allocations:data.allocations};formEdit(lagi);await notaEdit(lagi)}});
@@ -778,6 +779,7 @@ async function batalBayar(btn){
   const nota=((h&&h.allocations)||[]).map(a=>a.invoice_no),daftar=nota.slice(0,10).join(', ')+(nota.length>10?' dan '+(nota.length-10)+' lainnya':'');
   if(!await konfirmasi('Batalkan pembayaran '+row.nama_customer+' sebesar '+money(row.nominal)+(daftar?' untuk nota '+daftar:'')+'? Nota yang dibayar kembali menjadi tagihan.'))return;
   simpanCepat({sheet:'Payments',page:'payments',idf:'payment_id',pend:id,nama:'pembatalan pembayaran',
+   sukses:()=>{if(store('mj_page')==='payments'&&PL_TAB==='riwayat')listPage('payments')},
    ubah:rows=>rows.map(r=>String(r.payment_id)===id?Object.assign(r,{status:'BATAL'}):r),
    kirim:t=>send('webBatalPembayaran',t,id),
    buka:()=>listPage('payments')});
