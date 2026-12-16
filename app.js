@@ -671,7 +671,7 @@ function aksiBayar(r){
   if(String(r.payment_id).startsWith('TMP-'))return '<span class="muted">Menyimpan...</span>';
   const kecil='padding:4px 8px;font-size:11px',data=`data-id="${esc(r.payment_id)}" data-cust="${esc(r.customer_id)}"`;
   const admin=r.status==='POSTED'&&USER&&USER.role==='ADMIN';
-  return `<div style="display:flex;gap:6px;justify-content:center;align-items:center"><button class="alt" style="${kecil}" ${data} title="Lihat bukti pembayaran" aria-label="Lihat bukti pembayaran" onclick="lihatBukti(this)">${IKON_MATA}</button>`+
+  return `<div style="display:flex;gap:6px;justify-content:center;align-items:center"><button class="alt" style="${kecil}" ${data} title="Lihat rincian pembayaran" aria-label="Lihat rincian pembayaran" onclick="lihatBukti(this)">${IKON_MATA}</button>`+
     (admin?`<button class="alt" style="${kecil}" ${data} onclick="editBayar(this)">Edit</button><button class="danger" style="${kecil}" ${data} onclick="batalBayar(this)">Batalkan</button>`:'')+'</div>';
 }
 async function lihatBukti(btn){const d=btn.dataset;btn.disabled=true;
@@ -684,16 +684,21 @@ function pBukti(p,co){
   const c=Object.assign({nama:'CV. MERDEKA JAYA'},co),batal=p.status!=='POSTED';
   const pot=POTONGAN.filter(x=>Number(p[x[0]])).map(x=>{const v=Number(p[x[0]]);return [x[0]==='potongan_selisih'?'Selisih (uang '+(v<0?'lebih':'kurang')+')':x[1],v]});
   const total=Number(p.nominal||0)+potongan(p),nota=p.allocations||[];
-  const baris=(a,v,tebal)=>`<tr><td colspan="2" class="r">${tebal?'<b>'+a+'</b>':a}</td><td class="r">${tebal?'<b>'+money(v)+'</b>':money(v)}</td></tr>`;
-  return `<div class="pk"><b>${esc(c.nama)}</b>${esc(c.alamat||'')}<br>${c.telp?'Telp. '+esc(c.telp):''}${c.npwp?' &nbsp; NPWP: '+esc(c.npwp):''}</div>
-  <div class="pt">BUKTI PEMBAYARAN${batal?' (DIBATALKAN)':''}</div>
-  <div class="pinfo"><table>${pRow('No. Bukti',p.payment_id)}${pRow('Tanggal',pTgl(p.tanggal_bayar))}${pRow('Metode',p.metode)}${pRow('Referensi',p.referensi_bukti)}</table><table><tr><td>Diterima dari</td></tr><tr><td><b>${esc(p.nama_customer)}</b></td></tr></table></div>
-  <table class="pi"><thead><tr><th>No</th><th>No. Nota</th><th class="r">Jumlah Dibayar</th></tr></thead><tbody>
-  ${nota.map((a,i)=>`<tr><td>${i+1}</td><td>${esc(a.invoice_no)}</td><td class="r">${money(a.nominal_alokasi)}</td></tr>`).join('')||'<tr><td colspan="3">Rincian nota sudah dilepas karena pembayaran dibatalkan.</td></tr>'}
-  ${nota.length?baris('Total nota dibayar',total):''}${pot.map(x=>baris(esc(x[0]),x[1])).join('')}${baris('UANG DITERIMA',p.nominal,true)}</tbody></table>
+  // Daftar nota dibagi ke samping (urut ke bawah) agar muat satu halaman.
+  const kolom=nota.length>30?3:nota.length>12?2:1,isi=Math.ceil(nota.length/kolom)||1;
+  const tabel=Array.from({length:kolom},(_,k)=>`<table class="pi"><thead><tr><th class="c">No</th><th class="c">No. Nota</th><th class="r">Jumlah (Rp)</th></tr></thead><tbody>${nota.slice(k*isi,(k+1)*isi).map((a,i)=>`<tr><td class="c">${k*isi+i+1}</td><td class="c">${esc(a.invoice_no)}</td><td class="r">${pNum(Math.round(a.nominal_alokasi))}</td></tr>`).join('')}</tbody></table>`).join('');
+  const baris=(a,v,k='')=>`<div class="${k}"><span>${a}</span><b>${money(v)}</b></div>`;
+  return `<style>.pr-kol{display:grid;gap:10px;align-items:start;padding-right:1px}#printBody .pr-kol table{width:100%;margin:0}#printBody .pr-kol :is(th,td){padding:3px 5px;font-size:11px;line-height:1.25}#printBody .pr-kol .c{text-align:center}#printBody .pr-kol .r{text-align:right}
+  .pr-total{margin:12px 0 0 auto;max-width:340px;font-size:12px;break-inside:avoid}.pr-total div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.pr-total .tot{border-top:2px solid #000;margin-top:3px;padding-top:6px;font-size:14px;font-weight:bold}.pr-akhir{break-inside:avoid}
+  @media screen and (max-width:600px){.pr-kol{grid-template-columns:1fr!important}}</style>
+  <div class="pr"><div class="pk"><b>${esc(c.nama)}</b>${esc(c.alamat||'')}<br>${c.telp?'Telp. '+esc(c.telp):''}${c.npwp?' &nbsp; NPWP: '+esc(c.npwp):''}</div>
+  <div class="pt">RINCIAN PEMBAYARAN${batal?' (DIBATALKAN)':''}</div>
+  <div class="pinfo"><table>${pRow('No. Bukti',p.payment_id)}${pRow('Tanggal',pTgl(p.tanggal_bayar))}${pRow('Metode',p.metode)}${pRow('Referensi',p.referensi_bukti)}</table><table><tr><td>Diterima dari</td></tr><tr><td><b>${esc(p.nama_customer)}</b></td></tr>${nota.length?`<tr><td>Jumlah nota: ${nota.length}</td></tr>`:''}</table></div>
+  ${nota.length?`<div class="pr-kol" style="grid-template-columns:repeat(${kolom},minmax(0,1fr))">${tabel}</div>`:'<p>Rincian nota sudah dilepas karena pembayaran dibatalkan.</p>'}
+  <div class="pr-akhir"><div class="pr-total">${nota.length?baris('Total nota dibayar',total):''}${pot.map(x=>baris(esc(x[0]),x[1])).join('')}${baris('UANG DITERIMA',p.nominal,'tot')}</div>
   <p>Terbilang: <i>${esc(pTerbilang(p.nominal))}</i></p>
   ${p.keterangan_potongan?`<p>Keterangan potongan: ${esc(p.keterangan_potongan)}</p>`:''}
-  <div class="psign"><div>Penyetor<span></span></div><div>Penerima<span></span>${esc(c.ttd||'')}</div></div>`;
+  <div class="psign"><div>Penyetor<span></span></div><div>Penerima<span></span>${esc(c.ttd||'')}</div></div></div></div>`;
 }
 async function editBayar(btn){const d=btn.dataset;btn.disabled=true;
   try{const e=await send('webGetPaymentEdit',TOKEN,d.id),p=e.payment;
