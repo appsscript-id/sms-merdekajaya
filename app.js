@@ -706,15 +706,15 @@ function pBukti(p,co,memuat){
   const baris=(a,v,k='')=>`<div class="${k}"><span>${a}</span><b>${money(v)}</b></div>`;
   return `<style>.pr-kol{display:grid;gap:10px;align-items:start;padding-right:1px}#printBody .pr-kol table{width:100%;margin:0}#printBody .pr-kol :is(th,td){padding:3px 5px;font-size:11px;line-height:1.25}#printBody .pr-kol .c{text-align:center}#printBody .pr-kol .r{text-align:right}#printBody .pr-kol table.pi th{text-align:center}
   @media screen and (min-width:820px){#printBody:has(.pr){max-width:210mm;min-height:297mm;padding:12mm}}@media print{@page{size:A4 portrait;margin:12mm}}
-  .pr-total{margin:28px 1px 0 auto;max-width:340px;font-size:12px;border:1px solid #000;break-inside:avoid}.pr-total div{display:flex;justify-content:space-between;gap:12px;padding:4px 10px}.pr-total div:first-child{padding-top:7px}.pr-total .tot{border-top:1px solid #000;margin-top:3px;padding:7px 10px;font-size:14px;font-weight:bold}.pr-akhir{break-inside:avoid}
+  .pr-bawah{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-start;margin-top:28px}.pr-ket{flex:1 1 220px;line-height:1.5}.pr-ket p{margin:0 0 10px}.pr-total{flex:0 1 340px;margin:0 1px 0 auto;font-size:12px;border:1px solid #000;break-inside:avoid}.pr-total div{display:flex;justify-content:space-between;gap:12px;padding:4px 10px}.pr-total div:first-child{padding-top:7px}.pr-total .tot{border-top:1px solid #000;margin-top:3px;padding:7px 10px;font-size:14px;font-weight:bold}.pr-akhir{break-inside:avoid}
   @media screen and (max-width:600px){.pr-kol{grid-template-columns:1fr!important}}</style>
   <div class="pr"><div class="pk"><b>${esc(c.nama)}</b>${esc(c.alamat||'')}<br>${c.telp?'Telp. '+esc(c.telp):''}${c.npwp?' &nbsp; NPWP: '+esc(c.npwp):''}</div>
   <div class="pt">RINCIAN PEMBAYARAN${batal?' (DIBATALKAN)':''}</div>
   <div class="pinfo"><table>${pRow('No. Bukti',p.payment_id)}${pRow('Tanggal',pTgl(p.tanggal_bayar))}${pRow('Metode',p.metode)}${pRow('Referensi',p.referensi_bukti)}</table><table><tr><td>Diterima dari</td></tr><tr><td><b>${esc(p.nama_customer)}</b></td></tr>${nota.length?`<tr><td>Jumlah nota: ${nota.length}</td></tr>`:''}</table></div>
   ${nota.length?`<div class="pr-kol" style="grid-template-columns:repeat(${kolom},minmax(0,1fr))">${tabel}</div>`:`<p>${memuat?'Memuat daftar nota...':'Rincian nota sudah dilepas karena pembayaran dibatalkan.'}</p>`}
-  <div class="pr-akhir"><div class="pr-total">${nota.length?baris('Total nota dibayar',total):''}${pot.map(x=>baris(esc(x[0]),x[1])).join('')}${baris('UANG DITERIMA',p.nominal,'tot')}</div>
-  <p>Terbilang: <i>${esc(pTerbilang(p.nominal))}</i></p>
-  ${p.keterangan_potongan?`<p>Keterangan potongan: ${esc(p.keterangan_potongan)}</p>`:''}</div></div>`;
+  <div class="pr-akhir pr-bawah"><div class="pr-total" style="order:2">${nota.length?baris('Total nota dibayar',total):''}${pot.map(x=>baris(esc(x[0]),x[1])).join('')}${baris('UANG DITERIMA',p.nominal,'tot')}</div>
+  <div class="pr-ket" style="order:1"><p>Terbilang: <i>${esc(pTerbilang(p.nominal))}</i></p>
+  ${p.keterangan_potongan?`<p>Keterangan potongan: ${esc(p.keterangan_potongan)}</p>`:''}</div></div></div>`;
 }
 // Susun data edit dari yang sudah ada di browser; null bila belum lengkap (lalu diambil dari server).
 function editDariData(p){
