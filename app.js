@@ -527,7 +527,7 @@ async function loadPaymentInvoices(){
       <td><input class="p_alloc" data-id="${esc(x.invoice_id)}" type="text" inputmode="decimal" data-angka placeholder="0" disabled oninput="updatePaymentAllocationTotal()"></td>
     </tr>`).join('')}
     </tbody></table></div>`;
-    paymentBulanBuat();
+    paymentBulanBuat();paymentNomorBuat();
     updatePaymentAllocationTotal();
   }catch(e){el.textContent='Gagal memuat Invoice: '+e.message;}
 }
@@ -561,6 +561,44 @@ function paymentBulanCentang(lepas){
   const b=$('pb_bulan').value;if(!b)return;
   notaBulan($('pb_tahun').value,b==='*'?'':b).forEach(x=>x.checked=!lepas);paymentSelectionChanged();
 }
+// Centang nota dari daftar nomor yang ditempel. Rentang ditulis 45-47; nomor berhuruf ditulis apa adanya (1985A).
+function paymentNomorBuat(){
+  $('p_bulan').insertAdjacentHTML('beforeend',`<div class="byr-nomor"><div class="byr-bulan-kop"><b>Centang dari daftar nomor nota</b><span>Tempel nomor nota (pisahkan dengan koma, spasi, atau baris baru). Rentang boleh ditulis 45-47.</span></div>
+  <textarea id="pn_teks" rows="3" placeholder="Contoh: 13, 45-47, 58-60, 74-75, 81" oninput="paymentNomorInfo()"></textarea>
+  <div class="byr-bulan-isi"><button type="button" id="pn_centang" onclick="paymentNomorCentang()">Centang</button><button type="button" class="alt" id="pn_lepas" onclick="paymentNomorCentang(true)">Lepas</button></div><div class="byr-bulan-info" id="pn_info"></div></div>`);
+  paymentNomorInfo();
+}
+function paymentNomorCocok(){
+  const teks=($('pn_teks')?.value||'').toUpperCase().replace(/\s*[-–—]\s*/g,'-');
+  const minta=[],salah=[],lihat=new Set();
+  const tambah=n=>{if(!lihat.has(n)){lihat.add(n);minta.push(n)}};
+  teks.split(/[\s,;]+/).filter(Boolean).forEach(t=>{
+    let m;
+    if(/^\d+[A-Z]?$/.test(t))tambah(t);
+    else if((m=t.match(/^(\d+)-(\d+)$/))&&Number(m[1])<=Number(m[2])&&Number(m[2])-Number(m[1])<=5000){for(let i=Number(m[1]);i<=Number(m[2]);i++)tambah(String(i))}
+    else salah.push(t);
+  });
+  const baris=new Map();
+  document.querySelectorAll('.byr-tabel tbody tr').forEach(r=>baris.set(String(r.dataset.no).toUpperCase(),r.querySelector('.p_check')));
+  const ketemu=[],tidakAda=[];
+  minta.forEach(n=>baris.has(n)?ketemu.push(baris.get(n)):tidakAda.push(n));
+  const sisa=ketemu.reduce((s,c)=>s+Number(PAYMENT_INVOICES.find(v=>String(v.invoice_id)===c.value)?.balance||0),0);
+  return {minta,salah,ketemu,tidakAda,sisa};
+}
+function paymentNomorInfo(){
+  const el=$('pn_info');if(!el)return;
+  const h=paymentNomorCocok();
+  $('pn_centang').disabled=$('pn_lepas').disabled=!h.ketemu.length;
+  if(!h.minta.length&&!h.salah.length){el.textContent='';return}
+  let t=`<b>${h.ketemu.length}</b> nota ditemukan di daftar · sisa tagihan <b>${money(h.sisa)}</b> · ${h.ketemu.filter(c=>c.checked).length} sudah tercentang`;
+  if(h.tidakAda.length)t+=`<br>Tidak ada di daftar (sudah lunas atau milik pelanggan lain): ${esc(h.tidakAda.slice(0,30).join(', ')+(h.tidakAda.length>30?' dan '+(h.tidakAda.length-30)+' lainnya':''))}`;
+  if(h.salah.length)t+=`<br>Tidak terbaca: ${esc(h.salah.join(', '))}`;
+  el.innerHTML=t;
+}
+function paymentNomorCentang(lepas){
+  const h=paymentNomorCocok();if(!h.ketemu.length)return;
+  h.ketemu.forEach(c=>c.checked=!lepas);paymentSelectionChanged();
+}
 // Nota yang dicentang langsung terisi sebesar sisa tagihannya.
 function paymentSelectionChanged(){
   document.querySelectorAll('.p_check').forEach(ch=>{
@@ -569,7 +607,7 @@ function paymentSelectionChanged(){
     if(!ch.checked)input.value='';
     else if(!input.value){const inv=PAYMENT_INVOICES.find(x=>String(x.invoice_id)===ch.value);input.value=angkaTeks(inv.balance)}
   });
-  if($('pb_bulan'))paymentBulanInfo();updatePaymentAllocationTotal();
+  if($('pb_bulan'))paymentBulanInfo();if($('pn_info'))paymentNomorInfo();updatePaymentAllocationTotal();
 }
 function nilaiPot(id){const v=angka($(id).value);return id==='potongan_selisih'&&$('selisih_arah').value==='lebih'?-v:v}
 function paymentHitung(){
