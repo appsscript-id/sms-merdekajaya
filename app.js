@@ -206,7 +206,7 @@ customers:{name:'Data Pelanggan',cols:[['Nama','nama'],['Alamat','alamat'],['Kel
 drivers:{name:'Data Sopir',cols:[['Nama Sopir','nama_sopir'],['Status','status']],add:'driver'},
 deliveries:{name:'Surat Jalan',cols:[['No. Surat Jalan','delivery_no'],['Tanggal','tanggal'],['Pelanggan','customer_name'],['PO','customer_po'],['Sopir','driver_name'],['Wilayah','wilayah'],['Status','status']]},
 invoices:{name:'Invoice / Nota',cols:[['No. Invoice','invoice_no'],['Tanggal','tanggal'],['Pelanggan','customer_name'],['Jenis','jenis'],['Wilayah','wilayah'],['Status','status']]},
-payments:{name:'Pembayaran',cols:[['Tanggal','tanggal_bayar'],['Pelanggan','nama_customer'],['Metode','metode'],['Uang Diterima','nominal'],['Potongan / Selisih','potongan'],['Referensi','referensi_bukti'],['Status','status'],['Aksi','aksi']]}
+payments:{name:'Pembayaran',cols:[['No. Bukti','no_bukti'],['Tanggal','tanggal_bayar'],['Pelanggan','nama_customer'],['Metode','metode'],['Uang Diterima','nominal'],['Potongan / Selisih','potongan'],['Referensi','referensi_bukti'],['Status','status'],['Aksi','aksi']]}
 }[page];let btn=page==='deliveries'?`<button onclick="deliveryForm()">+ Buat Surat Jalan</button>`:page==='invoices'?`<button onclick="invoiceForm()">+ Buat Invoice / Nota</button>`:page==='payments'?`<div style="display:flex;gap:8px;flex-wrap:wrap">${USER&&USER.role==='ADMIN'?'<button class="alt" onclick="pelunasanAwal()">✓ Pelunasan Awal</button>':''}<button onclick="paymentForm()">+ Catat Pembayaran</button></div>`:cfg.add?`<button onclick="masterForm('${cfg.add}')">+ Tambah ${cfg.add==='customer'?'Pelanggan':'Sopir'}</button>`:'';let body=rows.slice(0,1000).map(r=>'<tr>'+cfg.cols.map(c=>`<td>${esc(c[1]==='nominal'?money(r[c[1]]):/^tanggal/.test(c[1])?pTgl(r[c[1]]):r[c[1]])}${c[1]==='delivery_no'?renumberButton('SURAT_JALAN',r.delivery_id,r.delivery_no)+printButton('SURAT_JALAN',r.delivery_id):c[1]==='invoice_no'?renumberButton('INVOICE',r.invoice_id,r.invoice_no)+printButton('INVOICE',r.invoice_id):c[1]==='aksi'?aksiBayar(r):''}</td>`).join('')+'</tr>').join('');$('content').innerHTML=header(cfg.name,`${rows.length.toLocaleString('id-ID')} data ditemukan.`,btn)+(page==='payments'?tabBayar():'')+`<div class="panel"><div class="toolbar"><input id="q" placeholder="Cari data..." oninput="filterRows()"><button class="alt" onclick="segarkan();listPage('${page}')">Muat ulang</button></div><div class="tablewrap"><table><thead><tr>${cfg.cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody id="rows">${body||`<tr><td class="empty" colspan="${cfg.cols.length}">Belum ada data.</td></tr>`}</tbody></table></div></div>`}catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
 // Isian otomatis hanya dikirim bila user mengubahnya, agar server memilih nomor terbaru.
 // Nomor tampil seketika dari ingatan/daftar terakhir, lalu dicocokkan dengan server.
@@ -656,7 +656,8 @@ async function savePayment(){
   const tmp='TMP-'+Date.now(),kInv=kunci('webList',SHEETS.invoices),invLama=CACHE.get(kInv)&&CACHE.get(kInv).v;
   const sn={p_date:data.tanggal_bayar,p_customer:String(customer.customer_id),p_method:data.metode,p_amount:$('p_amount').value,p_ref:data.referensi_bukti,selisih_arah:$('selisih_arah').value,p_potnote:data.keterangan_potongan,...Object.fromEntries(POTONGAN.map(x=>[x[0],$(x[0]).value]))};
   const row={payment_id:tmp,tanggal_bayar:data.tanggal_bayar,customer_id:data.customer_id,nama_customer:data.nama_customer,metode:data.metode,nominal:amount,referensi_bukti:data.referensi_bukti,keterangan:data.keterangan,...pot,status:'POSTED'};
-  simpanCepat({sheet:'Payments',page:'payments',idf:'payment_id',tmp,pend:tmp,tukar:true,nama:'pembayaran',
+  simpanCepat({sheet:'Payments',page:'payments',idf:'payment_id',noF:'no_bukti',tmp,pend:tmp,tukar:true,nama:'pembayaran',
+   sukses:()=>{if(store('mj_page')==='payments'&&PL_TAB==='riwayat')listPage('payments')},
    ubah:rows=>rows.concat([row]),
    lain:()=>{if(invLama)isiCache(kInv,invLama.map(r=>{const a=allocations.find(x=>String(x.invoice_id)===String(r.invoice_id));if(!a)return r;const inv=PAYMENT_INVOICES.find(x=>String(x.invoice_id)===String(a.invoice_id));return Object.assign({},r,{status:Number(inv.balance||0)-a.nominal_alokasi<=0.009?'LUNAS':'BAYAR SEBAGIAN'})}))},
    urung:()=>{if(invLama)isiCache(kInv,invLama)},
@@ -710,7 +711,7 @@ function pBukti(p,co,memuat){
   @media screen and (max-width:600px){.pr-kol{grid-template-columns:1fr!important}}</style>
   <div class="pr"><div class="pk"><b>${esc(c.nama)}</b>${esc(c.alamat||'')}<br>${c.telp?'Telp. '+esc(c.telp):''}${c.npwp?' &nbsp; NPWP: '+esc(c.npwp):''}</div>
   <div class="pt">RINCIAN PEMBAYARAN${batal?' (DIBATALKAN)':''}</div>
-  <div class="pinfo"><table>${pRow('No. Bukti',p.payment_id)}${pRow('Tanggal',pTgl(p.tanggal_bayar))}${pRow('Metode',p.metode)}${pRow('Referensi',p.referensi_bukti)}</table><table><tr><td>Diterima dari</td></tr><tr><td><b>${esc(p.nama_customer)}</b></td></tr>${nota.length?`<tr><td>Jumlah nota: ${nota.length}</td></tr>`:''}</table></div>
+  <div class="pinfo"><table>${pRow('No. Bukti',p.no_bukti||p.payment_id)}${pRow('Tanggal',pTgl(p.tanggal_bayar))}${pRow('Metode',p.metode)}${pRow('Referensi',p.referensi_bukti)}</table><table><tr><td>Diterima dari</td></tr><tr><td><b>${esc(p.nama_customer)}</b></td></tr>${nota.length?`<tr><td>Jumlah nota: ${nota.length}</td></tr>`:''}</table></div>
   ${nota.length?`<div class="pr-kol" style="grid-template-columns:repeat(${kolom},minmax(0,1fr))">${tabel}</div>`:`<p>${memuat?'Memuat daftar nota...':'Rincian nota sudah dilepas karena pembayaran dibatalkan.'}</p>`}
   <div class="pr-akhir pr-bawah"><div class="pr-total" style="order:2">${nota.length?baris('Total nota dibayar',total):''}${pot.map(x=>baris(esc(x[0]),x[1])).join('')}${baris('UANG DITERIMA',p.nominal,'tot')}</div>
   <div class="pr-ket" style="order:1"><p>Terbilang: <i>${esc(pTerbilang(p.nominal))}</i></p>
@@ -1322,7 +1323,7 @@ function muatPdfLib(){
 }
 function namaPdf(){
   const b=$('printBody'),judul=((b.querySelector('.pt')||{}).textContent||'Dokumen').trim(),
-    no=BUKTI_BUKA||((b.querySelector('.pinfo b')||{}).textContent||'').trim();
+    no=((b.textContent.match(/No\. Bukti\s*:\s*(\S+)/)||[])[1])||BUKTI_BUKA||((b.querySelector('.pinfo b')||{}).textContent||'').trim();
   return (judul+' '+no).replace(/[\\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim()+'.pdf';
 }
 async function simpanPdf(){
