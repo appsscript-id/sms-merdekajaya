@@ -201,7 +201,7 @@ function metric(t,v){return `<div class="metric"><small>${t}</small><strong>${Nu
 // Menu Pembayaran punya dua tab: riwayat pembayaran dan kartu piutang.
 let PL_TAB='riwayat';
 function tabBayar(){return `<div class="dl-chips" style="margin:0 0 14px"><button class="alt ${PL_TAB==='riwayat'?'on':''}" onclick="listPage('payments')">Riwayat Pembayaran</button><button class="alt ${PL_TAB==='piutang'?'on':''}" onclick="kartuPiutang()">Kartu Piutang</button></div>`}
-async function listPage(page){if(page==='payments')PL_TAB='riwayat';if(DOCS[page])return listDocs(page);if(page==='customers')return listPelanggan();$('content').innerHTML='<div class="muted">Mengambil data...</div>';try{let rows=await api('webList',TOKEN,SHEETS[page]);if(page==='payments'&&(PL_TAB!=='riwayat'||store('mj_page')!=='payments'))return;if(page==='payments')rows=(PAY_ROWS=rows).map(r=>Object.assign({},r,{potongan:money(potongan(r))}));let cfg={
+async function listPage(page){if(page==='payments')PL_TAB='riwayat';if(DOCS[page])return listDocs(page);if(page==='customers')return listPelanggan();$('content').innerHTML='<div class="muted">Mengambil data...</div>';try{let rows=await api('webList',TOKEN,SHEETS[page]);if(page==='payments'&&(PL_TAB!=='riwayat'||store('mj_page')!=='payments'))return;if(page==='payments'){ambilBukti().catch(()=>{});api('webPengaturan',TOKEN,'getCompany').catch(()=>{})}if(page==='payments')rows=(PAY_ROWS=rows).map(r=>Object.assign({},r,{potongan:money(potongan(r))}));let cfg={
 customers:{name:'Data Pelanggan',cols:[['Nama','nama'],['Alamat','alamat'],['Kel/Kec','kel_kec'],['Kota','kota'],['Wilayah','wilayah'],['Status','status']],add:'customer'},
 drivers:{name:'Data Sopir',cols:[['Nama Sopir','nama_sopir'],['Status','status']],add:'driver'},
 deliveries:{name:'Surat Jalan',cols:[['No. Surat Jalan','delivery_no'],['Tanggal','tanggal'],['Pelanggan','customer_name'],['PO','customer_po'],['Sopir','driver_name'],['Wilayah','wilayah'],['Status','status']]},
@@ -674,13 +674,29 @@ function aksiBayar(r){
   return `<div style="display:flex;gap:6px;justify-content:center;align-items:center"><button class="alt" style="${kecil}" ${data} title="Lihat rincian pembayaran" aria-label="Lihat rincian pembayaran" onclick="lihatBukti(this)">${IKON_MATA}</button>`+
     (admin?`<button class="alt" style="${kecil}" ${data} onclick="editBayar(this)">Edit</button><button class="danger" style="${kecil}" ${data} onclick="batalBayar(this)">Batalkan</button>`:'')+'</div>';
 }
-async function lihatBukti(btn){const d=btn.dataset;btn.disabled=true;
-  try{const [riwayat,co]=await Promise.all([api('webPaymentHistory',TOKEN,d.cust),api('webPengaturan',TOKEN,'getCompany').catch(()=>({}))]);
-    const h=riwayat.find(x=>String(x.payment_id)===d.id);if(!h)throw new Error('Pembayaran tidak ditemukan. Klik Muat ulang.');
-    const p=Object.assign({},PAY_ROWS.find(x=>String(x.payment_id)===d.id),h);
-    $('printBody').innerHTML=pBukti(p,co||{});$('printOverlay').classList.remove('hidden');document.body.classList.add('printing');$('printOverlay').scrollTop=0;
-  }catch(e){alert(e.message)}finally{btn.disabled=false}}
-function pBukti(p,co){
+// Rincian diambil sejak halaman Pembayaran dibuka, agar tombol mata langsung menampilkannya.
+let BUKTI={gen:-1,data:null,janji:null},BUKTI_BUKA='';
+function ambilBukti(){
+  if(BUKTI.gen!==GEN)BUKTI={gen:GEN,data:null,janji:null};
+  const b=BUKTI;
+  if(!b.janji)b.janji=api('webPaymentHistory',TOKEN,'').then(v=>b.data=v).finally(()=>b.janji=null);
+  return b.janji;
+}
+async function lihatBukti(btn){
+  const id=btn.dataset.id,row=PAY_ROWS.find(x=>String(x.payment_id)===id),cetakBtn=document.querySelector('#printOverlay .ptool button');
+  const cari=d=>(d||[]).find(x=>String(x.payment_id)===id);
+  let co=CACHE.get(kunci('webPengaturan','getCompany'))?.v||{};
+  const tampil=(h,memuat)=>{$('printBody').innerHTML=pBukti(Object.assign({},row,h),co,memuat);cetakBtn.disabled=memuat};
+  const lama=BUKTI.gen===GEN?cari(BUKTI.data):null;
+  BUKTI_BUKA=id;tampil(lama,!lama);
+  $('printOverlay').classList.remove('hidden');document.body.classList.add('printing');$('printOverlay').scrollTop=0;
+  try{const [riwayat,c]=await Promise.all([ambilBukti(),api('webPengaturan',TOKEN,'getCompany').catch(()=>co)]);
+    if(BUKTI_BUKA!==id)return;
+    const h=cari(riwayat);if(!h)throw new Error('Pembayaran tidak ditemukan. Klik Muat ulang.');
+    co=c||{};tampil(h,false);
+  }catch(e){if(BUKTI_BUKA===id&&!lama){closePrint();alert(e.message)}}
+}
+function pBukti(p,co,memuat){
   const c=Object.assign({nama:'CV. MERDEKA JAYA'},co),batal=p.status!=='POSTED';
   const pot=POTONGAN.filter(x=>Number(p[x[0]])).map(x=>{const v=Number(p[x[0]]);return [x[0]==='potongan_selisih'?'Selisih (uang '+(v<0?'lebih':'kurang')+')':x[1],v]});
   const total=Number(p.nominal||0)+potongan(p),nota=p.allocations||[];
@@ -694,11 +710,10 @@ function pBukti(p,co){
   <div class="pr"><div class="pk"><b>${esc(c.nama)}</b>${esc(c.alamat||'')}<br>${c.telp?'Telp. '+esc(c.telp):''}${c.npwp?' &nbsp; NPWP: '+esc(c.npwp):''}</div>
   <div class="pt">RINCIAN PEMBAYARAN${batal?' (DIBATALKAN)':''}</div>
   <div class="pinfo"><table>${pRow('No. Bukti',p.payment_id)}${pRow('Tanggal',pTgl(p.tanggal_bayar))}${pRow('Metode',p.metode)}${pRow('Referensi',p.referensi_bukti)}</table><table><tr><td>Diterima dari</td></tr><tr><td><b>${esc(p.nama_customer)}</b></td></tr>${nota.length?`<tr><td>Jumlah nota: ${nota.length}</td></tr>`:''}</table></div>
-  ${nota.length?`<div class="pr-kol" style="grid-template-columns:repeat(${kolom},minmax(0,1fr))">${tabel}</div>`:'<p>Rincian nota sudah dilepas karena pembayaran dibatalkan.</p>'}
+  ${nota.length?`<div class="pr-kol" style="grid-template-columns:repeat(${kolom},minmax(0,1fr))">${tabel}</div>`:`<p>${memuat?'Memuat daftar nota...':'Rincian nota sudah dilepas karena pembayaran dibatalkan.'}</p>`}
   <div class="pr-akhir"><div class="pr-total">${nota.length?baris('Total nota dibayar',total):''}${pot.map(x=>baris(esc(x[0]),x[1])).join('')}${baris('UANG DITERIMA',p.nominal,'tot')}</div>
   <p>Terbilang: <i>${esc(pTerbilang(p.nominal))}</i></p>
-  ${p.keterangan_potongan?`<p>Keterangan potongan: ${esc(p.keterangan_potongan)}</p>`:''}
-  <div class="psign"><div>Penyetor<span></span></div><div>Penerima<span></span>${esc(c.ttd||'')}</div></div></div></div>`;
+  ${p.keterangan_potongan?`<p>Keterangan potongan: ${esc(p.keterangan_potongan)}</p>`:''}</div></div>`;
 }
 async function editBayar(btn){const d=btn.dataset;btn.disabled=true;
   try{const e=await send('webGetPaymentEdit',TOKEN,d.id),p=e.payment;
@@ -891,7 +906,7 @@ function printButton(type,id){return ` <button class="alt" style="padding:3px 7p
 async function cetak(btn){const d=btn.dataset;if(MENYIMPAN.has(String(d.id))){alert('Masih disimpan. Tunggu sebentar.');return}btn.disabled=true;try{const [doc,co]=await Promise.all([api('webPrintDoc',TOKEN,d.type,d.id),api('webPengaturan',TOKEN,'getCompany').catch(()=>({}))]);
 doc.company=Object.assign({},doc.company,Object.fromEntries(Object.entries(co||{}).filter(x=>x[1])));showPrint(doc)}catch(e){alert(e.message)}finally{btn.disabled=false}}
 function showPrint(r){$('printBody').innerHTML=pHtml(r);$('printOverlay').classList.remove('hidden');document.body.classList.add('printing');$('printOverlay').scrollTop=0}
-function closePrint(){$('printOverlay').classList.add('hidden');document.body.classList.remove('printing')}
+function closePrint(){BUKTI_BUKA='';const c=document.querySelector('#printOverlay .ptool button');if(c)c.disabled=false;$('printOverlay').classList.add('hidden');document.body.classList.remove('printing')}
 function pTgl(s){const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]+'/'+m[1]:String(s||'')}
 function pNum(v){return Number(v||0).toLocaleString('id-ID',{maximumFractionDigits:2})}
 function pTerbilang(n){n=Math.round(Math.abs(Number(n)||0));const s=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
