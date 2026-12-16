@@ -200,10 +200,10 @@ function dbAnalisa(r){const t=new Date(),bulan=[...Array(6)].map((_,i)=>{const d
   const sj=baru(r.deliveries||[],'tanggal'),byr=baru(pay,'tanggal_bayar');
   const judul=(j,sub,page,tombol)=>`<div class="db-judul"><div><b>${j}</b><small>${sub}</small></div>${page?`<button onclick="dbBuka('${page}')">${tombol}</button>`:''}</div>`;
   $('dbAnalisa').innerHTML=`<div class="db-kpis">
+      ${kpi('ungu','Penjualan bulan lalu (sebelum PPN)',money(lalu.jual),lalu.nota.toLocaleString('id-ID')+' nota')}
       ${kpi('biru','Penjualan bulan ini (sebelum PPN)',money(kini.jual),tren(kini.jual,lalu.jual))}
-      ${kpi('hijau','Pembayaran diterima bulan ini',money(kini.bayar),tren(kini.bayar,lalu.bayar))}
-      ${kpi('merah','Belum terbayar (termasuk PPN)',money(piutang),belum.length+' nota belum lunas, 6 bulan terakhir')}
-      ${kpi('ungu','Nota bulan ini',kini.nota.toLocaleString('id-ID'),kini.nota?'Rata-rata '+money(Math.round(kini.jual/kini.nota))+' per nota':'Belum ada nota bulan ini')}</div>
+      ${kpi('jingga','Piutang lebih dari 60 hari',money(umur[2][2]+umur[3][2]),(umur[2][3]+umur[3][3])+' nota perlu ditagih')}
+      ${kpi('merah','Piutang belum terbayar (termasuk PPN)',money(piutang),belum.length+' nota belum lunas, 6 bulan terakhir')}</div>
     <div class="db-utama"><div class="db-card">${judul('Penjualan &amp; pembayaran','6 bulan terakhir · penjualan sebelum PPN')}
       <div class="db-legenda"><span><i class="jual"></i>Penjualan</span><span><i class="bayar"></i>Pembayaran</span></div>
       <div class="db-grafik"><div class="db-sumbu">${[1,.75,.5,.25,0].map(f=>`<span>${dbRingkas(atas*f)}</span>`).join('')}</div>
