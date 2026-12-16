@@ -239,3 +239,9 @@ html body #printBody table th{background:#dce6f9!important;color:#0f1f3d!importa
 #printBody .sj .pinfo table:first-child td:first-child{padding-right:10px}
 .ttk{margin-right:.3em}
 #printBody .sj .ttk{display:inline-block;width:14px;margin-right:0}
+/* Lebar kolom Surat Jalan: sisa lebar untuk Uraian */
+#printBody .sj table.pi th:nth-child(1){width:6%}
+#printBody .sj table.pi th:nth-child(3){width:12%}
+#printBody .sj table.pi th:nth-child(4){width:8%}
+#printBody .sj table.pi th:nth-child(5){width:9%}
+#printBody .sj table.pi th:nth-child(6){width:25%}
