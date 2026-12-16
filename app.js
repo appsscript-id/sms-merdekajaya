@@ -973,7 +973,7 @@ function printButton(type,id){return ` <button class="alt" style="padding:3px 7p
 async function cetak(btn){const d=btn.dataset;if(MENYIMPAN.has(String(d.id))){alert('Masih disimpan. Tunggu sebentar.');return}btn.disabled=true;try{const [doc,co]=await Promise.all([api('webPrintDoc',TOKEN,d.type,d.id),api('webPengaturan',TOKEN,'getCompany').catch(()=>({}))]);
 doc.company=Object.assign({},doc.company,Object.fromEntries(Object.entries(co||{}).filter(x=>x[1])));showPrint(doc)}catch(e){alert(e.message)}finally{btn.disabled=false}}
 function showPrint(r){$('printBody').innerHTML=pHtml(r);$('printOverlay').classList.remove('hidden');document.body.classList.add('printing');$('printOverlay').scrollTop=0}
-function closePrint(){BUKTI_BUKA='';const c=document.querySelector('#printOverlay .ptool button');if(c)c.disabled=false;const p=$('pdfBtn');if(p)p.disabled=false;$('printOverlay').classList.add('hidden');document.body.classList.remove('printing')}
+function closePrint(){BUKTI_BUKA='';const c=document.querySelector('#printOverlay .ptool button');if(c)c.disabled=false;const p=$('pdfBtn');if(p)p.disabled=false;$('printOverlay').classList.add('hidden');document.body.classList.remove('printing');$('printBody').innerHTML=''}
 function pTgl(s){const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]+'/'+m[1]:String(s||'')}
 function pNum(v){return Number(v||0).toLocaleString('id-ID',{maximumFractionDigits:2})}
 function pTerbilang(n){n=Math.round(Math.abs(Number(n)||0));const s=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
@@ -987,9 +987,9 @@ x+=`<div class="pinfo"><table><tr><td>No.</td><td>: <b>${esc(h.no)}</b></td></tr
 if(inv){
 x+=`<table class="pi"><thead><tr><th>No</th><th>No. SJ</th><th>Uraian</th><th>Ukuran</th><th class="r">Qty</th><th>Satuan</th><th class="r">Harga</th><th class="r">Jumlah</th></tr></thead><tbody>`+items.map((i,n)=>`<tr><td>${n+1}</td><td>${esc(i.sj)}</td><td>${esc(i.uraian)}</td><td>${esc(i.ukuran)}</td><td class="r">${pNum(i.qty)}</td><td>${esc(i.satuan)}</td><td class="r">${pNum(i.harga)}</td><td class="r">${pNum(i.jumlah)}</td></tr>`).join('')+`<tr><td colspan="7" class="r">Subtotal</td><td class="r">${pNum(t.subtotal)}</td></tr><tr><td colspan="7" class="r">PPN ${pNum(t.persen??11)}%</td><td class="r">${pNum(t.ppn)}</td></tr><tr><td colspan="7" class="r"><b>TOTAL</b></td><td class="r"><b>${pNum(t.total)}</b></td></tr></tbody></table><p>Terbilang: <i>${esc(pTerbilang(t.total))}</i></p>${c.bank?`<p>Pembayaran ke: ${esc(c.bank)}</p>`:''}${c.catatan?`<p style="white-space:pre-line">${esc(c.catatan)}</p>`:''}<div class="psign"><div>Penerima<span></span></div><div>Hormat Kami<span></span>${esc(c.ttd)}</div></div>`;
 }else{
-x+=`<table class="pi"><thead><tr><th>No</th><th>Uraian</th><th>Ukuran</th><th class="r">Qty</th><th>Satuan</th><th>Keterangan</th></tr></thead><tbody>`+items.map((i,n)=>`<tr><td>${n+1}</td><td>${esc(i.uraian)}</td><td>${esc(i.ukuran)}</td><td class="r">${pNum(i.qty)}</td><td>${esc(i.satuan)}</td><td>${esc(i.keterangan)}</td></tr>`).join('')+`</tbody></table><div class="psign"><div>Penerima<span></span></div><div>Sopir<span></span>${esc(h.sopir)}</div><div>Hormat Kami<span></span>${esc(c.ttd)}</div></div>`;
+x+=`<style>@media print{@page{size:9.5in 5.5in;margin:5mm 15mm}}</style><table class="pi"><thead><tr><th>No</th><th>Uraian</th><th>Ukuran</th><th class="r">Qty</th><th>Satuan</th><th>Keterangan</th></tr></thead><tbody>`+items.map((i,n)=>`<tr><td class="c">${n+1}</td><td>${esc(i.uraian)}</td><td class="c">${esc(i.ukuran)}</td><td class="r">${pNum(i.qty)}</td><td class="c">${esc(i.satuan)}</td><td>${esc(i.keterangan)}</td></tr>`).join('')+`</tbody></table><div class="psign"><div>Penerima<span></span></div><div>Hormat Kami<span></span>${esc(c.ttd)}</div></div>`;
 }
-return x}
+return inv?x:`<div class="sj">${x}</div>`}
 
 /* ===== Daftar Surat Jalan & Nota: terbaru di atas, filter, halaman ===== */
 const DOCS={
@@ -1355,14 +1355,15 @@ function namaPdf(){
 }
 async function simpanPdf(){
   const btn=$('pdfBtn'),body=$('printBody'),teks=btn.textContent;
+  const sj=!!body.querySelector('.sj');
   btn.disabled=true;btn.textContent='Membuat PDF...';
   try{
     await muatPdfLib();
-    body.classList.add('pdfmode');
-    await html2pdf().set({margin:[12,8,12,8],filename:namaPdf(),image:{type:'jpeg',quality:.98},
+    body.classList.add('pdfmode');body.classList.toggle('pdfsj',sj);
+    await html2pdf().set({margin:sj?[5,10,5,10]:[12,8,12,8],filename:namaPdf(),image:{type:'jpeg',quality:.98},
       html2canvas:{scale:2,useCORS:true,scrollY:0,backgroundColor:'#ffffff'},
-      jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
+      jsPDF:{unit:'mm',format:sj?[241.3,139.7]:'a4',orientation:sj?'landscape':'portrait'},
       pagebreak:{mode:['css','legacy'],avoid:['tr','.psign']}}).from(body).save();
   }catch(e){alert((e&&e.message)||'Gagal membuat PDF.')}
-  finally{body.classList.remove('pdfmode');btn.textContent=teks;btn.disabled=false}
+  finally{body.classList.remove('pdfmode','pdfsj');btn.textContent=teks;btn.disabled=false}
 }
