@@ -890,7 +890,7 @@ function kpMutasi(c,dari,ke){const semua=[...c.nota.map(x=>({tgl:String(x.tangga
 function kpTabel(kelas){const d=$('kp_dari').value,m=kpMutasi(KP.pilih,d,$('kp_ke').value),r='class="r" style="text-align:right"';
   return `<table class="${kelas}"><thead><tr><th>Tanggal</th><th>No. Bukti</th><th>Keterangan</th><th>Debit (Nota)</th><th>Kredit (Bayar)</th><th>Saldo</th></tr></thead><tbody>
   <tr><td class="c" style="text-align:center">${d?pTgl(d):''}</td><td></td><td><b>Saldo awal</b></td><td></td><td></td><td ${r}><b>${money(m.awal)}</b></td></tr>
-  ${m.baris.map(x=>`<tr><td style="text-align:center">${x.sub?'':pTgl(x.tgl)}</td><td style="text-align:center">${esc(x.bukti)}</td><td style="white-space:normal${x.sub?';padding-left:24px':''}">${esc(x.ket)}</td><td ${r}>${x.debit?money(x.debit):''}</td><td ${r}>${x.kredit?money(x.kredit):''}</td><td ${r}>${money(x.saldo)}</td></tr>`).join('')}
+  ${m.baris.map(x=>`<tr><td style="text-align:center">${x.sub?'':pTgl(x.tgl)}</td><td style="text-align:center">${esc(x.bukti)}</td><td style="white-space:normal">${esc(x.ket)}</td><td ${r}>${x.debit?money(x.debit):''}</td><td ${r}>${x.kredit?money(x.kredit):''}</td><td ${r}>${money(x.saldo)}</td></tr>`).join('')}
   <tr><td colspan="3" ${r}><b>Jumlah / Saldo akhir</b></td><td ${r}><b>${money(m.debit)}</b></td><td ${r}><b>${money(m.kredit)}</b></td><td ${r}><b>${money(m.akhir)}</b></td></tr></tbody></table>`}
 function kpIsiKartu(){$('kp_kartu').innerHTML=`<div class="tablewrap">${kpTabel('')}</div>`}
 async function kpCetak(){const c=await api('webPengaturan',TOKEN,'getCompany').catch(()=>({})),d=$('kp_dari').value,k=$('kp_ke').value;
