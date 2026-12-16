@@ -604,14 +604,16 @@ function paymentSelectionChanged(){
   document.querySelectorAll('.p_check').forEach(ch=>{
     const input=ch.closest('tr').querySelector('.p_alloc');
     input.disabled=!ch.checked;ch.closest('tr').classList.toggle('on',ch.checked);
-    if(!ch.checked)input.value='';
-    else if(!input.value){const inv=PAYMENT_INVOICES.find(x=>String(x.invoice_id)===ch.value);input.value=angkaTeks(inv.balance)}
+    if(!ch.checked){input.value='';delete input.dataset.exact}
+    else if(!input.value){const inv=PAYMENT_INVOICES.find(x=>String(x.invoice_id)===ch.value);input.dataset.exact=inv.balance;input.value=angkaTeks(Math.max(1,Math.round(inv.balance)))}
   });
   if($('pb_bulan'))paymentBulanInfo();if($('pn_info'))paymentNomorInfo();updatePaymentAllocationTotal();
 }
 function nilaiPot(id){const v=angka($(id).value);return id==='potongan_selisih'&&$('selisih_arah').value==='lebih'?-v:v}
+// Angka "Dibayar Sekarang" tampil bulat. Bila beda dari sisa tagihan kurang dari Rp 1, dipakai sisa tagihan persis agar Nota lunas.
+function allocValue(input){const v=angka(input?.value),ex=Number(input?.dataset.exact||0);return v>0&&ex>0&&Math.abs(v-ex)<1?ex:v}
 function paymentHitung(){
-  const bulat=v=>Math.round(v*100)/100,nota=bulat([...document.querySelectorAll('.p_alloc')].reduce((s,x)=>s+angka(x.value),0));
+  const bulat=v=>Math.round(v*100)/100,nota=bulat([...document.querySelectorAll('.p_alloc')].reduce((s,x)=>s+allocValue(x),0));
   const pot=bulat(POTONGAN.reduce((s,x)=>s+nilaiPot(x[0]),0)),uang=angka($('p_amount').value);
   return {nota,pot,uang,beda:bulat(nota-pot-uang),jumlah:document.querySelectorAll('.p_check:checked').length};
 }
@@ -619,22 +621,24 @@ function paymentHitung(){
 function updatePaymentAllocationTotal(){
   const el=$('p_amount');if(!el)return;
   if(document.activeElement===el)el.dataset.manual=el.value?'1':'';
-  if(!el.dataset.manual&&document.activeElement!==el){const h=paymentHitung(),v=Math.round((h.nota-h.pot)*100)/100;el.value=v>0?angkaTeks(v):''}
+  if(!el.dataset.manual&&document.activeElement!==el){const h=paymentHitung(),v=Math.round(h.nota-h.pot);el.value=v>0?angkaTeks(v):''}
   const h=paymentHitung(),baris=(a,b,k='')=>`<div class="${k}"><span>${a}</span><b>${b}</b></div>`;
-  const status=!h.nota?baris('Centang nota yang dibayar','','info'):Math.abs(h.beda)<=0.01?baris('✓ Pas, siap disimpan','','pas'):
+  const status=!h.nota?baris('Centang nota yang dibayar','','info'):Math.abs(h.beda)<1?baris('✓ Pas, siap disimpan','','pas'):
     h.beda>0?`<div class="kurang"><span>Uang kurang <b>${money(h.beda)}</b></span><button type="button" onclick="paymentSelisih()">Jadikan selisih</button></div><small>Atau kecilkan angka "Dibayar Sekarang" jika baru dibayar sebagian.</small>`:
     `<div class="kurang"><span>Uang lebih <b>${money(-h.beda)}</b></span><button type="button" onclick="paymentSelisih()">Jadikan selisih</button></div><small>Atau centang nota lain jika uang ini untuk nota tersebut.</small>`;
   $('p_hitung').innerHTML=baris(`Nota dipilih (${h.jumlah})`,money(h.nota))+baris(h.pot<0?'Selisih / potongan (menambah)':'Selisih / potongan',(h.pot<0?'+ ':'− ')+money(Math.abs(h.pot)))+baris('Uang diterima',money(h.uang),'tot')+status;
 }
-function paymentSelisih(){const h=paymentHitung(),v=Math.round((nilaiPot('potongan_selisih')+h.beda)*100)/100;$('selisih_arah').value=v<0?'lebih':'kurang';$('potongan_selisih').value=v?angkaTeks(Math.abs(v)):'';updatePaymentAllocationTotal()}
+function paymentSelisih(){const h=paymentHitung(),v=Math.round(nilaiPot('potongan_selisih')+h.beda);$('selisih_arah').value=v<0?'lebih':'kurang';$('potongan_selisih').value=v?angkaTeks(Math.abs(v)):'';updatePaymentAllocationTotal()}
 
 async function savePayment(){
   const customer=(BOOT?.customers||[]).find(c=>String(c.customer_id)===$('p_customer').value);
-  const amount=angka($('p_amount').value),pot=Object.fromEntries(POTONGAN.map(x=>[x[0],nilaiPot(x[0])])),lunas=amount+potongan(pot);
+  const amount=angka($('p_amount').value),pot=Object.fromEntries(POTONGAN.map(x=>[x[0],nilaiPot(x[0])])),sen=paymentHitung().beda;
+  if(sen&&Math.abs(sen)<1)pot.potongan_selisih=Math.round((pot.potongan_selisih+sen)*100)/100;
+  const lunas=amount+potongan(pot);
   const checked=[...document.querySelectorAll('.p_check:checked')];
   const allocations=checked.map(ch=>{
     const input=[...document.querySelectorAll('.p_alloc')].find(x=>x.dataset.id===ch.value);
-    return {invoice_id:ch.value,nominal_alokasi:angka(input?.value)};
+    return {invoice_id:ch.value,nominal_alokasi:allocValue(input)};
   });
   if(!$('p_date').value||!customer||lunas<=0||!allocations.length||allocations.some(a=>a.nominal_alokasi<=0)){
     $('p_msg').textContent='Lengkapi pelanggan dan tanggal, centang nota, dan isi jumlah yang dibayar.';return;
@@ -654,7 +658,7 @@ async function savePayment(){
    lain:()=>{if(invLama)isiCache(kInv,invLama.map(r=>{const a=allocations.find(x=>String(x.invoice_id)===String(r.invoice_id));if(!a)return r;const inv=PAYMENT_INVOICES.find(x=>String(x.invoice_id)===String(a.invoice_id));return Object.assign({},r,{status:Number(inv.balance||0)-a.nominal_alokasi<=0.009?'LUNAS':'BAYAR SEBAGIAN'})}))},
    urung:()=>{if(invLama)isiCache(kInv,invLama)},
    kirim:t=>send('webCreatePayment',t,data),
-   buka:async()=>{paymentForm();Object.keys(sn).forEach(id=>{if($(id))$(id).value=sn[id]});$('p_amount').dataset.manual='1';await loadPaymentInvoices();allocations.forEach(a=>{const c=[...document.querySelectorAll('.p_check')].find(x=>x.value===String(a.invoice_id));if(c){c.checked=true;c.closest('tr').querySelector('.p_alloc').value=angkaTeks(a.nominal_alokasi)}});paymentSelectionChanged()}});
+   buka:async()=>{paymentForm();Object.keys(sn).forEach(id=>{if($(id))$(id).value=sn[id]});$('p_amount').dataset.manual='1';await loadPaymentInvoices();allocations.forEach(a=>{const c=[...document.querySelectorAll('.p_check')].find(x=>x.value===String(a.invoice_id));if(c){c.checked=true;const i=c.closest('tr').querySelector('.p_alloc');i.dataset.exact=a.nominal_alokasi;i.value=angkaTeks(Math.max(1,Math.round(a.nominal_alokasi)))}});paymentSelectionChanged()}});
 }
 
 /* ===== Pelunasan Awal: tandai nota lama yang sudah dibayar sebelum memakai aplikasi ===== */
