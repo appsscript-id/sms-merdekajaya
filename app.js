@@ -177,26 +177,46 @@ async function dashboard(){const el=$('content');if(!el.querySelector('.db'))el.
   }catch(e){if(store('mj_page')==='dashboard')el.innerHTML=`<div class="panel">Gagal memuat dashboard: ${esc(e.message)}</div>`;return}
   try{const r=await api('webReports',TOKEN,dbFilter());if(store('mj_page')==='dashboard'&&$('dbAnalisa'))dbAnalisa(r)}
   catch(e){if($('dbAnalisa'))$('dbAnalisa').innerHTML=`<div class="db-card">Gagal memuat grafik: ${esc(e.message)}</div>`}}
-function dbAnalisa(r){const t=new Date(),bulan=[...Array(6)].map((_,i)=>{const d=new Date(t.getFullYear(),t.getMonth()-5+i,1);return {k:dISO(d).slice(0,7),n:d.toLocaleDateString('id-ID',{month:'short'}),jual:0,bayar:0}});
-  const tambah=(rows,tgl,nilai,key)=>rows.forEach(x=>{const b=bulan.find(b=>b.k===String(x[tgl]||'').slice(0,7));if(b)b[key]+=Number(x[nilai]||0)});
-  tambah(r.invoices||[],'tanggal','subtotal','jual');tambah(r.payments||[],'tanggal_bayar','nominal','bayar');
-  const maks=Math.max(1,...bulan.map(b=>Math.max(b.jual,b.bayar))),kini=bulan[5],lalu=bulan[4];
-  const beda=lalu.jual?Math.round((kini.jual-lalu.jual)/lalu.jual*100):null;
-  const tren=beda===null?'Belum ada pembanding bulan lalu':`<b class="${beda<0?'turun':'naik'}">${beda<0?'▼':'▲'} ${Math.abs(beda)}%</b> dibanding bulan lalu`;
-  const piutang=Number((r.summary||{}).outstanding_total||0);
-  const batang=(b,key,nama)=>`<i class="${key}" style="height:${b[key]>0?Math.max(2,b[key]/maks*100):0}%" title="${nama} ${b.n}: ${money(b[key])}"></i>`;
-  const top=(r.by_customer||[]).filter(x=>x.outstanding_total>0.009).slice(0,5),maksP=top.length?top[0].outstanding_total:1;
-  const sj=(r.deliveries||[]).slice(0,6);
-  $('dbAnalisa').innerHTML=`<div class="db-angka">
-      <div class="db-card"><small>Penjualan bulan ini (sebelum PPN)</small><strong>${money(kini.jual)}</strong><span>${tren}</span></div>
-      <div class="db-card"><small>Pembayaran diterima bulan ini</small><strong>${money(kini.bayar)}</strong><span>Bulan lalu ${money(lalu.bayar)}</span></div>
-      <div class="db-card"><small>Belum terbayar</small><strong class="merah">${money(piutang)}</strong><span>Dari nota 6 bulan terakhir</span></div></div>
-    <div class="db-card db-grafik"><div class="db-judul"><b>Penjualan &amp; pembayaran 6 bulan</b><span class="db-legenda"><i class="jual"></i>Penjualan <i class="bayar"></i>Pembayaran</span></div>
-      <div class="db-chart">${bulan.map(b=>`<div class="db-kol"><em>${b.jual?dbRingkas(b.jual):'-'}</em><div class="db-bars">${batang(b,'jual','Penjualan')}${batang(b,'bayar','Pembayaran')}</div><span>${b.n}</span></div>`).join('')}</div></div>
-    <div class="db-dua"><div class="db-card"><div class="db-judul"><b>Surat Jalan terbaru</b><button onclick="dbBuka('deliveries')">Lihat semua</button></div>
+function dbAnalisa(r){const t=new Date(),bulan=[...Array(6)].map((_,i)=>{const d=new Date(t.getFullYear(),t.getMonth()-5+i,1);return {k:dISO(d).slice(0,7),n:d.toLocaleDateString('id-ID',{month:'short'}),jual:0,bayar:0,nota:0}});
+  const inv=r.invoices||[],pay=r.payments||[];
+  const tambah=(rows,tgl,nilai,key)=>rows.forEach(x=>{const b=bulan.find(b=>b.k===String(x[tgl]||'').slice(0,7));if(b){b[key]+=Number(x[nilai]||0);if(key==='jual')b.nota++}});
+  tambah(inv,'tanggal','subtotal','jual');tambah(pay,'tanggal_bayar','nominal','bayar');
+  const kini=bulan[5],lalu=bulan[4];
+  const tren=(a,b)=>{if(!b)return '<span class="db-pil">Belum ada pembanding</span>';const p=Math.round((a-b)/b*100);return `<span class="db-pil ${p<0?'turun':'naik'}">${p<0?'▼':'▲'} ${Math.abs(p)}%</span> dari bulan lalu`};
+  const piutang=Number((r.summary||{}).outstanding_total||0),belum=inv.filter(x=>Number(x.balance)>0.009);
+  const kpi=(warna,judul,nilai,ket)=>`<div class="db-card db-kpi ${warna}"><small>${judul}</small><strong>${nilai}</strong><div>${ket}</div></div>`;
+  // Skala grafik dibulatkan ke angka yang enak dibaca.
+  const maks=Math.max(1,...bulan.map(b=>Math.max(b.jual,b.bayar))),pk=Math.pow(10,Math.floor(Math.log10(maks))),atas=[1,2,2.5,4,5,10].map(f=>f*pk).find(v=>v>=maks);
+  const batang=(b,key,nama)=>`<i class="${key}" style="height:${b[key]>0?Math.max(1.5,b[key]/atas*100):0}%" title="${nama} ${b.n}: ${money(b[key])}"></i>`;
+  const hari0=new Date(t.getFullYear(),t.getMonth(),t.getDate()),umur=[['0 – 30 hari','#2fb37e',0,0],['31 – 60 hari','#e9b32f',0,0],['61 – 90 hari','#ef8a32',0,0],['Lebih dari 90 hari','#d64550',0,0]];
+  belum.forEach(x=>{const p=String(x.tanggal).slice(0,10).split('-'),h=Math.floor((hari0-new Date(p[0],p[1]-1,p[2]))/864e5),u=umur[h>90?3:h>60?2:h>30?1:0];u[2]+=Number(x.balance);u[3]++});
+  const totUmur=umur.reduce((s,u)=>s+u[2],0);let sudut=0;
+  const donat=totUmur?umur.map(u=>{const a=sudut;sudut+=u[2]/totUmur*100;return `${u[1]} ${a}% ${sudut}%`}).join(','):'#eef1f7 0 100%';
+  const jualPel={};inv.forEach(x=>{const k=x.customer_name||'-';jualPel[k]=(jualPel[k]||0)+Number(x.subtotal||0)});
+  const laris=Object.entries(jualPel).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const hutang=(r.by_customer||[]).filter(x=>x.outstanding_total>0.009).sort((a,b)=>b.outstanding_total-a.outstanding_total).slice(0,5).map(x=>[x.customer_name,Number(x.outstanding_total)]);
+  const peringkat=(rows,kelas,kosong)=>rows.map((x,i)=>`<div class="db-rank ${kelas}"><span class="no">${i+1}</span><div><div class="atas"><span>${esc(x[0])}</span><b>${money(x[1])}</b></div><div class="db-jalur"><i style="width:${Math.max(2,x[1]/rows[0][1]*100)}%"></i></div></div></div>`).join('')||`<div class="empty">${kosong}</div>`;
+  const baru=(rows,k)=>rows.slice().sort((a,b)=>String(b[k]||'').localeCompare(String(a[k]||''))).slice(0,5);
+  const sj=baru(r.deliveries||[],'tanggal'),byr=baru(pay,'tanggal_bayar');
+  const judul=(j,sub,page,tombol)=>`<div class="db-judul"><div><b>${j}</b><small>${sub}</small></div>${page?`<button onclick="dbBuka('${page}')">${tombol}</button>`:''}</div>`;
+  $('dbAnalisa').innerHTML=`<div class="db-kpis">
+      ${kpi('biru','Penjualan bulan ini (sebelum PPN)',money(kini.jual),tren(kini.jual,lalu.jual))}
+      ${kpi('hijau','Pembayaran diterima bulan ini',money(kini.bayar),tren(kini.bayar,lalu.bayar))}
+      ${kpi('merah','Belum terbayar (termasuk PPN)',money(piutang),belum.length+' nota belum lunas, 6 bulan terakhir')}
+      ${kpi('ungu','Nota bulan ini',kini.nota.toLocaleString('id-ID'),kini.nota?'Rata-rata '+money(Math.round(kini.jual/kini.nota))+' per nota':'Belum ada nota bulan ini')}</div>
+    <div class="db-utama"><div class="db-card">${judul('Penjualan &amp; pembayaran','6 bulan terakhir · penjualan sebelum PPN')}
+      <div class="db-legenda"><span><i class="jual"></i>Penjualan</span><span><i class="bayar"></i>Pembayaran</span></div>
+      <div class="db-grafik"><div class="db-sumbu">${[1,.75,.5,.25,0].map(f=>`<span>${dbRingkas(atas*f)}</span>`).join('')}</div>
+      <div class="db-chart">${bulan.map(b=>`<div class="db-kol"><div class="db-bars">${batang(b,'jual','Penjualan')}${batang(b,'bayar','Pembayaran')}</div><span>${b.n}</span><em>${b.jual?dbRingkas(b.jual):'-'}</em></div>`).join('')}</div></div></div>
+    <div class="db-card">${judul('Umur piutang','Dihitung dari tanggal nota')}
+      <div class="db-donat" style="background:conic-gradient(${donat})"><div><small>Total</small><b>Rp ${dbRingkas(totUmur)}</b></div></div>
+      ${umur.map(u=>`<div class="db-umur"><i style="background:${u[1]}"></i><span>${u[0]}<small>${u[3]} nota</small></span><b>${money(u[2])}</b></div>`).join('')}</div></div>
+    <div class="db-dua"><div class="db-card">${judul('Pelanggan terbesar','Penjualan sebelum PPN, 6 bulan','reports','Laporan')}${peringkat(laris,'jual','Belum ada penjualan.')}</div>
+    <div class="db-card">${judul('Tagihan belum lunas terbesar','Sisa tagihan per pelanggan','payments','Pembayaran')}${peringkat(hutang,'hutang','Tidak ada tagihan tertunggak.')}</div>
+    <div class="db-card">${judul('Surat Jalan terbaru','5 pengiriman terakhir','deliveries','Lihat semua')}
       ${sj.map(x=>`<div class="db-baris"><div><b>${esc(x.delivery_no)}</b><small>${esc(x.customer_name)}</small></div><div class="kanan">${dStatus(x.status)}<small>${pTgl(x.tanggal)}</small></div></div>`).join('')||'<div class="empty">Belum ada Surat Jalan.</div>'}</div>
-    <div class="db-card"><div class="db-judul"><b>Tagihan belum lunas terbesar</b><button onclick="dbBuka('reports')">Laporan</button></div>
-      ${top.map(x=>`<div class="db-piutang"><div><span>${esc(x.customer_name)}</span><b>${money(x.outstanding_total)}</b></div><div class="db-jalur"><i style="width:${Math.max(2,x.outstanding_total/maksP*100)}%"></i></div></div>`).join('')||'<div class="empty">Tidak ada tagihan tertunggak.</div>'}</div></div>`}
+    <div class="db-card">${judul('Pembayaran terbaru','5 pembayaran terakhir','payments','Lihat semua')}
+      ${byr.map(x=>`<div class="db-baris"><div><b>${esc(x.nama_customer)}</b><small>${esc(x.metode||'-')}</small></div><div class="kanan"><b class="hijau">${money(x.nominal)}</b><small>${pTgl(x.tanggal_bayar)}</small></div></div>`).join('')||'<div class="empty">Belum ada pembayaran.</div>'}</div></div>`}
 function metric(t,v){return `<div class="metric"><small>${t}</small><strong>${Number(v||0).toLocaleString('id-ID')}</strong></div>`}
 // Menu Pembayaran punya dua tab: riwayat pembayaran dan kartu piutang.
 let PL_TAB='riwayat';
