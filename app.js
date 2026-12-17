@@ -998,9 +998,9 @@ async function cetak(btn){const d=btn.dataset,id=String(d.id);if(MENYIMPAN.has(i
     else if(pHtml(r)!==pHtml(await susun(lama))){showPrint(r);kabar('Dokumen diperbarui dengan data terbaru.')}
   }catch(e){if(!masihDibuka())return;if(lama){kabar('Data terbaru belum bisa diperiksa: '+e.message,null,8000)}else{closePrint();alert(e.message)}}}
 function showPrint(r){$('printBody').innerHTML=pHtml(r);$('printOverlay').classList.remove('hidden');document.body.classList.add('printing');$('printOverlay').scrollTop=0;luruskanPelanggan()}
-// Identitas pelanggan diluruskan dengan tepi kiri kolom Qty (dalam persen, agar sama di kertas dan PDF).
+// Identitas pelanggan diluruskan dengan tepi kiri kolom Satuan (Surat Jalan) atau Qty (Nota) (dalam persen, agar sama di kertas dan PDF).
 function luruskanPelanggan(){const sj=$('printBody').querySelector('.sj');if(!sj)return;
-  const th=[...sj.querySelectorAll('table.pi th')].find(x=>x.textContent.trim()==='Qty'),info=sj.querySelector('.pinfo table:last-child');if(!th||!info)return;
+  const th=[...sj.querySelectorAll('table.pi th')].find(x=>x.textContent.trim()===(sj.classList.contains('nota')?'Qty':'Satuan')),info=sj.querySelector('.pinfo table:last-child');if(!th||!info)return;
   const t=th.closest('table').getBoundingClientRect();if(!t.width)return;
   const sisa=(t.right-th.getBoundingClientRect().left)/t.width*100;
   info.style.cssText=`width:${sisa}%;max-width:${sisa}%;margin-left:auto;flex:none`}

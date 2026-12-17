@@ -272,3 +272,6 @@ html body #printBody .sj table.pi th{background:transparent!important;color:#000
 /* Baris barang tanpa garis mendatar */
 #printBody .sj table.pi tr:not(:has(td[colspan])) td{border-top:0;border-bottom:0}
 #printBody .sj table.pi tr:last-child:not(:has(td[colspan])) td{border-bottom:1px solid #000}
+
+/* Surat Jalan: ruang isian sedikit lebih tinggi */
+#printBody .sj:not(.nota) table.pi tbody tr:last-child td{height:44px}
