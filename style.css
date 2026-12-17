@@ -223,8 +223,8 @@ html body #printBody table th{background:#dce6f9!important;color:#0f1f3d!importa
 @media print{html body th,html body #content table th{background:#dce6f9!important;color:#0f1f3d!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 
 /* ===== Surat Jalan: continuous form 9,5 x 5,5 inci ===== */
-@media screen{#printBody:has(.sj){max-width:241.3mm;min-height:139.7mm;padding:5mm 10mm}.ptool:has(+#printBody .sj){max-width:241.3mm}}
-#printBody.pdfmode.pdfsj{width:231.3mm!important}
+@media screen{#printBody:has(.sj){max-width:241.3mm;min-height:139.7mm;padding:5mm 37mm 5mm 5mm}.ptool:has(+#printBody .sj){max-width:241.3mm}}
+#printBody.pdfmode.pdfsj{width:199.3mm!important}
 #printBody .sj .pk{padding-bottom:4px;margin-bottom:5px;line-height:1.3;font-size:13px}#printBody .sj .pk b{font-size:18px}
 #printBody .sj .pt{margin:4px 0 6px;font-size:16px}
 #printBody .sj .pinfo{margin-bottom:8px}
