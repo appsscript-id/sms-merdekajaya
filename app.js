@@ -80,7 +80,7 @@ const CACHE=new Map(),CACHE_MS=120000,SEGAR_MS=30000,SIMPAN='mj_cache';
 let GEN=0;
 try{JSON.parse(sessionStorage.getItem(SIMPAN)||'[]').forEach(([k,v])=>CACHE.set(k,{t:0,v,p:Promise.resolve(v)}))}catch(e){}
 function simpanCache(){try{sessionStorage.setItem(SIMPAN,JSON.stringify([...CACHE].filter(([k,c])=>c.v!==undefined&&langsung(...JSON.parse(k))).map(([k,c])=>[k,c.v])))}catch(e){store(SIMPAN,null)}}
-function segarkan(){GEN++;CACHE.clear();store(SIMPAN,null)}
+function segarkan(){GEN++;CACHE.clear();SIAP.clear();store(SIMPAN,null)}
 // Daftar menu boleh tampil dari data terakhir. Data untuk diedit/dicetak tidak.
 function langsung(fn,args){if(fn==='webInvoiceHarga'&&args[1].invoice_id==='+')return false;return ['webDashboard','webList','webReports'].includes(fn)||(fn==='webInvoiceHarga'&&['*','#','+'].includes(args[1].invoice_id))||(fn==='webPengaturan'&&['getCompany','listUsers','getNomor','backupStatus'].includes(args[1]))}
 function ambil(key,fn,args,lama){const gen=GEN,c={t:Date.now(),v:lama&&lama.v,p:null},minta=send(fn,...args);
@@ -970,8 +970,33 @@ function renderReports(d){
 }
 /* ===== Cetak Surat Jalan & Nota ===== */
 function printButton(type,id){return ` <button class="alt" style="padding:3px 7px;font-size:10px" data-type="${type}" data-id="${esc(id)}" onclick="cetak(this)">Cetak</button>`}
-async function cetak(btn){const d=btn.dataset;if(MENYIMPAN.has(String(d.id))){alert('Masih disimpan. Tunggu sebentar.');return}btn.disabled=true;try{const [doc,co]=await Promise.all([api('webPrintDoc',TOKEN,d.type,d.id),api('webPengaturan',TOKEN,'getCompany').catch(()=>({}))]);
-doc.company=Object.assign({},doc.company,Object.fromEntries(Object.entries(co||{}).filter(x=>x[1])));showPrint(doc)}catch(e){alert(e.message)}finally{btn.disabled=false}}
+/* Data cetak disiapkan di latar belakang agar pratinjau langsung tampil. */
+const SIAP=new Map();
+let SIAP_TUNDA=0,SIAP_JALAN=false,SIAP_MATI=false,CETAK_URUT=0;
+const kunciCetak=(type,id)=>TOKEN+'|'+type+'|'+id;
+function siapkanCetak(type,ids){clearTimeout(SIAP_TUNDA);SIAP_TUNDA=setTimeout(async()=>{
+  if(SIAP_MATI||!TOKEN)return;if(SIAP_JALAN){siapkanCetak(type,ids);return}
+  const perlu=ids.filter(id=>!SIAP.has(kunciCetak(type,id))&&!id.startsWith('TMP-')&&!MENYIMPAN.has(id)).slice(0,25);if(!perlu.length)return;
+  const gen=GEN;SIAP_JALAN=true;
+  try{const m=await send('webPrintDocs',TOKEN,type,perlu);if(gen===GEN)perlu.forEach(id=>{if(m[id])SIAP.set(kunciCetak(type,id),m[id])})}
+  catch(e){if(/webPrintDocs/.test(e.message))SIAP_MATI=true} // Code.gs lama: cetak tetap jalan seperti biasa
+  finally{SIAP_JALAN=false}},600)}
+async function cetak(btn){const d=btn.dataset,id=String(d.id);if(MENYIMPAN.has(id)){alert('Masih disimpan. Tunggu sebentar.');return}
+  const urut=++CETAK_URUT,key=kunciCetak(d.type,id),lama=SIAP.get(key);
+  const perusahaan=api('webPengaturan',TOKEN,'getCompany').catch(()=>({}));
+  const susun=async doc=>{const co=await perusahaan;return Object.assign({},doc,{company:Object.assign({},doc.company,Object.fromEntries(Object.entries(co||{}).filter(x=>x[1])))})};
+  const kunciTombol=x=>{const c=document.querySelector('#printOverlay .ptool button');if(c)c.disabled=x;$('pdfBtn').disabled=x};
+  const masihDibuka=()=>urut===CETAK_URUT&&!$('printOverlay').classList.contains('hidden');
+  // Jendela cetak dibuka seketika, isinya menyusul bila belum siap.
+  $('printBody').innerHTML='<div class="muted" style="text-align:center;padding:40px">Memuat dokumen...</div>';
+  $('printOverlay').classList.remove('hidden');document.body.classList.add('printing');$('printOverlay').scrollTop=0;kunciTombol(true);
+  try{let tampil='';
+    if(lama){const r=await susun(lama);if(!masihDibuka())return;showPrint(r);kunciTombol(false);tampil=$('printBody').innerHTML}
+    const gen=GEN,baru=await send('webPrintDoc',TOKEN,d.type,id);if(gen===GEN)SIAP.set(key,baru);
+    const r=await susun(baru);if(!masihDibuka())return;
+    if(!lama){showPrint(r);kunciTombol(false)}
+    else if(pHtml(r)!==pHtml(await susun(lama))){showPrint(r);kabar('Dokumen diperbarui dengan data terbaru.')}
+  }catch(e){if(!masihDibuka())return;if(lama){kabar('Data terbaru belum bisa diperiksa: '+e.message,null,8000)}else{closePrint();alert(e.message)}}}
 function showPrint(r){$('printBody').innerHTML=pHtml(r);$('printOverlay').classList.remove('hidden');document.body.classList.add('printing');$('printOverlay').scrollTop=0}
 function closePrint(){BUKTI_BUKA='';const c=document.querySelector('#printOverlay .ptool button');if(c)c.disabled=false;const p=$('pdfBtn');if(p)p.disabled=false;$('printOverlay').classList.add('hidden');document.body.classList.remove('printing');$('printBody').innerHTML=''}
 function pTgl(s){const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]+'/'+m[1]:String(s||'')}
@@ -1050,6 +1075,7 @@ function dRow(r,page){const c=DOCS[page];
 function dRender(page){const s=DOCSTATE[page],c=DOCS[page],n0=s.rows.length,rows=dFilter(s.rows,s.f),pages=Math.max(1,Math.ceil(rows.length/s.size));
  if(s.page>pages)s.page=pages;if(s.page<1)s.page=1;const st=(s.page-1)*s.size,part=rows.slice(st,st+s.size),f=x=>x.toLocaleString('id-ID');
  $('dRows').innerHTML=part.length?part.map(r=>dRow(r,page)).join(''):`<tr><td class="empty" colspan="${c.cols.length+1}">Tidak ada data yang cocok dengan filter.</td></tr>`;
+ siapkanCetak(c.type,part.map(r=>String(r[c.id])));
  $('dCount').textContent=`${f(n0)} data · ${f(rows.length)} sesuai filter`;
  $('dPager').innerHTML=`<span>Menampilkan ${rows.length?f(st+1):0}–${f(st+part.length)} dari ${f(rows.length)}</span><div>Baris <select onchange="dSize('${page}',this.value)">${[10,25,50,100].map(v=>`<option${v===s.size?' selected':''}>${v}</option>`).join('')}</select><button class="alt" ${s.page<=1?'disabled':''} onclick="dGo('${page}',-1)">‹ Sebelumnya</button><span>Hal. ${s.page} / ${pages}</span><button class="alt" ${s.page>=pages?'disabled':''} onclick="dGo('${page}',1)">Berikutnya ›</button></div>`}
 
