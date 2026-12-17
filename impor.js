@@ -162,13 +162,45 @@ async function periksa(){
   }catch(e){if(masih())$('im_hasil').innerHTML=`<p class="error">${esc(e.message)}</p>`}
   finally{tombol.disabled=false}
 }
+// Cari bagian yang berbeda; aturannya mengikuti pemeriksaan di server.
+function banding(lama,baru,adaNota){
+  const teks=v=>String(v??'').trim().replace(/\s+/g,' ').toUpperCase(),tgl=t=>String(t).split('-').reverse().join('/');
+  const ubah=[],kepala=new Set(),tandaLama=lama.items.map(()=>new Set()),tandaBaru=baru.items.map(()=>new Set());
+  [['nama','Pelanggan'],['tanggal','Tanggal'],['po','No. PO'],['sj_customer','SJ Customer']].forEach(([k,label])=>{
+    // PO dan SJ Customer yang kosong di Excel tidak dianggap perubahan.
+    if((k==='po'||k==='sj_customer')&&!baru[k])return;
+    if(teks(lama[k])===teks(baru[k]))return;
+    const v=x=>k==='tanggal'?tgl(x):x||'-';kepala.add(k);ubah.push(`${label}: ${v(lama[k])} → ${v(baru[k])}`)});
+  const beda=(a,b)=>['uraian','ukuran','qty','satuan','harga'].filter(k=>{
+    if(k==='qty')return Number(a.qty)!==Number(b.qty);
+    if(k==='harga')return !!b.harga&&Number(a.harga)!==Number(b.harga)&&!(!a.harga&&adaNota);
+    return teks(a[k])!==teks(b[k])});
+  const sisa=new Set(lama.items.map((_,i)=>i)),pasangan=[];
+  // Pasangkan baris yang sama persis dulu, lalu yang uraiannya sama, lalu yang posisinya sama.
+  [(a,b)=>!beda(a,b).length,(a,b)=>teks(a.uraian)===teks(b.uraian),(a,b,i,n)=>i===n].forEach(cocok=>baru.items.forEach((b,n)=>{
+    if(pasangan[n]!==undefined)return;const i=[...sisa].find(i=>cocok(lama.items[i],b,i,n));
+    if(i!==undefined){pasangan[n]=i;sisa.delete(i)}}));
+  const NAMA={uraian:'Uraian',ukuran:'Ukuran',qty:'Qty',satuan:'Satuan',harga:'Harga'};
+  baru.items.forEach((b,n)=>{const i=pasangan[n];
+    if(i===undefined){tandaBaru[n].add('baris');ubah.push(`Barang baru di Excel (baris ${n+1}): ${b.uraian} ${b.ukuran}, qty ${angkaTeks(b.qty)}`);return}
+    const a=lama.items[i];
+    beda(a,b).forEach(k=>{tandaLama[i].add(k);tandaBaru[n].add(k);
+      const v=x=>k==='qty'||k==='harga'?(x[k]?angkaTeks(x[k]):'-'):x[k]||'-';
+      ubah.push(`Baris ${n+1} (${b.uraian}), ${NAMA[k]}: ${v(a)} → ${v(b)}`)})});
+  sisa.forEach(i=>{const a=lama.items[i];tandaLama[i].add('baris');ubah.push(`Barang tidak ada di Excel (baris ${i+1} di aplikasi): ${a.uraian} ${a.ukuran}, qty ${angkaTeks(a.qty)}`)});
+  return {ubah,kepala,tandaLama,tandaBaru};
+}
 function tampil(h,rows,bagian){
   const daftar=a=>a.length?esc(ringkas(a,50)):'-';
   const beda=h.beda||[],ada=h.sj_baru.length||h.nota_baru.length||beda.length;
   const tgl=t=>t.split('-').reverse().join('/');
-  const sisi=(judul,x)=>`<div style="min-width:0"><b>${judul}</b><div class="muted">${esc(x.nama)} · ${esc(tgl(x.tanggal))}<br>PO: ${esc(x.po||'-')} · SJ Customer: ${esc(x.sj_customer||'-')}</div><div class="tablewrap"><table><thead><tr><th>Uraian</th><th>Ukuran</th><th>Qty</th><th>Harga</th></tr></thead><tbody>`+
-    x.items.map(i=>`<tr><td>${esc(i.uraian)}</td><td>${esc(i.ukuran)}</td><td>${esc(angkaTeks(i.qty))} ${esc(i.satuan)}</td><td>${i.harga?esc(angkaTeks(i.harga)):'-'}</td></tr>`).join('')+`</tbody></table></div></div>`;
-  const konflik=beda.map((b,n)=>`<div class="panel"><b>Surat Jalan ${esc(b.sj)} berubah di Excel</b><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:10px 0">${sisi('Di aplikasi sekarang',b.lama)}${sisi('Di Excel',b.baru)}</div><label style="display:flex;gap:8px;align-items:center;font-weight:bold"><input type="checkbox" data-ganti="${n}" style="width:auto"> Ganti dengan data Excel</label></div>`).join('');
+  const warna=ya=>ya?' style="background:#ffe9a8;font-weight:bold"':'';
+  const sisi=(judul,x,kepala,tanda)=>{const isi=(k,v)=>kepala.has(k)?`<mark style="background:#ffe9a8;color:inherit;font-weight:bold">${esc(v)}</mark>`:esc(v);
+    return `<div style="min-width:0"><b>${judul}</b><div class="muted">${isi('nama',x.nama)} · ${isi('tanggal',tgl(x.tanggal))}<br>PO: ${isi('po',x.po||'-')} · SJ Customer: ${isi('sj_customer',x.sj_customer||'-')}</div><div class="tablewrap"><table><thead><tr><th>No</th><th>Uraian</th><th>Ukuran</th><th>Qty</th><th>Harga</th></tr></thead><tbody>`+
+    x.items.map((i,n)=>{const t=tanda[n],w=(...k)=>warna(t.has('baris')||k.some(y=>t.has(y)));
+      return `<tr><td${w()}>${n+1}</td><td${w('uraian')}>${esc(i.uraian)}</td><td${w('ukuran')}>${esc(i.ukuran)}</td><td${w('qty','satuan')}>${esc(angkaTeks(i.qty))} ${esc(i.satuan)}</td><td${w('harga')}>${i.harga?esc(angkaTeks(i.harga)):'-'}</td></tr>`}).join('')+`</tbody></table></div></div>`};
+  const konflik=beda.map((b,n)=>{const d=banding(b.lama,b.baru,rows.some(r=>r.faktur&&String(r.sj).toUpperCase()===b.sj));
+    return `<div class="panel"><b>Surat Jalan ${esc(b.sj)} berubah di Excel</b><div style="background:#fff4d6;border-radius:8px;padding:10px 12px;margin:10px 0;line-height:1.7;overflow-wrap:anywhere"><b>Yang berubah (${d.ubah.length}):</b><br>${d.ubah.map(u=>'• '+esc(u)).join('<br>')||'Tidak terlihat bedanya. Bandingkan kedua tabel di bawah.'}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:10px 0">${sisi('Di aplikasi sekarang',b.lama,d.kepala,d.tandaLama)}${sisi('Di Excel',b.baru,d.kepala,d.tandaBaru)}</div><label style="display:flex;gap:8px;align-items:center;font-weight:bold"><input type="checkbox" data-ganti="${n}" style="width:auto"> Ganti dengan data Excel</label></div>`}).join('');
   $('im_hasil').innerHTML=`<div class="note"><b>Belum disimpan.</b><br>Surat Jalan baru (${h.sj_baru.length}): ${daftar(h.sj_baru)}<br>Nota baru (${h.nota_baru.length}): ${daftar(h.nota_baru)}<br>Barang baru: ${h.barang_baru}<br>Sudah ada di aplikasi, dilewati: ${h.sj_sudah_ada} Surat Jalan, ${h.nota_sudah_ada} Nota</div>`+
   (h.masalah.length?`<p class="error"><b>Perlu diperhatikan (${h.masalah.length}):</b><br>${h.masalah.slice(0,100).map(esc).join('<br>')+(h.masalah.length>100?'<br>dan '+(h.masalah.length-100)+' lainnya':'')}</p>`:'')+
   konflik+`<p class="muted">Contoh ${Math.min(rows.length,10)} baris terakhir:</p><div class="tablewrap"><table><thead><tr><th>SJ</th><th>Tanggal</th><th>Pelanggan</th><th>Uraian</th><th>Qty</th><th>Harga</th><th>Nota</th></tr></thead><tbody>`+
