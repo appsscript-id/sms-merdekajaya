@@ -266,3 +266,4 @@ html body #printBody table th{background:#dce6f9!important;color:#0f1f3d!importa
 #printBody .sj.nota .nfoot .psign div{width:190px}
 #printBody .sj.nota .nket{flex:1;min-width:0}
 .db-kpi.jingga{--w:#e08a2e}
+#printBody .sj:not(.nota) table.pi td:nth-child(3){white-space:nowrap}
