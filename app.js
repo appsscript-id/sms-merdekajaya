@@ -997,7 +997,13 @@ async function cetak(btn){const d=btn.dataset,id=String(d.id);if(MENYIMPAN.has(i
     if(!lama){showPrint(r);kunciTombol(false)}
     else if(pHtml(r)!==pHtml(await susun(lama))){showPrint(r);kabar('Dokumen diperbarui dengan data terbaru.')}
   }catch(e){if(!masihDibuka())return;if(lama){kabar('Data terbaru belum bisa diperiksa: '+e.message,null,8000)}else{closePrint();alert(e.message)}}}
-function showPrint(r){$('printBody').innerHTML=pHtml(r);$('printOverlay').classList.remove('hidden');document.body.classList.add('printing');$('printOverlay').scrollTop=0}
+function showPrint(r){$('printBody').innerHTML=pHtml(r);$('printOverlay').classList.remove('hidden');document.body.classList.add('printing');$('printOverlay').scrollTop=0;luruskanPelanggan()}
+// Identitas pelanggan diluruskan dengan tepi kiri kolom Qty (dalam persen, agar sama di kertas dan PDF).
+function luruskanPelanggan(){const sj=$('printBody').querySelector('.sj');if(!sj)return;
+  const th=[...sj.querySelectorAll('table.pi th')].find(x=>x.textContent.trim()==='Qty'),info=sj.querySelector('.pinfo table:last-child');if(!th||!info)return;
+  const t=th.closest('table').getBoundingClientRect();if(!t.width)return;
+  const sisa=(t.right-th.getBoundingClientRect().left)/t.width*100;
+  info.style.cssText=`width:${sisa}%;max-width:${sisa}%;margin-left:auto;flex:none`}
 function closePrint(){BUKTI_BUKA='';const c=document.querySelector('#printOverlay .ptool button');if(c)c.disabled=false;const p=$('pdfBtn');if(p)p.disabled=false;$('printOverlay').classList.add('hidden');document.body.classList.remove('printing');$('printBody').innerHTML=''}
 function pTgl(s){const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]+'/'+m[1]:String(s||'')}
 function pTglPanjang(s){const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+' '+['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][m[2]-1]+' '+m[1]:String(s||'')}
