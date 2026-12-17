@@ -20,7 +20,7 @@ function gambar(){const a=milik(),g=a.filter(x=>x.galat).length;
 
 const sendAsli=send;
 async function proses(){
-  if(jalan||!TOKEN||!USER)return;jalan=true;
+  if(jalan||!TOKEN||TOKEN==='OFFLINE'||!USER)return;jalan=true;
   try{
     for(const x of milik().filter(x=>!x.galat)){
       const t=tunggu.get(x.id);
