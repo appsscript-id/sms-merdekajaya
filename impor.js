@@ -164,7 +164,7 @@ async function periksa(){
 }
 // Cari bagian yang berbeda; aturannya mengikuti pemeriksaan di server.
 function banding(lama,baru,adaNota){
-  const teks=v=>String(v??'').trim().replace(/\s+/g,' ').toUpperCase(),tgl=t=>String(t).split('-').reverse().join('/');
+  const rapi=v=>String(v??'').trim().replace(/\s+/g,' '),teks=v=>rapi(v).toUpperCase(),tgl=t=>String(t).split('-').reverse().join('/');
   const ubah=[],kepala=new Set(),tandaLama=lama.items.map(()=>new Set()),tandaBaru=baru.items.map(()=>new Set());
   [['nama','Pelanggan'],['tanggal','Tanggal'],['po','No. PO'],['sj_customer','SJ Customer']].forEach(([k,label])=>{
     // PO dan SJ Customer yang kosong di Excel tidak dianggap perubahan.
@@ -174,7 +174,7 @@ function banding(lama,baru,adaNota){
   const beda=(a,b)=>['uraian','ukuran','qty','satuan','harga'].filter(k=>{
     if(k==='qty')return Number(a.qty)!==Number(b.qty);
     if(k==='harga')return !!b.harga&&Number(a.harga)!==Number(b.harga)&&!(!a.harga&&adaNota);
-    return teks(a[k])!==teks(b[k])});
+    const f=k==='uraian'||k==='ukuran'?rapi:teks;return f(a[k])!==f(b[k])}); // uraian & ukuran: huruf besar/kecil dibedakan
   const sisa=new Set(lama.items.map((_,i)=>i)),pasangan=[];
   // Pasangkan baris yang sama persis dulu, lalu yang uraiannya sama, lalu yang posisinya sama.
   [(a,b)=>!beda(a,b).length,(a,b)=>teks(a.uraian)===teks(b.uraian),(a,b,i,n)=>i===n].forEach(cocok=>baru.items.forEach((b,n)=>{
