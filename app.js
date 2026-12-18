@@ -654,6 +654,10 @@ function updatePaymentAllocationTotal(){
     `<div class="kurang"><span>Uang lebih <b>${money(-h.beda)}</b></span><button type="button" onclick="paymentSelisih()">Jadikan selisih</button></div><small>Atau centang nota lain jika uang ini untuk nota tersebut.</small>`;
   $('p_hitung').innerHTML=baris(`Nota dipilih (${h.jumlah})`,money(h.tampil))+baris(h.pot<0?'Selisih / potongan (menambah)':'Selisih / potongan',(h.pot<0?'+ ':'− ')+money(Math.abs(h.pot)))+baris('Uang diterima',money(h.uang),'tot')+status;
 }
+// Alokasi pembayaran lama bisa bersen. Bila hampir sama dengan sisa tagihan Nota (selisih di bawah Rp 1), pakai sisa tagihan penuh;
+// selain itu dibulatkan. Dengan begitu mengedit pembayaran lama tidak menimbulkan selisih otomatis.
+function alokasiLama(a){const inv=(PAYMENT_INVOICES||[]).find(x=>String(x.invoice_id)===String(a.invoice_id)),n=Number(a.nominal_alokasi||0);
+  return inv&&Math.abs(n-Number(inv.balance))<1?Number(inv.balance):Math.max(1,Math.round(n))}
 function paymentSelisih(){const h=paymentHitung(),v=Math.round(nilaiPot('potongan_selisih')+h.beda);$('selisih_arah').value=v<0?'lebih':'kurang';$('potongan_selisih').value=v?angkaTeks(Math.abs(v)):'';updatePaymentAllocationTotal()}
 
 async function savePayment(){
@@ -686,7 +690,7 @@ async function savePayment(){
    lain:()=>{if(invLama)isiCache(kInv,invLama.map(r=>{const a=allocations.find(x=>String(x.invoice_id)===String(r.invoice_id));if(!a)return r;const inv=PAYMENT_INVOICES.find(x=>String(x.invoice_id)===String(a.invoice_id));return Object.assign({},r,{status:Number(inv.balance||0)-a.nominal_alokasi<=0.009?'LUNAS':'BAYAR SEBAGIAN'})}))},
    urung:()=>{if(invLama)isiCache(kInv,invLama)},
    kirim:t=>send('webCreatePayment',t,data),
-   buka:async()=>{paymentForm();Object.keys(sn).forEach(id=>{if($(id))$(id).value=sn[id]});$('p_amount').dataset.manual='1';await loadPaymentInvoices();allocations.forEach(a=>{const c=[...document.querySelectorAll('.p_check')].find(x=>x.value===String(a.invoice_id));if(c){c.checked=true;const i=c.closest('tr').querySelector('.p_alloc');i.dataset.exact=a.nominal_alokasi;i.value=angkaTeks(Math.max(1,Math.round(a.nominal_alokasi)))}});paymentSelectionChanged()}});
+   buka:async()=>{paymentForm();Object.keys(sn).forEach(id=>{if($(id))$(id).value=sn[id]});$('p_amount').dataset.manual='1';await loadPaymentInvoices();allocations.forEach(a=>{const c=[...document.querySelectorAll('.p_check')].find(x=>x.value===String(a.invoice_id));if(c){c.checked=true;const i=c.closest('tr').querySelector('.p_alloc');const ex=alokasiLama(a);i.dataset.exact=ex;i.value=angkaTeks(Math.round(ex))}});paymentSelectionChanged()}});
 }
 
 /* ===== Riwayat: lihat bukti, edit ===== */
@@ -769,7 +773,7 @@ function formEdit(e){
 async function notaEdit(e){
   await loadPaymentInvoices();
   e.allocations.forEach(a=>{const c=[...document.querySelectorAll('.p_check')].find(x=>x.value===String(a.invoice_id));if(!c)return;
-    c.checked=true;const i=c.closest('tr').querySelector('.p_alloc');i.dataset.exact=a.nominal_alokasi;i.value=angkaTeks(Math.max(1,Math.round(a.nominal_alokasi)))});
+    c.checked=true;const i=c.closest('tr').querySelector('.p_alloc');const ex=alokasiLama(a);i.dataset.exact=ex;i.value=angkaTeks(Math.round(ex))});
   paymentSelectionChanged();
 }
 async function editBayar(btn){
