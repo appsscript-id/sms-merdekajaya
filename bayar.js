@@ -17,7 +17,7 @@ const CSS=`
 .by-kpi small,#content:has(.bayar-mark) .metric small{display:block;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.3px;margin-bottom:6px}
 .by-kpi strong,#content:has(.bayar-mark) .metric strong{font-size:21px;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .by-kpi span{display:block;margin-top:4px;font-size:12px;color:var(--muted)}
-.by-kpi .h{--c:#16845b}.by-kpi .u{--c:#2858c7}.by-kpi .p{--c:#e9a21f}.by-kpi .b{--c:#d64550}
+.by-kpi>div{--c:#c9d4ea}
 /* panel + toolbar */
 #content:has(.bayar-mark)>.panel{border-radius:18px;box-shadow:0 10px 30px #17294312;padding:20px 22px}
 #content:has(.bayar-mark) .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
@@ -29,16 +29,14 @@ const CSS=`
 #content:has(.bayar-mark) .tablewrap{border:1px solid var(--line);border-radius:14px;overflow:auto}
 html body #content:has(.bayar-mark) table th{background:#f1f5fb!important;color:#53637c!important;font-size:11px;text-transform:uppercase;letter-spacing:.7px;
   padding:12px 8px;border-bottom:1px solid var(--line);letter-spacing:.4px;white-space:nowrap}
-#content:has(.bayar-mark) table td{padding:12px 8px;font-size:13px;border-bottom:1px solid #eef1f7;font-variant-numeric:tabular-nums}
+#content:has(.bayar-mark) table td{padding:12px 8px;font-size:13px;color:#2a3a52;border-bottom:1px solid #eef1f7;font-variant-numeric:tabular-nums}
 #content:has(.bayar-mark) table tbody tr:last-child td{border-bottom:0}
 #content:has(.bayar-mark) table tbody tr{transition:background .15s}
 #content:has(.bayar-mark) table tbody tr:hover{background:#f5f8ff}
-#rows td:first-child{font-weight:700;color:var(--blue);white-space:nowrap}
+#rows td:first-child{font-weight:700;color:var(--ink);white-space:nowrap}
 #content:has(.bayar-mark) #rows td:nth-child(5),#content:has(.bayar-mark) #rows td:nth-child(6){text-align:right;font-weight:600;white-space:nowrap}
-#content:has(.bayar-mark) #rows td:nth-child(5){color:#0f6b49}
-#content:has(.bayar-mark) #rows td:nth-child(6){color:#8a5a00}
-.by-pil{display:inline-block;padding:4px 11px;border-radius:99px;font-size:11px;font-weight:800;letter-spacing:.4px;background:#e3f6ed;color:#0f6b49}
-.by-pil.x{background:#fde8ea;color:#b02a37}
+.by-pil{display:inline-block;padding:4px 11px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.3px;background:#eef1f7;color:#52627a}
+.by-pil.x{background:#fdecee;color:#b02a37}
 /* tombol aksi */
 #rows td:last-child{white-space:nowrap}
 #content:has(.bayar-mark) #rows td:nth-child(3){width:165px;max-width:165px;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
