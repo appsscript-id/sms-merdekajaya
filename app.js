@@ -433,7 +433,7 @@ function hitungInvoice(){
   const bulat=v=>Math.round((v+Number.EPSILON)*100)/100;let sub=0;
   document.querySelectorAll('.iv_price').forEach(el=>{if(el.value!=='')IV_PRICE[el.dataset.id]=el.value;else delete IV_PRICE[el.dataset.id];
     const n=bulat(Number(el.dataset.qty)*angka(el.value));sub+=n;el.closest('tr').querySelector('.iv_sum').textContent=money(n)});
-  sub=bulat(sub);const persen=ppnPersen($('iv_date').value),ppn=bulat(sub*(persen/100));
+  sub=bulat(sub);const persen=ppnPersen($('iv_date').value),ppn=Math.round(bulat(sub*(persen/100)));sub=Math.round(sub); // DPP dan PPN dibulatkan, Total = DPP + PPN
   const brs=(l,v,c)=>`<tr class="${c||''}"><td colspan="3"></td><td class="tl">${l}</td><td class="tv">${money(v)}</td></tr>`;
   $('iv_total').innerHTML=brs('Subtotal',sub)+brs('PPN '+angkaTeks(persen)+'%',ppn)+brs('Total penjualan',bulat(sub+ppn),'tot');
 }
