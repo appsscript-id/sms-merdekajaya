@@ -97,14 +97,91 @@ function jumlahkan(daftar){
 const ringkas=(a,n)=>a.slice(0,n).join(', ')+(a.length>n?', dan '+(a.length-n)+' lainnya':'');
 function batal(){VERSI++;SIAP=null;const h=$('im_hasil');if(h)h.innerHTML=''}
 
+const IMP_CSS=`
+.imp{max-width:940px;margin:0 auto;padding:6px 0 40px}
+.imp-hero{text-align:center;margin:4px 0 26px}
+.imp-ikon{width:68px;height:68px;margin:0 auto 14px;border-radius:20px;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(135deg,#3b6fe0,#2858c7 55%,#17306f);box-shadow:0 12px 28px #2858c73d}
+.imp-hero h1{margin:0 0 6px;font-size:26px;letter-spacing:.2px}
+.imp-hero p{margin:0 auto;max-width:540px;color:var(--muted);line-height:1.55}
+.imp-langkah{display:flex;justify-content:center;gap:0;margin:22px auto 0;max-width:640px}
+.imp-langkah div{flex:1;text-align:center;position:relative;font-size:12px;color:#9aa6b8;font-weight:600}
+.imp-langkah div::before{content:attr(data-n);display:grid;place-items:center;width:30px;height:30px;margin:0 auto 7px;border-radius:50%;
+  background:#fff;border:2px solid #d5dcea;color:#9aa6b8;position:relative;z-index:1;transition:.25s}
+.imp-langkah div::after{content:"";position:absolute;top:14px;left:calc(50% + 17px);right:calc(-50% + 17px);height:2px;background:#d5dcea;transition:.25s}
+.imp-langkah div:last-child::after{display:none}
+.imp-langkah .on{color:var(--blue)}.imp-langkah .on::before{border-color:var(--blue);color:var(--blue);box-shadow:0 0 0 4px #2858c71f}
+.imp-langkah .ok{color:var(--green)}.imp-langkah .ok::before{content:"✓";background:var(--green);border-color:var(--green);color:#fff}
+.imp-langkah .ok::after{background:var(--green)}
+.imp-kartu{display:grid;grid-template-columns:1.35fr 1fr;gap:18px}
+.imp-k{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 10px 30px #17294312}
+.imp-k h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:9px}
+.imp-k h3 i{font-style:normal;display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:#eaf0fa;color:var(--blue);font-size:12px}
+.imp-k small{display:block;color:var(--muted);margin-bottom:14px;line-height:1.5}
+.imp-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;cursor:pointer;min-height:150px;padding:18px;
+  border:2px dashed #b9c6e0;border-radius:14px;background:#f7f9fd;color:var(--muted);transition:.2s}
+.imp-drop:hover,.imp-drop.tarik{border-color:var(--blue);background:#eef3fd;color:var(--blue)}
+.imp-drop svg{width:34px;height:34px;color:var(--blue)}
+.imp-drop b{color:var(--ink);font-size:14px;overflow-wrap:anywhere}
+.imp-drop span{font-size:12px;font-weight:400}
+.imp .imp-k input[type=date]{text-align:left}
+.imp-drop.isi{border-style:solid;border-color:#9fd8bf;background:#f1faf6}
+.imp-drop.isi svg{color:var(--green)}
+.imp input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.imp input[type=file]:focus-visible+.imp-drop{outline:3px solid #2858c72b}
+.imp .imp-k input[type=date]{width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:11px;background:#f7f9fd}
+.imp .imp-k input[type=date]:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px #2858c72b;background:#fff}
+.imp-aksi{margin-top:20px;display:flex;justify-content:center}
+.imp-aksi button{min-width:260px;padding:14px 26px;border-radius:13px;font-size:15px;background:linear-gradient(135deg,#3b6fe0,#2858c7);
+  box-shadow:0 10px 22px #2858c744;transition:.2s}
+.imp-aksi button:hover{transform:translateY(-1px);box-shadow:0 14px 26px #2858c755}
+.imp-aksi button:disabled{opacity:.6;transform:none;cursor:wait}
+.imp-hasil{margin-top:22px}
+.imp-hasil:empty{display:none}
+.imp-hasil>.note,.imp-hasil>.error{border-radius:14px}
+.imp-tips{margin-top:18px;text-align:center;color:var(--muted);font-size:12px}
+@media(max-width:760px){.imp-kartu{grid-template-columns:1fr}.imp-hero h1{font-size:22px}.imp-aksi button{width:100%}.imp-langkah div{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.imp *{transition:none!important}}`;
+
 function halaman(){
   TABEL=[];PETA={};SIAP=null;VERSI++;
+  if(!document.getElementById('impCss')){const c=document.createElement('style');c.id='impCss';c.textContent=IMP_CSS;document.head.appendChild(c)}
   const d=new Date(),awalBulan=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';
-  $('content').innerHTML=header('Impor dari Excel','Pilih file Excel Anda. Data dibaca dari sheet "Data". Simpan dulu file di Excel sebelum dipilih.')+
-  `<div class="panel"><div class="formgrid"><div class="field"><label>1. Pilih file Excel</label><input id="im_file" type="file" accept=".xlsx,.xlsm,.xlsb,.xls"></div>
-  <div class="field"><label>2. Ambil data mulai tanggal</label><input id="im_mulai" type="date" value="${awalBulan}"></div></div>
-  <div id="im_peta"></div><div class="actions"><button id="im_periksa">3. Periksa Data</button></div><div id="im_hasil"></div></div>`;
-  $('im_file').onchange=baca;$('im_mulai').onchange=batal;$('im_periksa').onclick=periksa;
+  $('content').innerHTML=`<div class="imp">
+  <div class="imp-hero"><div class="imp-ikon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6M9 9h2"/></svg></div>
+    <h1>Impor dari Excel</h1><p>Masukkan Surat Jalan dan Nota dari file Excel ke aplikasi. Data dibaca dari sheet <b>"Data"</b>. Simpan dulu file di Excel sebelum dipilih.</p>
+    <div class="imp-langkah" id="im_langkah"><div data-n="1">Pilih file</div><div data-n="2">Atur tanggal</div><div data-n="3">Periksa data</div><div data-n="4">Simpan</div></div></div>
+  <div class="imp-kartu">
+    <div class="imp-k"><h3><i>1</i>File Excel</h3><small>Tarik file ke kotak ini, atau klik untuk memilih. Format .xlsx, .xlsm, .xlsb, atau .xls.</small>
+      <div class="field" style="position:relative;margin:0"><input id="im_file" type="file" accept=".xlsx,.xlsm,.xlsb,.xls">
+      <label for="im_file" class="imp-drop" id="im_drop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg><b id="im_nama">Pilih atau tarik file ke sini</b><span id="im_info">Belum ada file dipilih</span></label></div></div>
+    <div class="imp-k"><h3><i>2</i>Periode data</h3><small>Hanya baris dengan tanggal pada atau setelah tanggal ini yang diambil.</small>
+      <div class="field" style="margin:0"><label>Ambil data mulai tanggal</label><input id="im_mulai" type="date" value="${awalBulan}"></div></div></div>
+  <div id="im_peta"></div>
+  <div class="imp-aksi"><button id="im_periksa">Periksa Data</button></div>
+  <div class="imp-hasil" id="im_hasil"></div>
+  <div class="imp-tips">Data baru tidak langsung disimpan. Anda bisa memeriksa hasilnya dulu sebelum menyimpan.</div></div>`;
+  $('im_file').onchange=function(){tampilFile();baca()};$('im_mulai').onchange=batal;$('im_periksa').onclick=periksa;
+  const drop=$('im_drop');
+  ['dragenter','dragover'].forEach(e=>drop.addEventListener(e,x=>{x.preventDefault();drop.classList.add('tarik')}));
+  ['dragleave','drop'].forEach(e=>drop.addEventListener(e,x=>{x.preventDefault();drop.classList.remove('tarik')}));
+  drop.addEventListener('drop',x=>{const f=x.dataTransfer&&x.dataTransfer.files;if(f&&f.length){$('im_file').files=f;$('im_file').dispatchEvent(new Event('change'))}});
+  new MutationObserver(langkah).observe($('im_hasil'),{childList:true,subtree:true});
+  langkah();
+}
+function tampilFile(){
+  const f=$('im_file')&&$('im_file').files[0],drop=$('im_drop');if(!drop)return;
+  drop.classList.toggle('isi',!!f);
+  $('im_nama').textContent=f?f.name:'Pilih atau tarik file ke sini';
+  $('im_info').textContent=f?(f.size/1024<1024?Math.round(f.size/1024)+' KB':(f.size/1048576).toFixed(1)+' MB')+' · klik untuk mengganti':'Belum ada file dipilih';
+  langkah();
+}
+// Penanda langkah: file dipilih -> 2, setelah diperiksa -> 4 (siap simpan).
+function langkah(){
+  const w=$('im_langkah');if(!w)return;
+  const file=$('im_file')&&$('im_file').files.length,hasil=$('im_hasil')?$('im_hasil').innerHTML:'';
+  const n=!file?1:/im_simpan|Belum disimpan/.test(hasil)?4:2;
+  [...w.children].forEach((e,i)=>{e.className=i+1<n?'ok':i+1===n?'on':''});
 }
 async function baca(){
   batal();TABEL=[];$('im_peta').innerHTML='';
