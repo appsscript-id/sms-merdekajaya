@@ -25,8 +25,16 @@ function isiAwal(d){
 }
 const simpanBoot=b=>{if(b&&b.user)store('mj_uid',b.user.user_id);const d=baca();d.boot=b;tulis(d)};
 
-const sendAsli=send;
+const sendAsli=send;let paket=null;
 send=function(fn,...args){
+  // Login yang membawa data dasar dan dashboard: tidak perlu panggilan server lagi.
+  if(fn==='webLogin')return sendAsli(fn,...args).then(r=>{if(r&&r.boot&&r.dash)paket={token:r.token,boot:r.boot,dash:r.dash};return r});
+  if(fn==='webBootstrap'&&paket&&paket.token===args[0]){
+    const x=paket;paket=null;
+    CACHE.set(JSON.stringify(['webDashboard',[x.token]]),{t:Date.now(),v:x.dash,p:Promise.resolve(x.dash)});
+    simpanBoot(x.boot);simpanCache();
+    return Promise.resolve(x.boot);
+  }
   if(fn!=='webBootstrap')return sendAsli(fn,...args);
   const d=baca(),token=TOKEN,segar=sendAsli(fn,...args).then(b=>{if(token===TOKEN){simpanBoot(b);if(BOOT)BOOT=b}return b});
   if(!d.boot)return segar;
