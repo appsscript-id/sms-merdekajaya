@@ -637,25 +637,29 @@ function allocValue(input){const v=angka(input?.value),ex=Number(input?.dataset.
 function paymentHitung(){
   const bulat=v=>Math.round(v*100)/100,nota=bulat([...document.querySelectorAll('.p_alloc')].reduce((s,x)=>s+allocValue(x),0));
   const pot=bulat(POTONGAN.reduce((s,x)=>s+nilaiPot(x[0]),0)),uang=angka($('p_amount').value);
-  return {nota,pot,uang,beda:bulat(nota-pot-uang),jumlah:document.querySelectorAll('.p_check:checked').length};
+  // tampil = jumlah angka yang terlihat per baris (dibulatkan satu per satu), agar sama dengan hitungan di layar.
+  const tampil=[...document.querySelectorAll('.p_alloc')].reduce((s,x)=>s+Math.round(allocValue(x)),0);
+  return {nota,tampil,pot,uang,beda:bulat(nota-pot-uang),jumlah:document.querySelectorAll('.p_check:checked').length,
+    // pas: selisih kurang dari Rp 1, atau uang sama dengan jumlah angka yang tampil (sen tiap baris dibulatkan)
+    get pas(){return Math.abs(this.beda)<1||(this.uang===this.tampil-Math.round(this.pot)&&Math.abs(this.beda)<=0.5*[...document.querySelectorAll('.p_alloc')].filter(x=>allocValue(x)>0).length+0.5)}};
 }
 // Uang diterima mengikuti "nota - potongan" sampai diketik sendiri.
 function updatePaymentAllocationTotal(){
   const el=$('p_amount');if(!el)return;
   if(document.activeElement===el)el.dataset.manual=el.value?'1':'';
-  if(!el.dataset.manual&&document.activeElement!==el){const h=paymentHitung(),v=Math.round(h.nota-h.pot);el.value=v>0?angkaTeks(v):''}
+  if(!el.dataset.manual&&document.activeElement!==el){const h=paymentHitung(),v=h.tampil-Math.round(h.pot);el.value=v>0?angkaTeks(v):''}
   const h=paymentHitung(),baris=(a,b,k='')=>`<div class="${k}"><span>${a}</span><b>${b}</b></div>`;
-  const status=!h.nota?baris('Centang nota yang dibayar','','info'):Math.abs(h.beda)<1?baris('✓ Pas, siap disimpan','','pas'):
+  const status=!h.nota?baris('Centang nota yang dibayar','','info'):h.pas?baris('✓ Pas, siap disimpan','','pas'):
     h.beda>0?`<div class="kurang"><span>Uang kurang <b>${money(h.beda)}</b></span><button type="button" onclick="paymentSelisih()">Jadikan selisih</button></div><small>Atau kecilkan angka "Dibayar Sekarang" jika baru dibayar sebagian.</small>`:
     `<div class="kurang"><span>Uang lebih <b>${money(-h.beda)}</b></span><button type="button" onclick="paymentSelisih()">Jadikan selisih</button></div><small>Atau centang nota lain jika uang ini untuk nota tersebut.</small>`;
-  $('p_hitung').innerHTML=baris(`Nota dipilih (${h.jumlah})`,money(h.nota))+baris(h.pot<0?'Selisih / potongan (menambah)':'Selisih / potongan',(h.pot<0?'+ ':'− ')+money(Math.abs(h.pot)))+baris('Uang diterima',money(h.uang),'tot')+status;
+  $('p_hitung').innerHTML=baris(`Nota dipilih (${h.jumlah})`,money(h.tampil))+baris(h.pot<0?'Selisih / potongan (menambah)':'Selisih / potongan',(h.pot<0?'+ ':'− ')+money(Math.abs(h.pot)))+baris('Uang diterima',money(h.uang),'tot')+status;
 }
 function paymentSelisih(){const h=paymentHitung(),v=Math.round(nilaiPot('potongan_selisih')+h.beda);$('selisih_arah').value=v<0?'lebih':'kurang';$('potongan_selisih').value=v?angkaTeks(Math.abs(v)):'';updatePaymentAllocationTotal()}
 
 async function savePayment(){
   const customer=EDIT_BAYAR?{customer_id:EDIT_BAYAR.payment.customer_id,nama:EDIT_BAYAR.payment.nama_customer}:(BOOT?.customers||[]).find(c=>String(c.customer_id)===$('p_customer').value);
   const amount=angka($('p_amount').value),pot=Object.fromEntries(POTONGAN.map(x=>[x[0],nilaiPot(x[0])])),sen=paymentHitung().beda;
-  if(sen&&Math.abs(sen)<1)pot.potongan_selisih=Math.round((pot.potongan_selisih+sen)*100)/100;
+  if(sen&&paymentHitung().pas)pot.potongan_selisih=Math.round((pot.potongan_selisih+sen)*100)/100;
   const lunas=amount+potongan(pot);
   const checked=[...document.querySelectorAll('.p_check:checked')];
   const allocations=checked.map(ch=>{
