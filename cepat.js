@@ -32,6 +32,7 @@ send=function(fn,...args){
   if(fn==='webBootstrap'&&paket&&paket.token===args[0]){
     const x=paket;paket=null;
     CACHE.set(JSON.stringify(['webDashboard',[x.token]]),{t:Date.now(),v:x.dash,p:Promise.resolve(x.dash)});
+    isiAwal(baca()); // salinan grafik dan daftar terakhir: tampil langsung, lalu diperbarui
     simpanBoot(x.boot);simpanCache();
     return Promise.resolve(x.boot);
   }
