@@ -713,7 +713,7 @@ function resetBayar(){rgTutup();PAY_FLT={};PAY_SEL='';PAY_PG.page=1;
 const barisAttr=(page,r)=>page==='payments'?` data-id="${esc(r.payment_id)}" data-cust="${esc(r.customer_id)}" data-st="${esc(r.status)}" data-tgl="${esc(String(r.tanggal_bayar||'').slice(0,10))}"`:'';
 // Filter hanya untuk: No. Bukti, Tanggal (satu kotak: klik tanggal awal lalu tanggal akhir), Pelanggan, Metode (pilihan dari data), Referensi.
 const barisFilter=()=>{const teks=(id,nama)=>`<th><input class="cf-in" id="${id}" placeholder="Filter" autocomplete="off" aria-label="Filter ${nama}" oninput="filterKolom()"></th>`;
-  return `<tr class="cf">${teks('f_no','No. Bukti')}<th class="cf-tg"><div class="rg"><input class="cf-in" id="f_tg" readonly placeholder="Semua tanggal" aria-label="Filter Tanggal" onclick="rgBuka()"><button type="button" class="rg-x" id="f_tgx" title="Hapus filter tanggal" aria-label="Hapus filter tanggal" onclick="rgHapus()">×</button></div></th>`+
+  return `<tr class="cf">${teks('f_no','No. Bukti')}<th class="cf-tg"><div class="rg"><textarea class="cf-in" id="f_tg" rows="2" readonly placeholder="Semua tanggal" aria-label="Filter Tanggal" onclick="rgBuka()"></textarea><button type="button" class="rg-x" id="f_tgx" title="Hapus filter tanggal" aria-label="Hapus filter tanggal" onclick="rgHapus()">×</button></div></th>`+
     `${teks('f_pel','Pelanggan')}<th><select class="cf-in" id="f_met" aria-label="Filter Metode" onchange="filterKolom()"></select></th><th></th><th></th>${teks('f_ref','Referensi')}<th></th></tr>`};
 function filterKolom(tetap){
   const g=id=>{const e=$(id);return e?e.value.trim():''};
@@ -739,7 +739,7 @@ function paySize(v){pref('mj_size',v);PAY_PG.size=Number(v);PAY_PG.page=1;payHal
 const BLN_ID=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'],HARI_ID=['Sen','Sel','Rab','Kam','Jum','Sab','Min'];
 const isiTgl=(y,m,d)=>y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),tglId=t=>t?t.slice(8,10)+'/'+t.slice(5,7)+'/'+t.slice(0,4):'';
 function rgTampil(){const e=$('f_tg');if(!e)return;const a=PAY_FLT.tga||'',z=PAY_FLT.tgz||'';
-  e.value=a?tglId(a)+(z&&z!==a?' – '+tglId(z):z?'':' – ...'):'';const x=$('f_tgx');if(x)x.style.display=a?'':'none'}
+  e.value=a?tglId(a)+(z&&z!==a?'\n'+tglId(z):z?'':'\ns/d ...'):'';const x=$('f_tgx');if(x)x.style.display=a?'':'none'}
 function rgGambar(){const p=$('rg_pop');if(!p)return;
   const {y,m}=RG,a=PAY_FLT.tga||'',z=PAY_FLT.tgz||'',awal=(new Date(y,m,1).getDay()+6)%7,hr=new Date(y,m+1,0).getDate(),t0=new Date(),hariIni=isiTgl(t0.getFullYear(),t0.getMonth(),t0.getDate());
   let sel='<i></i>'.repeat(awal);
