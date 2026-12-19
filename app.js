@@ -151,7 +151,7 @@ async function login(){ $('loginError').textContent='';$('loginBtn').disabled=tr
 async function restoreSession(){const t=store('mj_token');if(!t)return;TOKEN=t;$('loginBtn').disabled=true;$('loginError').textContent='Memulihkan sesi...';try{await enterApp(store('mj_page')||'dashboard');$('loginError').textContent=''}catch(e){if(/sesi/i.test(e.message))showLogin(e.message);else $('loginError').textContent=e.message+' Refresh halaman untuk mencoba lagi.'}finally{$('loginBtn').disabled=false;document.documentElement.classList.remove('memulihkan')}}
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 async function logout(){try{await api('webLogout',TOKEN)}catch(e){}showLogin()}
-async function go(page,btn){if(page==='payments'){PAY_FLT=[];PAY_SEL=''}document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');$('title').textContent=TITLES[page];$('sidebar').classList.remove('open');store('mj_page',page);if(window.resetLaporan)resetLaporan();window.scrollTo(0,0);if(page==='settings')return settings();if(page==='dashboard')return dashboard();if(page==='reports')return reports();return listPage(page)}
+async function go(page,btn){if(page==='payments'){PAY_FLT={};PAY_SEL=''}document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');$('title').textContent=TITLES[page];$('sidebar').classList.remove('open');store('mj_page',page);if(window.resetLaporan)resetLaporan();window.scrollTo(0,0);if(page==='settings')return settings();if(page==='dashboard')return dashboard();if(page==='reports')return reports();return listPage(page)}
 function header(title,desc,button=''){return `<div class="head"><div><h1>${title}</h1><p>${desc}</p></div>${button}</div>`}
 /* ===== Dashboard ===== */
 // Grafik dan daftar memakai data Laporan 6 bulan terakhir (bulan berjalan + 5 bulan sebelumnya).
@@ -696,8 +696,8 @@ async function savePayment(){
 /* ===== Riwayat: lihat bukti, edit ===== */
 let PAY_ROWS=[],EDIT_BAYAR=null;
 const IKON_MATA='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="display:block"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-/* ===== Riwayat Pembayaran: tombol aksi di bar atas, klik baris untuk memilih, filter di bawah tiap judul kolom ===== */
-let PAY_SEL='',PAY_FLT=[];
+/* ===== Riwayat Pembayaran: tombol aksi di bar atas, klik baris untuk memilih, filter di bawah judul kolom ===== */
+let PAY_SEL='',PAY_FLT={};
 const IKON_MUAT='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
 function toolbarList(page){
   if(page!=='payments')return `<div class="toolbar"><input id="q" placeholder="Cari data..." oninput="filterRows()"><button class="alt" onclick="segarkan();listPage('${page}')">Muat ulang</button></div>`;
@@ -705,13 +705,21 @@ function toolbarList(page){
     `<button class="alt" id="bb_lihat" title="Lihat rincian pembayaran" aria-label="Lihat rincian pembayaran" onclick="lihatBukti(this)" disabled>${IKON_MATA}</button>`+
     `<button class="alt" id="bb_edit" onclick="editBayar(this)" disabled>Edit</button><button class="danger" id="bb_batal" onclick="batalBayar(this)" disabled>Batalkan</button>`+
     `<span class="muted" id="bb_info"></span><span class="muted" id="bb_hit"></span></div>`}
-const barisAttr=(page,r)=>page==='payments'?` data-id="${esc(r.payment_id)}" data-cust="${esc(r.customer_id)}" data-st="${esc(r.status)}"`:'';
-const barisFilter=n=>`<tr class="cf">${Array.from({length:n},(_,i)=>`<th><input class="cf-in" data-c="${i}" placeholder="Filter" autocomplete="off" aria-label="Filter kolom ${i+1}" oninput="filterKolom()"></th>`).join('')}</tr>`;
+const barisAttr=(page,r)=>page==='payments'?` data-id="${esc(r.payment_id)}" data-cust="${esc(r.customer_id)}" data-st="${esc(r.status)}" data-tgl="${esc(String(r.tanggal_bayar||'').slice(0,10))}"`:'';
+// Filter hanya untuk: No. Bukti, Tanggal (awal - akhir), Pelanggan, Metode (pilihan dari data), Referensi.
+const barisFilter=()=>{const teks=(id,nama)=>`<th><input class="cf-in" id="${id}" placeholder="Filter" autocomplete="off" aria-label="Filter ${nama}" oninput="filterKolom()"></th>`;
+  return `<tr class="cf">${teks('f_no','No. Bukti')}<th class="cf-tg"><label>Dari<input class="cf-in" type="date" id="f_tga" title="Tanggal awal" onchange="filterKolom()"></label><label>Sampai<input class="cf-in" type="date" id="f_tgz" title="Tanggal akhir" onchange="filterKolom()"></label></th>`+
+    `${teks('f_pel','Pelanggan')}<th><select class="cf-in" id="f_met" aria-label="Filter Metode" onchange="filterKolom()"></select></th><th></th><th></th>${teks('f_ref','Referensi')}<th></th></tr>`};
 function filterKolom(){
-  const f=[...document.querySelectorAll('.cf-in')].map(i=>i.value.trim().toLowerCase());PAY_FLT=f;
-  const polos=t=>t.replace(/[.,\s]/g,''),baris=[...document.querySelectorAll('#rows tr[data-id]')];
-  baris.forEach(tr=>{tr.style.display=f.every((v,i)=>{if(!v)return true;const c=tr.cells[i],t=c?c.textContent.toLowerCase():'';return t.includes(v)||polos(t).includes(polos(v))})?'':'none'});
-  const hit=$('bb_hit');if(hit)hit.textContent=f.some(Boolean)?baris.filter(t=>t.style.display!=='none').length+' dari '+baris.length+' baris':''}
+  const g=id=>{const e=$(id);return e?e.value.trim():''};
+  const F=PAY_FLT={no:g('f_no'),tga:g('f_tga'),tgz:g('f_tgz'),pel:g('f_pel'),met:g('f_met'),ref:g('f_ref')};
+  const isi=(tr,i,v)=>{if(!v)return true;const c=tr.cells[i];return !!c&&c.textContent.toLowerCase().includes(v.toLowerCase())};
+  const baris=[...document.querySelectorAll('#rows tr[data-id]')];
+  baris.forEach(tr=>{const t=tr.dataset.tgl||'';
+    const ok=isi(tr,0,F.no)&&isi(tr,2,F.pel)&&isi(tr,6,F.ref)&&(!F.met||(!!tr.cells[3]&&tr.cells[3].textContent.trim()===F.met))&&(!F.tga||(!!t&&t>=F.tga))&&(!F.tgz||(!!t&&t<=F.tgz));
+    tr.style.display=ok?'':'none'});
+  if($('f_tga')&&$('f_tgz')){$('f_tga').max=F.tgz;$('f_tgz').min=F.tga}
+  const hit=$('bb_hit');if(hit)hit.textContent=Object.values(F).some(Boolean)?baris.filter(t=>t.style.display!=='none').length+' dari '+baris.length+' baris':''}
 function pilihBayar(id){
   PAY_SEL=id||'';
   document.querySelectorAll('#rows tr[data-id]').forEach(t=>t.classList.toggle('sel',t.dataset.id===PAY_SEL));
@@ -723,7 +731,12 @@ function pilihBayar(id){
   $('bb_info').textContent=!tr?'Klik salah satu baris untuk melihat, mengubah, atau membatalkan.':sedang?'Menyimpan...':tr.cells[0].textContent.trim()+(tr.dataset.st!=='POSTED'?' · sudah dibatalkan':admin?'':' · edit dan batalkan hanya untuk admin')}
 function bayarInit(){
   const r=$('rows');if(!r)return;
-  document.querySelectorAll('.cf-in').forEach((i,k)=>{i.value=PAY_FLT[k]||''});filterKolom();
+  // Pilihan Metode otomatis dari data yang ada.
+  const m=[...new Set([...r.querySelectorAll('tr[data-id]')].map(t=>t.cells[3]?t.cells[3].textContent.trim():'').filter(Boolean))].sort((x,y)=>x.localeCompare(y,'id'));
+  $('f_met').innerHTML='<option value="">Semua</option>'+m.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  [['f_no','no'],['f_tga','tga'],['f_tgz','tgz'],['f_pel','pel'],['f_met','met'],['f_ref','ref']].forEach(([id,k])=>{$(id).value=PAY_FLT[k]||''});
+  filterKolom();
+  r.closest('table').querySelectorAll('thead tr:not(.cf) th').forEach(th=>{th.style.setProperty('background','var(--navy)','important');th.style.setProperty('color','#fff','important')});
   const ada=[...r.querySelectorAll('tr[data-id]')].some(t=>t.dataset.id===PAY_SEL);pilihBayar(ada?PAY_SEL:'');
   r.onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr)pilihBayar(tr.dataset.id)};
   r.ondblclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;pilihBayar(tr.dataset.id);if(!$('bb_lihat').disabled)lihatBukti($('bb_lihat'))}}
