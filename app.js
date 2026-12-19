@@ -108,7 +108,7 @@ function tampilUlang(fn,args,v){if(!TOKEN)return;const page=store('mj_page'),fok
   else if(fn==='webList'&&page==='customers'&&args[1]===SHEETS.customers){if($('pl_q'))plIsi(v)}
   else if(fn==='webList'&&SHEETS[page]===args[1]){
     if(DOCS[page]){if($('dRows')&&DOCSTATE[page]){DOCSTATE[page].rows=dSort(v);dRender(page)}}
-    else if($('rows')&&$('q')&&!$('q').value)listPage(page)}
+    else if($('rows')&&$('q')&&!$('q').value&&!document.querySelector('.cf-in:focus'))listPage(page)}
   else if(fn==='webReports'&&page==='reports'&&$('r_start')&&$('r_start').value===args[1].start_date&&$('r_end').value===args[1].end_date&&!args[1].customer_id){REPORT_DATA=v;renderReports(v)}
 }
 // Ambil data semua menu di latar belakang.
@@ -151,7 +151,7 @@ async function login(){ $('loginError').textContent='';$('loginBtn').disabled=tr
 async function restoreSession(){const t=store('mj_token');if(!t)return;TOKEN=t;$('loginBtn').disabled=true;$('loginError').textContent='Memulihkan sesi...';try{await enterApp(store('mj_page')||'dashboard');$('loginError').textContent=''}catch(e){if(/sesi/i.test(e.message))showLogin(e.message);else $('loginError').textContent=e.message+' Refresh halaman untuk mencoba lagi.'}finally{$('loginBtn').disabled=false;document.documentElement.classList.remove('memulihkan')}}
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 async function logout(){try{await api('webLogout',TOKEN)}catch(e){}showLogin()}
-async function go(page,btn){document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');$('title').textContent=TITLES[page];$('sidebar').classList.remove('open');store('mj_page',page);if(window.resetLaporan)resetLaporan();window.scrollTo(0,0);if(page==='settings')return settings();if(page==='dashboard')return dashboard();if(page==='reports')return reports();return listPage(page)}
+async function go(page,btn){if(page==='payments'){PAY_FLT=[];PAY_SEL=''}document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');$('title').textContent=TITLES[page];$('sidebar').classList.remove('open');store('mj_page',page);if(window.resetLaporan)resetLaporan();window.scrollTo(0,0);if(page==='settings')return settings();if(page==='dashboard')return dashboard();if(page==='reports')return reports();return listPage(page)}
 function header(title,desc,button=''){return `<div class="head"><div><h1>${title}</h1><p>${desc}</p></div>${button}</div>`}
 /* ===== Dashboard ===== */
 // Grafik dan daftar memakai data Laporan 6 bulan terakhir (bulan berjalan + 5 bulan sebelumnya).
@@ -226,8 +226,8 @@ customers:{name:'Data Pelanggan',cols:[['Nama','nama'],['Alamat','alamat'],['Kel
 drivers:{name:'Data Sopir',cols:[['Nama Sopir','nama_sopir'],['Status','status']],add:'driver'},
 deliveries:{name:'Surat Jalan',cols:[['No. Surat Jalan','delivery_no'],['Tanggal','tanggal'],['Pelanggan','customer_name'],['PO','customer_po'],['Sopir','driver_name'],['Wilayah','wilayah'],['Status','status']]},
 invoices:{name:'Invoice / Nota',cols:[['No. Invoice','invoice_no'],['Tanggal','tanggal'],['Pelanggan','customer_name'],['Jenis','jenis'],['Wilayah','wilayah'],['Status','status']]},
-payments:{name:'Pembayaran',cols:[['No. Bukti','no_bukti'],['Tanggal','tanggal_bayar'],['Pelanggan','nama_customer'],['Metode','metode'],['Uang Diterima','nominal'],['Potongan / Selisih','potongan'],['Referensi','referensi_bukti'],['Status','status'],['Aksi','aksi']]}
-}[page];let btn=page==='deliveries'?`<button onclick="deliveryForm()">+ Buat Surat Jalan</button>`:page==='invoices'?`<button onclick="invoiceForm()">+ Buat Invoice / Nota</button>`:page==='payments'?`<div style="display:flex;gap:8px;flex-wrap:wrap">${USER&&USER.role==='ADMIN'?'<button class="alt" onclick="pelunasanAwal()">✓ Pelunasan Awal</button>':''}<button onclick="paymentForm()">+ Catat Pembayaran</button></div>`:cfg.add?`<button onclick="masterForm('${cfg.add}')">+ Tambah ${cfg.add==='customer'?'Pelanggan':'Sopir'}</button>`:'';let body=rows.slice(0,1000).map(r=>'<tr>'+cfg.cols.map(c=>`<td>${esc(c[1]==='nominal'?money(r[c[1]]):/^tanggal/.test(c[1])?pTgl(r[c[1]]):r[c[1]])}${c[1]==='delivery_no'?renumberButton('SURAT_JALAN',r.delivery_id,r.delivery_no)+printButton('SURAT_JALAN',r.delivery_id):c[1]==='invoice_no'?renumberButton('INVOICE',r.invoice_id,r.invoice_no)+printButton('INVOICE',r.invoice_id):c[1]==='aksi'?aksiBayar(r):''}</td>`).join('')+'</tr>').join('');$('content').innerHTML=header(cfg.name,`${rows.length.toLocaleString('id-ID')} data ditemukan.`,btn)+(page==='payments'?tabBayar():'')+`<div class="panel"><div class="toolbar"><input id="q" placeholder="Cari data..." oninput="filterRows()"><button class="alt" onclick="segarkan();listPage('${page}')">Muat ulang</button></div><div class="tablewrap"><table><thead><tr>${cfg.cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody id="rows">${body||`<tr><td class="empty" colspan="${cfg.cols.length}">Belum ada data.</td></tr>`}</tbody></table></div></div>`}catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
+payments:{name:'Pembayaran',cols:[['No. Bukti','no_bukti'],['Tanggal','tanggal_bayar'],['Pelanggan','nama_customer'],['Metode','metode'],['Uang Diterima','nominal'],['Potongan / Selisih','potongan'],['Referensi','referensi_bukti'],['Status','status']]}
+}[page];let btn=page==='deliveries'?`<button onclick="deliveryForm()">+ Buat Surat Jalan</button>`:page==='invoices'?`<button onclick="invoiceForm()">+ Buat Invoice / Nota</button>`:page==='payments'?`<div style="display:flex;gap:8px;flex-wrap:wrap">${USER&&USER.role==='ADMIN'?'<button class="alt" onclick="pelunasanAwal()">✓ Pelunasan Awal</button>':''}<button onclick="paymentForm()">+ Catat Pembayaran</button></div>`:cfg.add?`<button onclick="masterForm('${cfg.add}')">+ Tambah ${cfg.add==='customer'?'Pelanggan':'Sopir'}</button>`:'';let body=rows.slice(0,1000).map(r=>'<tr'+barisAttr(page,r)+'>'+cfg.cols.map(c=>`<td>${esc(c[1]==='nominal'?money(r[c[1]]):/^tanggal/.test(c[1])?pTgl(r[c[1]]):r[c[1]])}${c[1]==='delivery_no'?renumberButton('SURAT_JALAN',r.delivery_id,r.delivery_no)+printButton('SURAT_JALAN',r.delivery_id):c[1]==='invoice_no'?renumberButton('INVOICE',r.invoice_id,r.invoice_no)+printButton('INVOICE',r.invoice_id):c[1]==='aksi'?aksiBayar(r):''}</td>`).join('')+'</tr>').join('');$('content').innerHTML=header(cfg.name,`${rows.length.toLocaleString('id-ID')} data ditemukan.`,btn)+(page==='payments'?tabBayar():'')+`<div class="panel">${toolbarList(page)}<div class="tablewrap"><table><thead><tr>${cfg.cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr>${page==='payments'?barisFilter(cfg.cols.length):''}</thead><tbody id="rows">${body||`<tr><td class="empty" colspan="${cfg.cols.length}">Belum ada data.</td></tr>`}</tbody></table></div></div>`;if(page==='payments')bayarInit()}catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
 // Isian otomatis hanya dikirim bila user mengubahnya, agar server memilih nomor terbaru.
 // Nomor tampil seketika dari ingatan/daftar terakhir, lalu dicocokkan dengan server.
 let NOMOR={};
@@ -696,6 +696,37 @@ async function savePayment(){
 /* ===== Riwayat: lihat bukti, edit ===== */
 let PAY_ROWS=[],EDIT_BAYAR=null;
 const IKON_MATA='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="display:block"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+/* ===== Riwayat Pembayaran: tombol aksi di bar atas, klik baris untuk memilih, filter di bawah tiap judul kolom ===== */
+let PAY_SEL='',PAY_FLT=[];
+const IKON_MUAT='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
+function toolbarList(page){
+  if(page!=='payments')return `<div class="toolbar"><input id="q" placeholder="Cari data..." oninput="filterRows()"><button class="alt" onclick="segarkan();listPage('${page}')">Muat ulang</button></div>`;
+  return `<div class="toolbar byr-bar"><input id="q" type="hidden"><button class="alt" id="bb_muat" title="Muat ulang" aria-label="Muat ulang" onclick="segarkan();listPage('payments')">${IKON_MUAT}</button>`+
+    `<button class="alt" id="bb_lihat" title="Lihat rincian pembayaran" aria-label="Lihat rincian pembayaran" onclick="lihatBukti(this)" disabled>${IKON_MATA}</button>`+
+    `<button class="alt" id="bb_edit" onclick="editBayar(this)" disabled>Edit</button><button class="danger" id="bb_batal" onclick="batalBayar(this)" disabled>Batalkan</button>`+
+    `<span class="muted" id="bb_info"></span><span class="muted" id="bb_hit"></span></div>`}
+const barisAttr=(page,r)=>page==='payments'?` data-id="${esc(r.payment_id)}" data-cust="${esc(r.customer_id)}" data-st="${esc(r.status)}"`:'';
+const barisFilter=n=>`<tr class="cf">${Array.from({length:n},(_,i)=>`<th><input class="cf-in" data-c="${i}" placeholder="Filter" autocomplete="off" aria-label="Filter kolom ${i+1}" oninput="filterKolom()"></th>`).join('')}</tr>`;
+function filterKolom(){
+  const f=[...document.querySelectorAll('.cf-in')].map(i=>i.value.trim().toLowerCase());PAY_FLT=f;
+  const polos=t=>t.replace(/[.,\s]/g,''),baris=[...document.querySelectorAll('#rows tr[data-id]')];
+  baris.forEach(tr=>{tr.style.display=f.every((v,i)=>{if(!v)return true;const c=tr.cells[i],t=c?c.textContent.toLowerCase():'';return t.includes(v)||polos(t).includes(polos(v))})?'':'none'});
+  const hit=$('bb_hit');if(hit)hit.textContent=f.some(Boolean)?baris.filter(t=>t.style.display!=='none').length+' dari '+baris.length+' baris':''}
+function pilihBayar(id){
+  PAY_SEL=id||'';
+  document.querySelectorAll('#rows tr[data-id]').forEach(t=>t.classList.toggle('sel',t.dataset.id===PAY_SEL));
+  const b=['bb_lihat','bb_edit','bb_batal'].map(x=>$(x));if(!b[0])return;
+  const tr=PAY_SEL?document.querySelector('#rows tr.sel'):null,sedang=!!tr&&(String(tr.dataset.id).startsWith('TMP-')||MENYIMPAN.has(String(tr.dataset.id)));
+  const admin=!!tr&&!sedang&&tr.dataset.st==='POSTED'&&!!USER&&USER.role==='ADMIN';
+  b.forEach(x=>{x.dataset.id=tr?tr.dataset.id:'';x.dataset.cust=tr?tr.dataset.cust:''});
+  b[0].disabled=!tr||sedang;b[1].disabled=b[2].disabled=!admin;
+  $('bb_info').textContent=!tr?'Klik salah satu baris untuk melihat, mengubah, atau membatalkan.':sedang?'Menyimpan...':tr.cells[0].textContent.trim()+(tr.dataset.st!=='POSTED'?' · sudah dibatalkan':admin?'':' · edit dan batalkan hanya untuk admin')}
+function bayarInit(){
+  const r=$('rows');if(!r)return;
+  document.querySelectorAll('.cf-in').forEach((i,k)=>{i.value=PAY_FLT[k]||''});filterKolom();
+  const ada=[...r.querySelectorAll('tr[data-id]')].some(t=>t.dataset.id===PAY_SEL);pilihBayar(ada?PAY_SEL:'');
+  r.onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr)pilihBayar(tr.dataset.id)};
+  r.ondblclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;pilihBayar(tr.dataset.id);if(!$('bb_lihat').disabled)lihatBukti($('bb_lihat'))}}
 function aksiBayar(r){
   if(String(r.payment_id).startsWith('TMP-')||MENYIMPAN.has(String(r.payment_id)))return '<span class="muted">Menyimpan...</span>';
   const kecil='padding:4px 8px;font-size:11px',data=`data-id="${esc(r.payment_id)}" data-cust="${esc(r.customer_id)}"`;

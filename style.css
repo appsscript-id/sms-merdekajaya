@@ -276,18 +276,16 @@ html body #printBody .sj table.pi th{background:transparent!important;color:#000
 /* Surat Jalan: ruang isian sedikit lebih tinggi */
 #printBody .sj:not(.nota) table.pi tbody tr:last-child td{height:44px}
 
-/* Tabel daftar (Pembayaran, Surat Jalan, Nota): selebar layar, kolom Aksi tidak terpotong di monitor kecil */
-#content:has(.dl-table){max-width:none}
-.dl-table th{white-space:normal;padding:11px 9px}
-.dl-table td{padding:11px 9px}
-.dl-table td:last-child{padding-right:12px}
-@media(max-width:1400px){.dl-table th{font-size:9.5px;letter-spacing:.3px}.dl-table td{font-size:11.5px}}
-
-/* Pembayaran > Riwayat (tabel 9 kolom): selebar layar, rapat, dan kolom Aksi tidak terpotong */
-#content:has(table th:nth-child(9)){max-width:none;padding-left:16px;padding-right:16px}
-#content .panel:has(table th:nth-child(9)){padding:12px}
-#content table:has(thead th:nth-child(9)) :is(th,td){padding:10px 6px!important;font-size:11.5px!important}
-#content table:has(thead th:nth-child(9)) th{white-space:normal!important;font-size:10px!important;letter-spacing:.2px!important;line-height:1.25}
-#content table:has(thead th:nth-child(9)) td{white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important}
-#content table:has(thead th:nth-child(9)) :is(td:nth-child(3),td:nth-child(7)){white-space:normal!important;min-width:90px}
-#content table:has(thead th:nth-child(9)) td:last-child>div{flex-wrap:wrap;max-width:170px;margin:0 auto}
+/* Pembayaran > Riwayat: tombol aksi di bar atas, klik baris untuk memilih, filter di bawah judul kolom */
+.byr-bar{align-items:center}
+.byr-bar button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px}
+.byr-bar #bb_muat,.byr-bar #bb_lihat{width:44px;padding:0}
+.byr-bar button:disabled{opacity:.4;cursor:not-allowed}
+.byr-bar #bb_info{font-size:12px;margin-left:6px}.byr-bar #bb_hit{font-size:12px;margin-left:auto;font-weight:bold}
+#rows tr[data-id]{cursor:pointer}
+#rows tr[data-id]:hover td{background:#f6f9ff}
+#rows tr.sel td{background:#e6eeff!important}
+#rows tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
+html body #content table thead tr.cf th{background:#f4f7fd!important;color:var(--ink)!important;padding:6px!important;border-bottom:1px solid var(--line)}
+.cf-in{width:100%;min-width:64px;box-sizing:border-box;height:32px;padding:4px 8px;font-size:12px;font-weight:normal;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+.cf-in:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px #2858c72b}
