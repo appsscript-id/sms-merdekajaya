@@ -5,19 +5,22 @@
 <title>Sales Management System - CV. Merdeka Jaya</title>
 <link rel="stylesheet" href="style.css?v=51">
 <style>
-#muat{display:none;position:fixed;inset:0;z-index:300;place-items:center;background:#f4f6fa}
+#muat{display:none;position:fixed;inset:0;z-index:300;place-items:center;
+ background:radial-gradient(480px 360px at 50% 45%,#e6edfc 0,transparent 70%),#f4f6fa}
 .memulihkan #muat{display:grid}.memulihkan #loginScreen{display:none}
-#muat i{display:block;width:64px;height:64px;border-radius:50%;
- background:conic-gradient(from 0deg,rgba(40,88,199,0) 0,#2858c7 92%,rgba(40,88,199,0) 100%);
- -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));
- mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));
- animation:ldPutar .9s linear infinite}
+#muat .plat{width:116px;height:116px;border-radius:50%;background:#fff;display:grid;place-items:center;
+ box-shadow:0 18px 44px rgba(23,41,67,.14),0 0 0 10px rgba(255,255,255,.55);animation:ldMuncul .45s ease both}
+#muat svg{width:68px;height:68px;overflow:visible;animation:ldPutar 1.4s linear infinite}
+#muat .trk{fill:none;stroke:#e4eaf6;stroke-width:6}
+#muat .busur{fill:none;stroke:url(#ldg);stroke-width:6;stroke-linecap:round;stroke-dasharray:8 181;animation:ldBusur 1.5s ease-in-out infinite;filter:drop-shadow(0 2px 4px rgba(40,88,199,.4))}
 @keyframes ldPutar{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){#muat i{animation-duration:3s}}
+@keyframes ldBusur{0%{stroke-dasharray:8 181;stroke-dashoffset:0}50%{stroke-dasharray:118 71;stroke-dashoffset:-34}100%{stroke-dasharray:8 181;stroke-dashoffset:-188}}
+@keyframes ldMuncul{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#muat svg{animation-duration:4s}#muat .busur{animation-duration:4s}}
 </style>
 <script>try{if(sessionStorage.getItem('mj_token'))document.documentElement.classList.add('memulihkan')}catch(e){}</script></head>
 <body>
-<div id="muat" role="status" aria-label="Memuat"><i></i></div>
+<div id="muat" role="status" aria-label="Memuat"><div class="plat"><svg viewBox="0 0 80 80" aria-hidden="true"><defs><linearGradient id="ldg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7aa5f7"/><stop offset="1" stop-color="#2858c7"/></linearGradient></defs><circle class="trk" cx="40" cy="40" r="30"/><circle class="busur" cx="40" cy="40" r="30"/></svg></div></div>
 <section id="loginScreen" class="login"><div class="loginbox"><div class="mark">MJ</div><h1>SALES MANAGEMENT SYSTEM</h1><div class="muted">CV. MERDEKA JAYA</div>
 <div class="field"><label>USERNAME</label><input id="username" autocomplete="username"></div><div class="field"><label>PASSWORD</label><input id="password" type="password" autocomplete="current-password"></div><div id="loginError" class="error"></div><button id="loginBtn" onclick="login()">Masuk ke Aplikasi</button></div></section>
 <section id="appScreen" class="app hidden">
