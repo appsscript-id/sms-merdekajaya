@@ -996,16 +996,14 @@ function kartuPiutang(){PL_TAB='piutang';KP={data:PT.data?kpSusun(PT.data,PT.dat
 /* ===== Kartu Piutang (daftar pelanggan): tampilan sama seperti Riwayat Pembayaran ===== */
 let KP_FLT={},KP_SEL='',KP_SEMUA=false,KP_PG={page:1,size:0};
 function kpDaftar(){KP.pilih=null;rgTutup();
-  const f=(id,nama)=>`<th><input class="cf-in" id="${id}" placeholder="Filter" autocomplete="off" aria-label="Filter ${nama}" oninput="kpFilter()"></th>`;
   $('content').innerHTML=header('Pembayaran','Centang pelanggan, lalu klik ikon mata untuk melihat kartu piutangnya.')+tabBayar()+
   `<div class="metrics"><div class="metric"><small>Total piutang</small><strong id="kp_total"></strong></div><div class="metric"><small>Pelanggan berpiutang</small><strong id="kp_jumlah"></strong></div></div>
-  <div class="panel"><div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="kpMuatUlang()">${IKON_MUAT}</button>`+
+  <div class="panel"><div class="toolbar byr-bar"><input class="cf-in kp-cari" id="kf_pel" type="search" placeholder="Filter pelanggan" autocomplete="off" aria-label="Filter Pelanggan" oninput="kpFilter()"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="kpMuatUlang()">${IKON_MUAT}</button>`+
   `<button class="alt" id="bb_lihat" title="Lihat kartu piutang" aria-label="Lihat kartu piutang" onclick="kpLihat()" disabled>${IKON_MATA}</button><button class="alt" id="bb_reset" title="Hapus semua filter dan pilihan baris" onclick="kpReset()">Reset</button>`+
   `<label class="kp-semua"><input type="checkbox" id="kp_semua" onchange="KP_SEMUA=this.checked;kpIsi()"> Tampilkan yang sudah lunas</label><span class="muted" id="bb_info"></span><span class="muted" id="kp_status"></span><span class="muted" id="bb_hit"></span></div>
-  <div class="tablewrap"><table><thead><tr><th>Pelanggan</th><th>Total Nota</th><th>Dibayar</th><th>Sisa Piutang</th><th>Nota Belum Lunas</th><th>Umur Tertua</th></tr>
-  <tr class="cf">${f('kf_pel','Pelanggan')}${f('kf_tot','Total Nota')}${f('kf_byr','Dibayar')}${f('kf_sis','Sisa Piutang')}${f('kf_bel','Nota Belum Lunas')}${f('kf_umr','Umur Tertua')}</tr></thead><tbody id="kp_rows"></tbody></table></div><div class="dl-pager byr-pager" id="kp_pg"></div></div>`;
+  <div class="tablewrap"><table><thead><tr><th>Pelanggan</th><th>Total Nota</th><th>Dibayar</th><th>Sisa Piutang</th><th>Nota Belum Lunas</th><th>Umur Tertua</th></tr></thead><tbody id="kp_rows"></tbody></table></div><div class="dl-pager byr-pager" id="kp_pg"></div></div>`;
   $('kp_semua').checked=KP_SEMUA;
-  [['kf_pel','pel'],['kf_tot','tot'],['kf_byr','byr'],['kf_sis','sis'],['kf_bel','bel'],['kf_umr','umr']].forEach(([id,k])=>{$(id).value=KP_FLT[k]||''});
+  $('kf_pel').value=KP_FLT.pel||'';
   $('kp_rows').closest('table').querySelectorAll('thead tr:not(.cf) th').forEach(th=>{th.style.setProperty('background','var(--navy)','important');th.style.setProperty('color','#fff','important')});
   const r=$('kp_rows');
   r.onclick=e=>{const tr=e.target.closest('tr[data-k]');if(!tr)return;if(e.target.classList.contains('pil'))kpPilih(e.target.checked?tr.dataset.k:'');else kpPilih(tr.dataset.k)};
@@ -1019,11 +1017,9 @@ function kpIsi(){const semua=$('kp_semua').checked,n='style="text-align:right"';
   kpFilter(true);kpPilih(KP.data.some(c=>String(c.k)===KP_SEL)&&document.querySelector(`#kp_rows tr[data-k="${CSS.escape(KP_SEL)}"]`)?KP_SEL:'')}
 function kpFilter(tetap){
   const g=id=>{const e=$(id);return e?e.value.trim():''};
-  const F=Object.assign(KP_FLT,{pel:g('kf_pel'),tot:g('kf_tot'),byr:g('kf_byr'),sis:g('kf_sis'),bel:g('kf_bel'),umr:g('kf_umr')});
-  const polos=t=>String(t).toLowerCase().replace(/[^0-9a-z]/g,'');
-  const isi=(tr,i,v,angka)=>{if(!v)return true;const c=tr.cells[i];if(!c)return false;return angka?polos(c.textContent).includes(polos(v)):c.textContent.toLowerCase().includes(v.toLowerCase())};
+  const F=Object.assign(KP_FLT,{pel:g('kf_pel')});
   const baris=[...document.querySelectorAll('#kp_rows tr[data-i]')];
-  baris.forEach(tr=>{tr.dataset.cocok=(isi(tr,0,F.pel)&&isi(tr,1,F.tot,1)&&isi(tr,2,F.byr,1)&&isi(tr,3,F.sis,1)&&isi(tr,4,F.bel,1)&&isi(tr,5,F.umr,1))?'1':'0'});
+  baris.forEach(tr=>{tr.dataset.cocok=(!F.pel||tr.cells[0].textContent.toLowerCase().includes(F.pel.toLowerCase()))?'1':'0'});
   if(tetap!==true)KP_PG.page=1;
   kpHalaman();
   const hit=$('bb_hit');if(hit)hit.textContent=Object.values(F).some(Boolean)?baris.filter(t=>t.dataset.cocok==='1').length+' dari '+baris.length+' baris':''}
@@ -1045,7 +1041,7 @@ function kpLihat(){const i=KP.data.findIndex(c=>String(c.k)===KP_SEL);if(i>=0)kp
 // Muat ulang: ambil data terbaru, filter tetap. Reset: kosongkan semua filter dan pilihan.
 function kpMuatUlang(){segarkan();kartuPiutang()}
 function kpReset(){KP_FLT={};KP_SEL='';KP_SEMUA=false;KP_PG.page=1;
-  ['kf_pel','kf_tot','kf_byr','kf_sis','kf_bel','kf_umr'].forEach(id=>{const e=$(id);if(e)e.value=''});$('kp_semua').checked=false;kpIsi()}
+  $('kf_pel').value='';$('kp_semua').checked=false;kpIsi()}
 function kpBuka(i){KP.pilih=KP.data[i];const t=new Date();
   $('content').innerHTML=header('Kartu Piutang',esc(KP.pilih.nama),'<div style="display:flex;gap:8px"><button class="alt" onclick="kpDaftar()">← Kembali</button><button onclick="kpCetak()">Cetak</button></div>')+
   `<div class="panel"><div class="toolbar" style="align-items:flex-end"><div class="field" style="margin:0;width:170px"><label>Dari tanggal</label><input type="date" id="kp_dari" value="${t.getFullYear()}-01-01" onchange="kpIsiKartu()"></div><div class="field" style="margin:0;width:170px"><label>Sampai tanggal</label><input type="date" id="kp_ke" value="${dISO(t)}" onchange="kpIsiKartu()"></div></div><div id="kp_kartu"></div></div>`;kpIsiKartu()}
