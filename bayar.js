@@ -2,7 +2,11 @@
    Hapus baris <script src="bayar.js"> di index.html untuk kembali ke tampilan lama. */
 (function(){
 const CSS=`
-#content:has(.bayar-mark){max-width:1180px;margin:0 auto}
+#content:has(.bayar-mark){max-width:1360px;margin:0 auto}
+/* kartu piutang satu pelanggan: lebih ramping agar angka tidak terlalu berjauhan */
+#content:has(.kartu-mark){max-width:1180px}
+#kp_kart td:nth-child(1),#kp_kart td:nth-child(2),#kp_kart td:nth-child(n+4){white-space:nowrap}
+#kp_kart td:nth-child(1){width:100px}#kp_kart td:nth-child(2){width:130px}
 #content:has(.bayar-mark) .head h1{font-size:26px;letter-spacing:.2px}
 #content:has(.bayar-mark) .head p{color:var(--muted)}
 /* tab */
@@ -39,7 +43,7 @@ html body #content:has(.bayar-mark) table th{background:#f1f5fb!important;color:
 .by-pil.x{background:#fdecee;color:#b02a37}
 /* tombol aksi */
 #rows td:last-child{white-space:nowrap}
-#content:has(.bayar-mark) #rows td:nth-child(3){width:165px;max-width:165px;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+#content:has(.bayar-mark) #rows td:nth-child(3){width:230px;max-width:230px;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
 #content:has(.bayar-mark) #rows td:nth-child(7){max-width:120px;overflow-wrap:anywhere}
 #rows td:last-child button{border-radius:9px;transition:.15s;margin-left:2px}
 #rows td:last-child button:hover{transform:translateY(-1px);box-shadow:0 4px 10px #17294320}
@@ -78,6 +82,8 @@ listPage=async function(page){
 };
 const kpAsli=kpDaftar;
 kpDaftar=function(){kpAsli.apply(this,arguments);tandai()};
+const bukaAsli=kpBuka;
+kpBuka=function(){bukaAsli.apply(this,arguments);tandai();const c=$('content');if(c&&!c.querySelector('.kartu-mark'))c.insertAdjacentHTML('afterbegin','<i class="kartu-mark" hidden></i>')};
 const formAsli=paymentForm;
 paymentForm=function(){formAsli.apply(this,arguments);tandai()};
 })();
