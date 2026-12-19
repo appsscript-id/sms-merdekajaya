@@ -1,17 +1,38 @@
-/* ===== Laporan formal A4: tampilan layar = pratinjau cetak ===== */
+/* ===== Laporan: kartu ringkasan + grafik (layar) dan kertas formal A4 (cetak / PDF) ===== */
 (()=>{
 const css=document.createElement('style');css.textContent=`
 .lp-tab button{font-size:14px;padding:8px 18px}
-.lf{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;max-width:210mm;margin:0 auto 14px}
-.lf label{flex:1 1 130px;display:grid;gap:4px;font-size:13px;font-weight:bold;color:#526176}.lf input,.lf select,.lf .ddshow{height:42px;font-size:14px;font-weight:normal}
+.lf{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;max-width:210mm;margin:0 auto 14px;box-shadow:0 4px 14px #1729430a}
+.lf label{flex:1 1 130px;display:grid;gap:4px;font-size:13px;font-weight:bold;color:#526176}.lf input,.lf select,.lf .ddshow{height:42px;font-size:14px;font-weight:normal;color:var(--ink);opacity:1}
 .lf-aksi{display:flex;gap:8px;margin-left:auto}
 .lp-awas{max-width:210mm;margin:0 auto 14px;background:#fff4d6;color:#8a6100;border-radius:10px;padding:11px 14px}
+.lp-kartu,.lp-grafik{max-width:210mm;margin:0 auto 14px}
+.lp-kartu{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.lp-kartu>div{background:#fff;border:1px solid var(--line);border-top:3px solid #c9d6f2;border-radius:14px;padding:12px 15px;box-shadow:0 4px 14px #1729430a;min-width:0}
+.lp-kartu small{display:block;color:var(--muted);font-size:12px;font-weight:600}
+.lp-kartu strong{display:block;font-size:19px;margin:4px 0 2px;color:var(--navy);overflow-wrap:anywhere}
+.lp-kartu em{display:block;font-style:normal;font-size:11.5px;color:var(--muted)}
+.lp-kartu .biru{border-top-color:var(--blue)}.lp-kartu .merah{border-top-color:var(--red)}.lp-kartu .merah strong{color:var(--red)}
+.lp-kartu .hijau{border-top-color:var(--green)}.lp-kartu .hijau strong{color:var(--green)}
+.lp-grafik{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 4px 14px #1729430a}
+.lp-grafik h4{margin:0 0 12px;font-size:13px;color:var(--navy)}
+.gr-h{display:grid;gap:8px}.gr-b{display:grid;grid-template-columns:minmax(90px,30%) 1fr auto;gap:10px;align-items:center;font-size:12px}
+.gr-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gr-b b{font-size:12px;color:var(--navy)}
+.gr-t{height:12px;background:#eef2fa;border-radius:6px;position:relative;overflow:hidden}
+.gr-t i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:linear-gradient(90deg,#7aa5f7,var(--blue))}
+.gr-v{display:flex;align-items:stretch;gap:6px;height:190px}.gr-k{flex:1;min-width:0;display:flex;flex-direction:column}
+.gr-nilai{height:15px;font-size:10px;text-align:center;color:var(--muted);white-space:nowrap}
+.gr-kol{flex:1;position:relative;width:100%;max-width:42px;margin:0 auto}
+.gr-kol i{position:absolute;left:0;right:0;bottom:0;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#7aa5f7,var(--blue))}.gr-kol i.bg{background:#d6e2fa}
+.gr-k small{height:16px;margin-top:4px;text-align:center;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr-ket{display:flex;gap:16px;margin-top:10px;font-size:11px;color:var(--muted)}.gr-ket span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:#d6e2fa}.gr-ket span+span::before{background:var(--blue)}
 .lp-gulir{overflow-x:auto}
 .lp{background:#fff;color:#000;width:210mm;min-height:297mm;margin:0 auto;padding:14mm 12mm;box-shadow:0 4px 24px #0002;font:11px Arial,sans-serif}
 .lp-kop{text-align:center;border-bottom:3px double #000;padding-bottom:8px;line-height:1.5}.lp-kop b{font-size:18px;display:block}
 .lp h2{text-align:center;font-size:14px;margin:14px 0 2px}.lp-per{text-align:center;margin-bottom:12px}
 .lp table{width:100%;border-collapse:collapse;white-space:normal}
 .lp th,.lp td,.lp tr:last-child td{border:1px solid #555;padding:4px 5px;font-size:10px;background:#fff;color:#000}
+.lp table.sm th,.lp table.sm td{font-size:8.5px;padding:3px 3px}
 .lp th{font-weight:bold;text-align:center}.lp .r{text-align:right;white-space:nowrap}.lp td.c{text-align:center}
 @media screen{.lp th[data-k]{cursor:pointer;user-select:none}.lp th[data-k]:hover{background:#eef3fc}.lp th[data-arah]::after{content:' ▲'}.lp th[data-arah="-1"]::after{content:' ▼'}}.lp tr.jml td{font-weight:bold;border-top:2px solid #000}
 .lp h3{font-size:11px;margin:14px 0 5px}
@@ -21,55 +42,187 @@ const css=document.createElement('style');css.textContent=`
 document.head.appendChild(css);
 
 let CO={},LAP=null,JENIS='omzet';
-const TAMPIL={omzet:'pel',piutang:'umur'};
-const PILIHAN={omzet:[['pel','Per Pelanggan'],['bln','Per Bulan'],['nota','Rincian Nota']],piutang:[['umur','Umur Piutang'],['nota','Belum Lunas']]};
+const DEF={omzet:'ini',piutang:'semua',bayar:'ini',sj:'ini',nota:'ini'};   // periode awal tiap tab
+const TAMPIL={omzet:'pel',piutang:'umur',bayar:'rinci',sj:'rinci',nota:'rinci'};
+const PER={};   // periode terakhir tiap tab
+const PILIHAN={
+  omzet:[['pel','Per Pelanggan'],['bln','Per Bulan'],['mx','Pelanggan × Bulan'],['nota','Rincian Nota']],
+  piutang:[['umur','Umur Piutang'],['bln','Sisa per Bulan'],['pel','Sisa per Pelanggan'],['mx','Pelanggan × Bulan'],['nota','Rincian Belum Lunas']],
+  bayar:[['rinci','Rincian Pembayaran'],['pel','Per Pelanggan'],['bln','Per Bulan'],['metode','Per Metode'],['mx','Pelanggan × Bulan']],
+  sj:[['rinci','Rincian Surat Jalan'],['pel','Per Pelanggan'],['bln','Per Bulan'],['sopir','Per Sopir'],['status','Per Status'],['mx','Pelanggan × Bulan']],
+  nota:[['rinci','Rincian Nota'],['status','Per Status Bayar'],['pel','Per Pelanggan'],['bln','Per Bulan'],['mx','Pelanggan × Bulan']]};
+const STATUS_OPSI={piutang:[['','Semua status'],['Sebagian','Bayar Sebagian'],['Belum Bayar','Belum Dibayar']],
+  nota:[['','Semua status'],['Lunas','Lunas'],['Sebagian','Bayar Sebagian'],['Belum Bayar','Belum Dibayar']]};
+const LBL={Lunas:'Lunas',Sebagian:'Bayar Sebagian','Belum Bayar':'Belum Dibayar'};
 const SORT={}; // urutan per tabel: {i: kolom, arah: 1 naik / -1 turun}
-const nilai=v=>{const t=String(v??''),m=t.match(/^(?:(\d{2})\/)?(\d{2})\/(\d{4})$/);if(/^[\d,]+%$/.test(t))return parseFloat(t.replace(',','.'));return m?m[3]+m[2]+(m[1]||''):/^-?\d{1,3}(\.\d{3})*$/.test(t)?Number(t.replace(/\./g,'')):t};
+const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+
+const nilai=v=>{const t=String(v??''),m=t.match(/^(?:(\d{2})\/)?(\d{2})\/(\d{4})$/),b=t.match(/^([A-Z][a-z]{2}) (\d{2,4})$/);
+  if(/^[+-]?[\d,]+%$/.test(t))return parseFloat(t.replace(',','.'));
+  if(b&&BLN.includes(b[1]))return (b[2].length===2?'20'+b[2]:b[2])+String(BLN.indexOf(b[1])+1).padStart(2,'0');
+  return m?m[3]+m[2]+(m[1]||''):/^-?\d{1,3}(\.\d{3})*$/.test(t)?Number(t.replace(/\./g,'')):t};
 function urut(b,k){const u=SORT[k];b.k=k;if(!u)return b;
   const banding=(x,y)=>{const a=nilai(x[u.i]),c=nilai(y[u.i]);return typeof a==='number'&&typeof c==='number'?a-c:String(a).localeCompare(String(c),'id',{numeric:true})};
   b.baris=[...b.baris].sort((x,y)=>u.arah*banding(x,y)).map((r,i)=>[i+1,...r.slice(1)]);return b}
 const n=v=>Math.round(Number(v||0)).toLocaleString('id-ID');
+const rp=v=>'Rp '+n(v);
 const jml=(a,f)=>a.reduce((s,x)=>s+Number(x[f]||0),0);
-// kol: judul kolom; angka: rata kanan; tengah: rata tengah; kaki: baris jumlah
 const hari=t=>Math.max(0,Math.round((new Date(dISO(new Date()))-new Date(String(t).slice(0,10)))/864e5))||0;
+const pct=(a,b)=>b>0?(a/b*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%':'-';
+const naik=(c,p)=>{if(!(p>0))return '-';const v=(c-p)/p*100;return (v>=0?'+':'')+v.toLocaleString('id-ID',{maximumFractionDigits:1})+'%'};
+const bl=k=>BLN[+k.slice(5,7)-1]+' '+k.slice(0,4),blP=k=>BLN[+k.slice(5,7)-1]+' '+k.slice(2,4);
+const singkat=v=>{const a=Math.abs(v);return a>=1e9?(v/1e9).toLocaleString('id-ID',{maximumFractionDigits:1})+' M':a>=1e6?(v/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+' jt':a>=1e3?Math.round(v/1e3)+' rb':String(Math.round(v))};
 function kelompok(a,kunci){const m=new Map();a.forEach(x=>{const k=kunci(x);(m.get(k)||m.set(k,[]).get(k)).push(x)});return [...m]}
+const bulanDari=(x,f)=>String(x[f]||'').slice(0,7);
+const perBulan=(a,f)=>kelompok(a,x=>bulanDari(x,f)).filter(([k])=>/^\d{4}-\d{2}$/.test(k)).sort((p,q)=>p[0].localeCompare(q[0]));
+const perNama=(a,f)=>kelompok(a,x=>String(x[f]||'').trim()||'-');
+const tglMax=(a,f)=>a.map(x=>String(x[f]||'').slice(0,10)).filter(Boolean).sort().pop()||'';
+const stat=x=>x.balance>0.009?(Number(x.paid)>0.009?'Sebagian':'Belum Bayar'):'Lunas';
+const gabungSj=x=>Array.isArray(x.sj)?x.sj.join(', '):(x.sj||'-');
+const sjKode=x=>String(x.status||'').toUpperCase().trim();
+const sjSudah=x=>['INVOICED','FINAL_LEGACY'].includes(sjKode(x)),sjNon=x=>sjKode(x)==='NONAKTIF';
 // Laporan per Nota: urut tahun lalu nomor Nota, kecil ke besar.
 const thNota=x=>Number(x.invoice_year)||Number(String(x.tanggal).slice(0,4))||0;
 const urutNota=a=>[...a].sort((x,y)=>thNota(x)-thNota(y)||String(x.invoice_no??'').localeCompare(String(y.invoice_no??''),'id',{numeric:true}));
+const fm=(v,u)=>u?{t:n(v)+' '+u,s:n(v)}:{t:rp(v),s:singkat(v)};
+const gBln=(rows,judul,u,ket)=>({judul,tegak:true,ket,items:rows.slice(-12).map(r=>({l:blP(r.k),v:r.v,v2:r.v2,...fm(r.v,u)}))});
+const gTop=(rows,judul,u)=>({judul,items:rows.filter(r=>r.v>0).slice(0,8).map(r=>({l:r.l,v:r.v,...fm(r.v,u)}))});
+
+// Tabel silang: pelanggan (baris) x bulan (kolom). Maksimal 8 bulan terakhir agar muat di kertas A4.
+function matriks(a,fT,fN,fV,judul,unit){
+  let bs=[...new Set(a.map(x=>bulanDari(x,fT)).filter(k=>/^\d{4}-\d{2}$/.test(k)))].sort();
+  const potong=bs.length>8;if(potong)bs=bs.slice(-8);
+  const isi=a.filter(x=>bs.includes(bulanDari(x,fT)));
+  const baris=perNama(isi,fN).map(([k,arr])=>{const per=bs.map(m=>fV(arr.filter(x=>bulanDari(x,fT)===m)));return {k,per,tot:per.reduce((s,v)=>s+v,0)}})
+    .sort((p,q)=>q.tot-p.tot||p.k.localeCompare(q.k,'id'));
+  const f=v=>v?n(v):'-',kol=['No','Pelanggan',...bs.map(blP),'Total'],sum=bs.map((m,i)=>baris.reduce((s,r)=>s+r.per[i],0));
+  return {judul:judul+(potong?' (8 bulan terakhir)':''),kol,tengah:[0],angka:kol.map((_,i)=>i).slice(2),kecil:true,unit,
+    baris:baris.map((r,i)=>[i+1,r.k,...r.per.map(f),f(r.tot)]),kaki:['','JUMLAH',...sum.map(f),f(sum.reduce((s,v)=>s+v,0))],
+    _baris:baris}}
+
 function susun(d){
-  const inv=d.invoices||[],f=d.filters,total=jml(inv,'total');let judul,ringkas,b;
+  const inv=d.invoices||[],f=d.filters,total=jml(inv,'total'),t=TAMPIL[JENIS];
+  let judul,ringkas,b,kartu=[],grafik=null;
   const kotak=(kol,isi,tengah)=>({besar:true,kol,baris:[isi],tengah,angka:kol.map((_,i)=>i).filter(i=>!tengah.includes(i))});
   const nomor=a=>a.map((r,i)=>[i+1,...r]);
+  const rpA=a=>['subtotal','ppn','total'].map(k=>n(jml(a,k)));
+  const topMx=(mx,u)=>gTop(mx._baris.map(r=>({l:r.k,v:r.tot})),'Pelanggan Teratas',u);
+
   if(JENIS==='omzet'){
+    const pel=perNama(inv,'customer_name').sort((a,c)=>jml(c[1],'total')-jml(a[1],'total')),bln=perBulan(inv,'tanggal');
     ringkas=kotak(['Jumlah Nota','DPP','PPN','Total Omzet'],[n(inv.length),n(jml(inv,'subtotal')),n(jml(inv,'ppn')),n(total)],[0]);
-    const t=TAMPIL.omzet,rp=a=>['subtotal','ppn','total'].map(k=>n(jml(a,k)));
+    kartu=[{t:'Total Omzet',v:rp(total),s:'DPP '+rp(jml(inv,'subtotal')),w:'biru'},{t:'Jumlah Nota',v:n(inv.length),s:pel.length+' pelanggan'},
+      {t:'PPN',v:rp(jml(inv,'ppn'))},{t:'Rata-rata per Nota',v:rp(inv.length?total/inv.length:0)}];
+    grafik=t==='bln'?gBln(bln.map(([k,a])=>({k,v:jml(a,'total')})),'Omzet per Bulan'):gTop(pel.map(([k,a])=>({l:k,v:jml(a,'total')})),'Omzet Pelanggan Teratas');
     if(t==='nota'){judul='Laporan Omzet - Rincian Nota';b={judul:'Rincian Nota',kol:['No','No. Nota','Tanggal','Pelanggan','DPP','PPN','Total'],tengah:[0,1,2],angka:[4,5,6],
-      baris:nomor(urutNota(inv).map(x=>[x.invoice_no,pTgl(x.tanggal),x.customer_name,n(x.subtotal),n(x.ppn),n(x.total)])),kaki:['','','','JUMLAH',...rp(inv)]}}
-    else if(t==='bln'){judul='Laporan Omzet per Bulan';b={judul:'Omzet per Bulan',kol:['No','Bulan','Jml Nota','DPP','PPN','Omzet'],tengah:[0,1,2],angka:[3,4,5],
-      baris:nomor(kelompok(inv,x=>String(x.tanggal).slice(0,7)).sort((a,c)=>a[0].localeCompare(c[0])).map(([k,a])=>[k.slice(5)+'/'+k.slice(0,4),a.length,...rp(a)])),kaki:['','JUMLAH',inv.length,...rp(inv)]}}
+      baris:nomor(urutNota(inv).map(x=>[x.invoice_no,pTgl(x.tanggal),x.customer_name,n(x.subtotal),n(x.ppn),n(x.total)])),kaki:['','','','JUMLAH',...rpA(inv)]}}
+    else if(t==='bln'){judul='Laporan Omzet per Bulan';b={judul:'Omzet per Bulan',kol:['No','Bulan','Jml Nota','DPP','PPN','Omzet','Naik/Turun'],tengah:[0,1,2,6],angka:[3,4,5],
+      baris:nomor(bln.map(([k,a],i)=>[bl(k),a.length,...rpA(a),i?naik(jml(a,'total'),jml(bln[i-1][1],'total')):'-'])),kaki:['','JUMLAH',inv.length,...rpA(inv),'']}}
+    else if(t==='mx'){judul='Laporan Omzet Pelanggan per Bulan';b=matriks(inv,'tanggal','customer_name',a=>jml(a,'total'),'Omzet Pelanggan per Bulan');grafik=topMx(b)}
     else{judul='Laporan Omzet per Pelanggan';b={judul:'Omzet per Pelanggan',kol:['No','Pelanggan','Jml Nota','DPP','PPN','Omzet','Porsi'],tengah:[0,2,6],angka:[3,4,5],
-      baris:nomor(kelompok(inv,x=>x.customer_name).sort((a,c)=>jml(c[1],'total')-jml(a[1],'total')).map(([k,a])=>[k,a.length,...rp(a),(total?jml(a,'total')/total*100:0).toLocaleString('id-ID',{maximumFractionDigits:1})+'%'])),kaki:['','JUMLAH',inv.length,...rp(inv),total?'100%':'-']}}
+      baris:nomor(pel.map(([k,a])=>[k,a.length,...rpA(a),pct(jml(a,'total'),total)])),kaki:['','JUMLAH',inv.length,...rpA(inv),total?'100%':'-']}}
+
   }else if(JENIS==='piutang'){
-    const belum=inv.filter(x=>x.balance>0.009),sisa=jml(belum,'balance'),pel=kelompok(belum,x=>x.customer_name).sort((a,c)=>jml(c[1],'balance')-jml(a[1],'balance'));
-    const umur=a=>[[0,30],[31,60],[61,90],[91,1e9]].map(([x,y])=>n(jml(a.filter(v=>{const h=hari(v.tanggal);return h>=x&&h<=y}),'balance')));
-    ringkas=kotak(['Nota Belum Lunas','Pelanggan Berpiutang','Total Piutang','Lewat 90 Hari'],[n(belum.length),n(pel.length),n(sisa),umur(belum)[3]],[0,1]);
-    if(TAMPIL.piutang==='nota'){judul='Rincian Nota Belum Lunas';b={judul,kol:['No','No. Nota','Tanggal','Pelanggan','Umur (hari)','Total','Dibayar','Sisa'],tengah:[0,1,2,4],angka:[5,6,7],
-      baris:nomor(urutNota(belum).map(x=>[x.invoice_no,pTgl(x.tanggal),x.customer_name,hari(x.tanggal),n(x.total),n(x.paid),n(x.balance)])),
-      kaki:['','','','JUMLAH','',n(jml(belum,'total')),n(jml(belum,'paid')),n(sisa)]}}
+    const belum=inv.filter(x=>x.balance>0.009),sisa=jml(belum,'balance'),dibayar=jml(inv,'paid');
+    const pel=perNama(belum,'customer_name').sort((a,c)=>jml(c[1],'balance')-jml(a[1],'balance')),bln=perBulan(inv,'tanggal');
+    const ub=a=>[[0,30],[31,60],[61,90],[91,1e9]].map(([x,y])=>jml(a.filter(v=>{const h=hari(v.tanggal);return h>=x&&h<=y}),'balance'));
+    const umur=a=>ub(a).map(n),u=ub(belum),tua=belum.reduce((m,x)=>hari(x.tanggal)>(m?hari(m.tanggal):-1)?x:m,null);
+    ringkas=kotak(['Nota Belum Lunas','Pelanggan Berpiutang','Total Piutang','Lewat 90 Hari'],[n(belum.length),n(pel.length),n(sisa),n(u[3])],[0,1]);
+    kartu=[{t:'Total Piutang',v:rp(sisa),s:belum.length+' nota · '+pel.length+' pelanggan',w:'merah'},
+      {t:'Lewat 90 Hari',v:rp(u[3]),s:pct(u[3],sisa)+' dari piutang',w:u[3]>0?'merah':''},
+      {t:'Sudah Terbayar',v:pct(dibayar,total),s:rp(dibayar)+' dari '+rp(total),w:'hijau'},
+      {t:'Piutang Tertua',v:tua?hari(tua.tanggal)+' hari':'-',s:tua?'Nota '+tua.invoice_no+' · '+tua.customer_name:''}];
+    if(t==='nota'){judul='Rincian Nota Belum Lunas';b={judul,kol:['No','No. Nota','Tanggal','Pelanggan','Umur (hari)','Total','Dibayar','Sisa','Status'],tengah:[0,1,2,4,8],angka:[5,6,7],
+      baris:nomor(urutNota(belum).map(x=>[x.invoice_no,pTgl(x.tanggal),x.customer_name,hari(x.tanggal),n(x.total),n(x.paid),n(x.balance),LBL[stat(x)]])),
+      kaki:['','','','JUMLAH','',n(jml(belum,'total')),n(jml(belum,'paid')),n(sisa),'']};
+      grafik=gTop(pel.map(([k,a])=>({l:k,v:jml(a,'balance')})),'Piutang Pelanggan Teratas')}
+    else if(t==='bln'){judul='Laporan Sisa Piutang per Bulan';b={judul:'Sisa Piutang per Bulan Nota',kol:['No','Bulan','Jml Nota','Belum Lunas','Total Nota','Dibayar','Sisa Piutang','% Terbayar'],tengah:[0,1,2,3,7],angka:[4,5,6],
+      baris:nomor(bln.map(([k,a])=>[bl(k),a.length,a.filter(x=>x.balance>0.009).length,n(jml(a,'total')),n(jml(a,'paid')),n(jml(a,'balance')),pct(jml(a,'paid'),jml(a,'total'))])),
+      kaki:['','JUMLAH',inv.length,belum.length,n(total),n(dibayar),n(sisa),pct(dibayar,total)]};
+      grafik=gBln(bln.map(([k,a])=>({k,v:jml(a,'balance'),v2:jml(a,'total')})),'Total Nota vs Sisa Piutang per Bulan',null,['Total Nota','Sisa Piutang'])}
+    else if(t==='pel'){judul='Laporan Sisa Piutang per Pelanggan';b={judul:'Sisa Piutang per Pelanggan',kol:['No','Pelanggan','Nota Belum Lunas','Total Nota','Dibayar','Sisa Piutang','Porsi','Nota Tertua','Umur Tertua'],tengah:[0,2,6,7,8],angka:[3,4,5],
+      baris:nomor(pel.map(([k,a])=>{const tg=a.map(x=>String(x.tanggal).slice(0,10)).sort()[0];return [k,a.length,n(jml(a,'total')),n(jml(a,'paid')),n(jml(a,'balance')),pct(jml(a,'balance'),sisa),pTgl(tg),hari(tg)+' hari']})),
+      kaki:['','JUMLAH',belum.length,n(jml(belum,'total')),n(jml(belum,'paid')),n(sisa),sisa?'100%':'-','','']};
+      grafik=gTop(pel.map(([k,a])=>({l:k,v:jml(a,'balance')})),'Piutang Pelanggan Teratas')}
+    else if(t==='mx'){judul='Laporan Sisa Piutang Pelanggan per Bulan';b=matriks(belum,'tanggal','customer_name',a=>jml(a,'balance'),'Sisa Piutang Pelanggan per Bulan Nota');grafik=topMx(b)}
     else{judul='Laporan Umur Piutang';b={judul:'Umur Piutang per Pelanggan',kol:['No','Pelanggan','Jml Nota','0-30 hari','31-60 hari','61-90 hari','> 90 hari','Total Piutang'],tengah:[0,2],angka:[3,4,5,6,7],
-      baris:nomor(pel.map(([k,a])=>[k,a.length,...umur(a),n(jml(a,'balance'))])),kaki:['','JUMLAH',belum.length,...umur(belum),n(sisa)]}}
+      baris:nomor(pel.map(([k,a])=>[k,a.length,...umur(a),n(jml(a,'balance'))])),kaki:['','JUMLAH',belum.length,...umur(belum),n(sisa)]};
+      grafik={judul:'Piutang menurut Umur',tegak:true,items:['0-30 hari','31-60 hari','61-90 hari','> 90 hari'].map((l,i)=>({l,v:u[i],...fm(u[i])}))}}
+
   }else if(JENIS==='bayar'){
-    const a=d.payments||[],pot=n(a.reduce((t,x)=>t+potongan(x),0));judul='Laporan Penerimaan Pembayaran';
-    ringkas=kotak(['Jumlah Pembayaran','Uang Diterima','Potongan / Selisih'],[n(a.length),n(jml(a,'nominal')),pot],[0]);
-    b={judul:'Penerimaan Pembayaran',kol:['No','Tanggal','Pelanggan','Metode','Referensi','Diterima','Potongan'],tengah:[0,1],angka:[5,6],
-      baris:nomor(a.map(x=>[pTgl(x.tanggal_bayar),x.nama_customer,x.metode||'-',x.referensi_bukti||'-',n(x.nominal),n(potongan(x))])),kaki:['','','','','JUMLAH',n(jml(a,'nominal')),pot]};
-  }else{
-    const a=d.deliveries||[];judul='Daftar Surat Jalan';ringkas=kotak(['Jumlah Surat Jalan'],[n(a.length)],[0]);
-    b={judul:'Surat Jalan',kol:['No','No. SJ','Tanggal','Pelanggan','Sopir','Status'],tengah:[0,1,2],angka:[],
-      baris:nomor(a.map(x=>[x.delivery_no,pTgl(x.tanggal),x.customer_name,x.driver_name||'-',x.status||'-']))};
+    const a=d.payments||[],pot=x=>x.reduce((s,p)=>s+potongan(p),0),terima=jml(a,'nominal'),lunas=terima+pot(a);
+    const pel=perNama(a,'nama_customer').sort((p,q)=>jml(q[1],'nominal')-jml(p[1],'nominal')),bln=perBulan(a,'tanggal_bayar');
+    judul='Laporan Penerimaan Pembayaran';
+    ringkas=kotak(['Jumlah Pembayaran','Uang Diterima','Potongan / Selisih','Total Pelunasan'],[n(a.length),n(terima),n(pot(a)),n(lunas)],[0]);
+    kartu=[{t:'Uang Diterima',v:rp(terima),s:a.length+' pembayaran',w:'hijau'},{t:'Potongan / Selisih',v:rp(pot(a)),s:pct(pot(a),lunas)+' dari pelunasan'},
+      {t:'Total Pelunasan',v:rp(lunas),s:'diterima + potongan',w:'biru'},{t:'Rata-rata per Pembayaran',v:rp(a.length?terima/a.length:0),s:pel.length+' pelanggan membayar'}];
+    grafik=t==='bln'?gBln(bln.map(([k,x])=>({k,v:jml(x,'nominal')})),'Uang Diterima per Bulan'):gTop(pel.map(([k,x])=>({l:k,v:jml(x,'nominal')})),'Pembayaran Pelanggan Teratas');
+    if(t==='pel'){judul='Laporan Pembayaran per Pelanggan';b={judul:'Pembayaran per Pelanggan',kol:['No','Pelanggan','Jml Bayar','Diterima','Potongan','Total Pelunasan','Porsi','Terakhir Bayar'],tengah:[0,2,6,7],angka:[3,4,5],
+      baris:nomor(pel.map(([k,x])=>[k,x.length,n(jml(x,'nominal')),n(pot(x)),n(jml(x,'nominal')+pot(x)),pct(jml(x,'nominal'),terima),pTgl(tglMax(x,'tanggal_bayar'))])),
+      kaki:['','JUMLAH',a.length,n(terima),n(pot(a)),n(lunas),terima?'100%':'-','']}}
+    else if(t==='bln'){judul='Laporan Pembayaran per Bulan';b={judul:'Pembayaran per Bulan',kol:['No','Bulan','Jml Bayar','Diterima','Potongan','Total Pelunasan','Naik/Turun'],tengah:[0,1,2,6],angka:[3,4,5],
+      baris:nomor(bln.map(([k,x],i)=>[bl(k),x.length,n(jml(x,'nominal')),n(pot(x)),n(jml(x,'nominal')+pot(x)),i?naik(jml(x,'nominal'),jml(bln[i-1][1],'nominal')):'-'])),
+      kaki:['','JUMLAH',a.length,n(terima),n(pot(a)),n(lunas),'']}}
+    else if(t==='metode'){judul='Laporan Pembayaran per Metode';const mt=perNama(a.map(x=>({...x,metode:x.metode||'-'})),'metode').sort((p,q)=>jml(q[1],'nominal')-jml(p[1],'nominal'));
+      b={judul:'Pembayaran per Metode',kol:['No','Metode','Jml Bayar','Diterima','Potongan','Porsi'],tengah:[0,2,5],angka:[3,4],
+      baris:nomor(mt.map(([k,x])=>[k,x.length,n(jml(x,'nominal')),n(pot(x)),pct(jml(x,'nominal'),terima)])),kaki:['','JUMLAH',a.length,n(terima),n(pot(a)),terima?'100%':'-']};
+      grafik=gTop(mt.map(([k,x])=>({l:k,v:jml(x,'nominal')})),'Uang Diterima per Metode')}
+    else if(t==='mx'){judul='Laporan Pembayaran Pelanggan per Bulan';b=matriks(a,'tanggal_bayar','nama_customer',x=>jml(x,'nominal'),'Uang Diterima Pelanggan per Bulan');grafik=topMx(b)}
+    else{b={judul:'Rincian Penerimaan Pembayaran',kol:['No','No. Bukti','Tanggal','Pelanggan','Metode','Referensi','Diterima','Potongan'],tengah:[0,1,2],angka:[6,7],
+      baris:nomor([...a].sort((p,q)=>String(p.tanggal_bayar).localeCompare(String(q.tanggal_bayar))).map(x=>[x.no_bukti||'-',pTgl(x.tanggal_bayar),x.nama_customer,x.metode||'-',x.referensi_bukti||'-',n(x.nominal),n(potongan(x))])),
+      kaki:['','','','','','JUMLAH',n(terima),n(pot(a))]}}
+
+  }else if(JENIS==='sj'){
+    const a=d.deliveries||[],sudah=a.filter(sjSudah).length,non=a.filter(sjNon).length,belum=a.length-sudah-non;
+    const pel=perNama(a,'customer_name').sort((p,q)=>q[1].length-p[1].length),bln=perBulan(a,'tanggal');
+    judul='Daftar Surat Jalan';
+    ringkas=kotak(['Jumlah Surat Jalan','Sudah Dinota','Belum Dinota'],[n(a.length),n(sudah),n(belum)],[0,1,2]);
+    kartu=[{t:'Jumlah Surat Jalan',v:n(a.length),s:pel.length+' pelanggan',w:'biru'},{t:'Sudah Dinota',v:n(sudah),s:pct(sudah,a.length)+' dari total',w:'hijau'},
+      {t:'Belum Dinota',v:n(belum),s:belum?'perlu dibuatkan nota':'semua sudah dinota',w:belum?'merah':''},{t:'Sopir Bertugas',v:n(new Set(a.map(x=>x.driver_name).filter(Boolean)).size),s:non?non+' surat jalan nonaktif':''}];
+    grafik=t==='bln'?gBln(bln.map(([k,x])=>({k,v:x.length})),'Jumlah Surat Jalan per Bulan','SJ'):gTop(pel.map(([k,x])=>({l:k,v:x.length})),'Surat Jalan per Pelanggan','SJ');
+    if(t==='pel'){judul='Laporan Surat Jalan per Pelanggan';b={judul:'Surat Jalan per Pelanggan',kol:['No','Pelanggan','Jml SJ','Sudah Dinota','Belum Dinota','Porsi','Terakhir'],tengah:[0,2,3,4,5,6],angka:[],
+      baris:nomor(pel.map(([k,x])=>[k,x.length,x.filter(sjSudah).length,x.filter(y=>!sjSudah(y)&&!sjNon(y)).length,pct(x.length,a.length),pTgl(tglMax(x,'tanggal'))])),kaki:['','JUMLAH',a.length,sudah,belum,a.length?'100%':'-','']}}
+    else if(t==='bln'){judul='Laporan Surat Jalan per Bulan';b={judul:'Surat Jalan per Bulan',kol:['No','Bulan','Jml SJ','Sudah Dinota','Belum Dinota','Naik/Turun'],tengah:[0,1,2,3,4,5],angka:[],
+      baris:nomor(bln.map(([k,x],i)=>[bl(k),x.length,x.filter(sjSudah).length,x.filter(y=>!sjSudah(y)&&!sjNon(y)).length,i?naik(x.length,bln[i-1][1].length):'-'])),kaki:['','JUMLAH',a.length,sudah,belum,'']}}
+    else if(t==='sopir'){judul='Laporan Surat Jalan per Sopir';const sp=perNama(a.map(x=>({...x,driver_name:x.driver_name||'-'})),'driver_name').sort((p,q)=>q[1].length-p[1].length);
+      b={judul:'Surat Jalan per Sopir',kol:['No','Sopir','Jml SJ','Pelanggan Dilayani','Porsi','Terakhir'],tengah:[0,2,3,4,5],angka:[],
+      baris:nomor(sp.map(([k,x])=>[k,x.length,new Set(x.map(y=>y.customer_name)).size,pct(x.length,a.length),pTgl(tglMax(x,'tanggal'))])),kaki:['','JUMLAH',a.length,'',a.length?'100%':'-','']};
+      grafik=gTop(sp.map(([k,x])=>({l:k,v:x.length})),'Surat Jalan per Sopir','SJ')}
+    else if(t==='status'){judul='Laporan Surat Jalan per Status';const st=perNama(a.map(x=>({...x,status:dLabel(x.status)})),'status').sort((p,q)=>q[1].length-p[1].length);
+      b={judul:'Surat Jalan per Status',kol:['No','Status','Jml SJ','Porsi'],tengah:[0,2,3],angka:[],baris:nomor(st.map(([k,x])=>[k,x.length,pct(x.length,a.length)])),kaki:['','JUMLAH',a.length,a.length?'100%':'-']};
+      grafik=gTop(st.map(([k,x])=>({l:k,v:x.length})),'Surat Jalan per Status','SJ')}
+    else if(t==='mx'){judul='Laporan Surat Jalan Pelanggan per Bulan';b=matriks(a,'tanggal','customer_name',x=>x.length,'Jumlah Surat Jalan Pelanggan per Bulan');grafik=gTop(b._baris.map(r=>({l:r.k,v:r.tot})),'Pelanggan Teratas','SJ')}
+    else{b={judul:'Rincian Surat Jalan',kol:['No','No. SJ','Tanggal','Pelanggan','PO','Sopir','Wilayah','Status'],tengah:[0,1,2,7],angka:[],
+      baris:nomor([...a].sort((p,q)=>String(p.tanggal).slice(0,10).localeCompare(String(q.tanggal).slice(0,10))||String(p.delivery_no).localeCompare(String(q.delivery_no),'id',{numeric:true})).map(x=>[x.delivery_no,pTgl(x.tanggal),x.customer_name,x.customer_po||'-',x.driver_name||'-',x.wilayah||'-',dLabel(x.status)]))}}
+
+  }else{ // nota
+    const dibayar=jml(inv,'paid'),sisa=jml(inv,'balance'),lunas=inv.filter(x=>stat(x)==='Lunas').length;
+    const pel=perNama(inv,'customer_name').sort((p,q)=>jml(q[1],'total')-jml(p[1],'total')),bln=perBulan(inv,'tanggal');
+    judul='Laporan Nota';
+    ringkas=kotak(['Jumlah Nota','Total Nilai','Terbayar','Sisa Piutang'],[n(inv.length),n(total),n(dibayar),n(sisa)],[0]);
+    kartu=[{t:'Jumlah Nota',v:n(inv.length),s:pel.length+' pelanggan',w:'biru'},{t:'Total Nilai',v:rp(total),s:'rata-rata '+rp(inv.length?total/inv.length:0)},
+      {t:'Terbayar',v:rp(dibayar),s:pct(dibayar,total)+' · '+lunas+' nota lunas',w:'hijau'},{t:'Sisa Piutang',v:rp(sisa),s:(inv.length-lunas)+' nota belum lunas',w:sisa>0?'merah':''}];
+    grafik=t==='bln'?gBln(bln.map(([k,a])=>({k,v:jml(a,'balance'),v2:jml(a,'total')})),'Total Nota vs Sisa Piutang per Bulan',null,['Total Nota','Sisa Piutang']):gTop(pel.map(([k,a])=>({l:k,v:jml(a,'total')})),'Nilai Nota Pelanggan Teratas');
+    const rl=a=>[a.filter(x=>stat(x)==='Lunas').length,a.filter(x=>stat(x)!=='Lunas').length,n(jml(a,'total')),n(jml(a,'paid')),n(jml(a,'balance'))];
+    if(t==='status'){judul='Laporan Nota per Status Pembayaran';b={judul:'Nota per Status Pembayaran',kol:['No','Status','Jml Nota','Total Nota','Dibayar','Sisa','Porsi'],tengah:[0,2,6],angka:[3,4,5],
+      baris:nomor(['Lunas','Sebagian','Belum Bayar'].map(s=>{const x=inv.filter(y=>stat(y)===s);return [LBL[s],x.length,n(jml(x,'total')),n(jml(x,'paid')),n(jml(x,'balance')),pct(x.length,inv.length)]})),
+      kaki:['','JUMLAH',inv.length,n(total),n(dibayar),n(sisa),inv.length?'100%':'-']};
+      grafik={judul:'Nilai Nota menurut Status',items:['Lunas','Sebagian','Belum Bayar'].map(s=>{const v=jml(inv.filter(y=>stat(y)===s),'total');return {l:LBL[s],v,...fm(v)}}).filter(i=>i.v>0)}}
+    else if(t==='pel'){judul='Laporan Nota per Pelanggan';b={judul:'Nota per Pelanggan',kol:['No','Pelanggan','Jml Nota','Lunas','Belum Lunas','Total Nota','Dibayar','Sisa'],tengah:[0,2,3,4],angka:[5,6,7],
+      baris:nomor(pel.map(([k,a])=>[k,a.length,...rl(a)])),kaki:['','JUMLAH',inv.length,lunas,inv.length-lunas,n(total),n(dibayar),n(sisa)]}}
+    else if(t==='bln'){judul='Laporan Nota per Bulan';b={judul:'Nota per Bulan',kol:['No','Bulan','Jml Nota','Lunas','Belum Lunas','Total Nota','Dibayar','Sisa'],tengah:[0,1,2,3,4],angka:[5,6,7],
+      baris:nomor(bln.map(([k,a])=>[bl(k),a.length,...rl(a)])),kaki:['','JUMLAH',inv.length,lunas,inv.length-lunas,n(total),n(dibayar),n(sisa)]}}
+    else if(t==='mx'){judul='Laporan Nilai Nota Pelanggan per Bulan';b=matriks(inv,'tanggal','customer_name',a=>jml(a,'total'),'Nilai Nota Pelanggan per Bulan');grafik=topMx(b)}
+    else{b={judul:'Rincian Nota',kol:['No','No. Nota','No. SJ','Tanggal','Pelanggan','Total','Dibayar','Sisa','Status'],tengah:[0,1,3,8],angka:[5,6,7],
+      baris:nomor(urutNota(inv).map(x=>[x.invoice_no,gabungSj(x),pTgl(x.tanggal),x.customer_name,n(x.total),n(x.paid),n(x.balance),LBL[stat(x)]])),
+      kaki:['','','','','JUMLAH',n(total),n(dibayar),n(sisa),'']}}
   }
-  const periode=JENIS==='piutang'?`Nota s/d ${f.end_date?pTgl(f.end_date):'sekarang'} · sisa per ${pTgl(dISO(new Date()))}`:`Periode: ${f.start_date?pTgl(f.start_date):'awal'} s/d ${f.end_date?pTgl(f.end_date):'sekarang'}`;
-  return {judul:judul.toUpperCase(),periode:`${periode} · ${f.customer_name||'Semua Pelanggan'} · dalam Rupiah`,ringkas,isi:[urut(b,JENIS+'_'+(TAMPIL[JENIS]||''))]};
+
+  const st=$('r_status')&&$('r_status').value,cari=$('r_cari')&&$('r_cari').value.trim();
+  const ekstra=(['piutang','nota'].includes(JENIS)&&st?' · Status: '+LBL[st]:'')+(cari?` · Pencarian: "${cari}"`:'');
+  const dari=f.start_date?pTgl(f.start_date):'awal',sampai=f.end_date?pTgl(f.end_date):'sekarang';
+  const periode=JENIS==='piutang'?`Nota ${dari} s/d ${sampai} · sisa per ${pTgl(dISO(new Date()))}`:`Periode: ${dari} s/d ${sampai}`;
+  return {judul:judul.toUpperCase(),periode:`${periode} · ${f.customer_name||'Semua Pelanggan'}${ekstra} · dalam Rupiah`,ringkas,kartu,grafik,isi:[urut(b,JENIS+'_'+t)]};
 }
 
 // Sel di kiri baris jumlah digabung menjadi satu, supaya tulisan JUMLAH tepat di tengah.
@@ -77,13 +230,34 @@ const lebarJumlah=k=>{let i=k.indexOf('JUMLAH');if(i<0)return 0;i++;while(k[i]==
 const tabel=b=>{const tr=(r,k)=>`<tr class="${k}">${r.map((v,i)=>`<td class="${b.angka.includes(i)?'r':(b.tengah||[]).includes(i)?'c':''}">${esc(v)}</td>`).join('')}</tr>`;
   const kaki=k=>{const g=lebarJumlah(k),baris=tr(k,'jml');if(!g)return baris;
     return `<tr class="jml"><td class="c" colspan="${g}">JUMLAH</td>${k.slice(g).map((v,i)=>`<td class="${b.angka.includes(i+g)?'r':(b.tengah||[]).includes(i+g)?'c':''}">${esc(v)}</td>`).join('')}</tr>`};
-  return `<table${b.besar?' class="rk"':''}><thead><tr>${b.kol.map((t,i)=>{const u=SORT[b.k];return `<th${b.k&&i?` data-k="${b.k}" data-i="${i}" title="Klik untuk mengurutkan"${u&&u.i===i?` data-arah="${u.arah}"`:''}`:''}>${t}</th>`}).join('')}</tr></thead><tbody>${b.baris.map(r=>tr(r,'')).join('')||`<tr><td colspan="${b.kol.length}" style="text-align:center">Tidak ada data.</td></tr>`}${b.kaki&&b.baris.length?kaki(b.kaki):''}</tbody></table>`};
+  const kls=b.besar?'rk':(b.kecil||b.kol.length>8)?'sm':'';
+  return `<table${kls?` class="${kls}"`:''}><thead><tr>${b.kol.map((t,i)=>{const u=SORT[b.k];return `<th${b.k&&i?` data-k="${b.k}" data-i="${i}" title="Klik untuk mengurutkan"${u&&u.i===i?` data-arah="${u.arah}"`:''}`:''}>${t}</th>`}).join('')}</tr></thead><tbody>${b.baris.map(r=>tr(r,'')).join('')||`<tr><td colspan="${b.kol.length}" style="text-align:center">Tidak ada data.</td></tr>`}${b.kaki&&b.baris.length?kaki(b.kaki):''}</tbody></table>`};
 
-renderReports=d=>{
-  const f=d.filters;if(!$('r_start')||f.start_date!==$('r_start').value||f.end_date!==$('r_end').value||f.customer_id!==$('r_customer').value)return;
-  REPORT_DATA=d;LAP=susun(d);
-  const nol=['omzet','piutang'].includes(JENIS)?(d.invoices||[]).filter(x=>!(x.total>0)).length:0;
+const htmlKartu=k=>k&&k.length?`<div class="lp-kartu noprint">${k.map(c=>`<div class="${c.w||''}"><small>${esc(c.t)}</small><strong>${esc(c.v)}</strong>${c.s?`<em>${esc(c.s)}</em>`:''}</div>`).join('')}</div>`:'';
+function htmlGrafik(g){
+  if(!g||!g.items.length)return '';
+  const mx=Math.max(...g.items.map(i=>Math.max(i.v,i.v2||0)))||1,w=v=>(v>0?Math.max(v/mx*100,2):0).toFixed(1);
+  const isi=g.tegak
+    ?`<div class="gr-v">${g.items.map(i=>`<div class="gr-k" title="${esc(i.l+': '+i.t)}"><span class="gr-nilai">${esc(i.s)}</span><div class="gr-kol">${i.v2!=null?`<i class="bg" style="height:${w(i.v2)}%"></i>`:''}<i style="height:${w(i.v)}%"></i></div><small>${esc(i.l)}</small></div>`).join('')}</div>`
+    :`<div class="gr-h">${g.items.map(i=>`<div class="gr-b" title="${esc(i.l)}"><span class="gr-n">${esc(i.l)}</span><div class="gr-t"><i style="width:${w(i.v)}%"></i></div><b>${esc(i.t)}</b></div>`).join('')}</div>`;
+  return `<div class="lp-grafik noprint"><h4>${esc(g.judul)}</h4>${isi}${g.ket?`<div class="gr-ket">${g.ket.map(k=>`<span>${esc(k)}</span>`).join('')}</div>`:''}</div>`}
+
+// Pencarian dan status disaring di browser, tanpa mengambil data ulang.
+function khusus(d){
+  const q=($('r_cari')&&$('r_cari').value||'').trim().toLowerCase(),s=['piutang','nota'].includes(JENIS)&&$('r_status')?$('r_status').value:'';
+  if(!q&&!s)return d;
+  const ada=(x,k)=>k.some(c=>String(x[c]??'').toLowerCase().includes(q));
+  return Object.assign({},d,{
+    invoices:(d.invoices||[]).filter(x=>(!q||ada(x,['invoice_no','customer_name','sj']))&&(!s||stat(x)===s)),
+    payments:(d.payments||[]).filter(x=>!q||ada(x,['no_bukti','nama_customer','metode','referensi_bukti'])),
+    deliveries:(d.deliveries||[]).filter(x=>!q||ada(x,['delivery_no','customer_name','driver_name','customer_po','wilayah','status']))})}
+
+renderReports=d0=>{
+  const f=d0.filters;if(!$('r_start')||f.start_date!==$('r_start').value||f.end_date!==$('r_end').value||f.customer_id!==$('r_customer').value)return;
+  REPORT_DATA=d0;const d=khusus(d0);LAP=susun(d);
+  const nol=['omzet','piutang','nota'].includes(JENIS)?(d.invoices||[]).filter(x=>!(x.total>0)).length:0;
   $('reportResult').innerHTML=(nol?`<div class="lp-awas">⚠ <b>${nol} nota bernilai Rp 0</b>, kemungkinan harganya belum diisi. Periksa sebelum laporan diserahkan.</div>`:'')+
+  htmlKartu(LAP.kartu)+htmlGrafik(LAP.grafik)+
   `<div class="lp-gulir"><div class="lp" id="lp_kertas"><div class="lp-kop"><b>${esc(CO.nama||'CV. MERDEKA JAYA')}</b>${esc(CO.alamat||'')}${CO.telp?'<br>Telp. '+esc(CO.telp):''}</div>
   <h2>${LAP.judul}</h2><div class="lp-per">${esc(LAP.periode)}</div>${tabel(LAP.ringkas)}${LAP.isi.map(b=>`<h3>${b.judul}</h3>${tabel(b)}`).join('')}</div></div>`;
 };
@@ -99,6 +273,7 @@ function saring(d){
 }
 loadReports=()=>{
   if(!$('r_start'))return;
+  PER[JENIS]={p:$('r_periode').value,a:$('r_start').value,z:$('r_end').value};
   const a=$('r_start').value,z=$('r_end').value;
   if(a&&z&&a>z){$('reportResult').innerHTML='<div class="panel error">Tanggal mulai tidak boleh melewati tanggal akhir.</div>';return}
   const tampil=()=>{if(store('mj_page')!=='reports'||!$('r_start'))return;const x=$('r_start').value,y=$('r_end').value;if(!x||!y||x<=y)renderReports(saring(PT.data))};
@@ -111,15 +286,17 @@ loadReports=()=>{
     else $('reportResult').innerHTML=`<div class="panel error">Gagal memuat laporan: ${esc(e.message)}</div>`});
 };
 
-window.resetLaporan=()=>{JENIS='omzet';TAMPIL.omzet='pel';TAMPIL.piutang='umur';Object.keys(SORT).forEach(k=>delete SORT[k])};
+window.resetLaporan=()=>{JENIS='omzet';Object.assign(TAMPIL,{omzet:'pel',piutang:'umur',bayar:'rinci',sj:'rinci',nota:'rinci'});Object.keys(SORT).forEach(k=>delete SORT[k]);Object.keys(PER).forEach(k=>delete PER[k])};
 
 reports=()=>{
   const opsi=a=>a.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
-  $('content').innerHTML=`<div class="dl-chips lp-tab" style="max-width:210mm;margin:0 auto 10px">${[['omzet','Omzet'],['piutang','Piutang'],['bayar','Pembayaran'],['sj','Surat Jalan']].map(([v,t])=>`<button class="alt" data-jenis="${v}">${t}</button>`).join('')}</div><div class="lf">
+  $('content').innerHTML=`<div class="dl-chips lp-tab" style="max-width:210mm;margin:0 auto 10px">${[['omzet','Omzet'],['piutang','Piutang'],['bayar','Pembayaran'],['sj','Surat Jalan'],['nota','Nota']].map(([v,t])=>`<button class="alt" data-jenis="${v}">${t}</button>`).join('')}</div><div class="lf">
     <label>Tampilan<select id="r_tampil"></select></label>
     <label>Periode<select id="r_periode">${opsi([['ini','Bulan ini'],['lalu','Bulan lalu'],['tahun','Tahun ini'],['semua','Semua'],['','Pilih tanggal']])}</select></label>
     <label>Dari<input type="date" id="r_start"></label><label>Sampai<input type="date" id="r_end"></label>
     <label style="flex-basis:220px">Pelanggan<select id="r_customer"><option value="">Semua Pelanggan</option>${(BOOT.customers||[]).map(c=>`<option value="${esc(c.customer_id)}">${esc(c.nama)}</option>`).join('')}</select></label>
+    <label id="r_statusbox" style="flex-basis:160px">Status<select id="r_status"></select></label>
+    <label style="flex-basis:200px">Cari<input id="r_cari" type="search" placeholder="Nota / pelanggan / sopir..." autocomplete="off"></label>
     <div class="lf-aksi"><button class="alt" id="r_cetak">🖨 Cetak</button><button id="r_pdf">⬇ Simpan PDF</button></div></div><div id="reportResult"></div>`;
   const atur=()=>{const p=$('r_periode').value;if(!p)return;const t=new Date(),y=t.getFullYear(),m=t.getMonth();
     $('r_start').value={ini:dISO(new Date(y,m,1)),lalu:dISO(new Date(y,m-1,1)),tahun:y+'-01-01',semua:''}[p];
@@ -128,16 +305,16 @@ reports=()=>{
   $('r_periode').onchange=()=>{atur();loadReports()};
   $('r_start').onchange=$('r_end').onchange=()=>{$('r_periode').value='';loadReports()};
   $('r_customer').onchange=()=>loadReports();
-  $('r_tampil').onchange=e=>{TAMPIL[JENIS]=e.target.value;if($('lp_kertas'))renderReports(REPORT_DATA)};
+  const ulang=()=>{if($('lp_kertas'))renderReports(REPORT_DATA)};
+  $('r_tampil').onchange=e=>{TAMPIL[JENIS]=e.target.value;ulang()};
+  $('r_status').onchange=ulang;$('r_cari').oninput=ulang;
   const tombol=[...document.querySelectorAll('[data-jenis]')];
-  const pilih=j=>{JENIS=j;const piutang=j==='piutang',p=PILIHAN[j];
+  const pilih=j=>{JENIS=j;const p=PILIHAN[j],so=STATUS_OPSI[j];
     tombol.forEach(b=>b.classList.toggle('on',b.dataset.jenis===j));
-    $('r_tampil').parentElement.style.display=p?'':'none';
-    if(p){$('r_tampil').innerHTML=opsi(p);$('r_tampil').value=TAMPIL[j]}
-    ['r_periode','r_start'].forEach(id=>$(id).closest('label').style.display=piutang?'none':'');
-    $('r_end').closest('label').firstChild.textContent=piutang?'Nota sampai tanggal':'Sampai';
-    if(piutang){$('r_start').value='';$('r_end').value=dISO(new Date())}
-    else{if(!$('r_periode').value&&!$('r_start').value)$('r_periode').value='ini';atur()}
+    $('r_tampil').innerHTML=opsi(p);$('r_tampil').value=TAMPIL[j];
+    $('r_statusbox').style.display=so?'':'none';$('r_status').innerHTML=so?opsi(so):'';
+    const s=PER[j]||{p:DEF[j]};$('r_periode').value=s.p;
+    if(s.p)atur();else{$('r_start').value=s.a||'';$('r_end').value=s.z||''}
     loadReports()};
   tombol.forEach(b=>b.onclick=()=>pilih(b.dataset.jenis));
   $('reportResult').onclick=e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k,i=+th.dataset.i,u=SORT[k];
@@ -164,7 +341,7 @@ async function simpanPdf(){if(!$('lp_kertas'))return kabar('Laporan belum siap.'
     pdf.setLineWidth(.6).line(12,24,198,24);tengah(L.judul,31,12,true);tengah(L.periode,36,9);
     let y=40;
     const tulis=b=>{pdf.autoTable({startY:y,head:[b.kol],body:b.baris.length?b.baris:[[{content:'Tidak ada data.',colSpan:b.kol.length}]],foot:b.kaki&&b.baris.length?[lebarJumlah(b.kaki)?[{content:'JUMLAH',colSpan:lebarJumlah(b.kaki),styles:{halign:'center'}},...b.kaki.slice(lebarJumlah(b.kaki))]:b.kaki]:undefined,showFoot:'lastPage',theme:'grid',margin:{left:12,right:12,bottom:14},
-      styles:{fontSize:b.kol.length>7?7:8,cellPadding:1.4,textColor:0,lineColor:80,lineWidth:.15},headStyles:{fillColor:255,halign:'center'},footStyles:{fillColor:255},
+      styles:{fontSize:b.kol.length>9?6.5:b.kol.length>7?7:8,cellPadding:1.4,textColor:0,lineColor:80,lineWidth:.15},headStyles:{fillColor:255,halign:'center'},footStyles:{fillColor:255},
       didParseCell:c=>{if(c.section==='head'||c.cell.colSpan>1)return;if(b.besar){Object.assign(c.cell.styles,{halign:'center',fontStyle:'bold',fontSize:16});return}const i=c.column.index;if(b.angka.includes(i))c.cell.styles.halign='right';else if((b.tengah||[]).includes(i))c.cell.styles.halign='center'}});y=pdf.lastAutoTable.finalY};
     tulis(L.ringkas);
     L.isi.forEach(b=>{if(y>260){pdf.addPage();y=10}pdf.setFont('helvetica','bold').setFontSize(10);pdf.text(b.judul,12,y+8);y+=10;tulis(b)});
