@@ -339,3 +339,7 @@ select.cf-in{padding:4px 4px 4px 8px;min-width:92px}
 #content .panel:has(#kp_pg) .dl-pager:not(#kp_pg){display:none!important}
 html body #content table:has(#kp_rows) thead th{background:var(--navy)!important;color:#fff!important}
 #content table:has(#kp_rows) :is(th,td){padding-left:8px!important;padding-right:8px!important}
+/* Kartu Piutang: toolbar tetap, kotak filter tidak bergeser/berubah ukuran */
+.byr-bar input.kp-cari{flex:0 0 240px;width:240px;box-sizing:border-box;-webkit-appearance:none;appearance:none}
+.byr-bar .kp-kanan{margin-left:auto;min-width:170px;text-align:right;white-space:nowrap;font-size:12px}
+.byr-bar .kp-kanan #bb_hit{margin-left:0;font-size:12px}

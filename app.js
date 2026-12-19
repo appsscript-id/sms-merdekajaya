@@ -998,9 +998,9 @@ let KP_FLT={},KP_SEL='',KP_SEMUA=false,KP_PG={page:1,size:0};
 function kpDaftar(){KP.pilih=null;rgTutup();
   $('content').innerHTML=header('Pembayaran','Centang pelanggan, lalu klik ikon mata untuk melihat kartu piutangnya.')+tabBayar()+
   `<div class="metrics"><div class="metric"><small>Total piutang</small><strong id="kp_total"></strong></div><div class="metric"><small>Pelanggan berpiutang</small><strong id="kp_jumlah"></strong></div></div>
-  <div class="panel"><div class="toolbar byr-bar"><input class="cf-in kp-cari" id="kf_pel" type="search" placeholder="Filter pelanggan" autocomplete="off" aria-label="Filter Pelanggan" oninput="kpFilter()"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="kpMuatUlang()">${IKON_MUAT}</button>`+
+  <div class="panel"><div class="toolbar byr-bar"><input class="cf-in kp-cari" id="kf_pel" type="text" placeholder="Filter pelanggan" autocomplete="off" aria-label="Filter Pelanggan" oninput="kpFilter()"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="kpMuatUlang()">${IKON_MUAT}</button>`+
   `<button class="alt" id="bb_lihat" title="Lihat kartu piutang" aria-label="Lihat kartu piutang" onclick="kpLihat()" disabled>${IKON_MATA}</button><button class="alt" id="bb_reset" title="Hapus semua filter dan pilihan baris" onclick="kpReset()">Reset</button>`+
-  `<label class="kp-semua"><input type="checkbox" id="kp_semua" onchange="KP_SEMUA=this.checked;kpIsi()"> Tampilkan yang sudah lunas</label><span class="muted" id="bb_info"></span><span class="muted" id="kp_status"></span><span class="muted" id="bb_hit"></span></div>
+  `<label class="kp-semua"><input type="checkbox" id="kp_semua" onchange="KP_SEMUA=this.checked;kpIsi()"> Tampilkan yang sudah lunas</label><span class="kp-kanan"><span class="muted" id="kp_status"></span><span class="muted" id="bb_hit"></span></span></div>
   <div class="tablewrap"><table><thead><tr><th>Pelanggan</th><th>Total Nota</th><th>Dibayar</th><th>Sisa Piutang</th><th>Nota Belum Lunas</th><th>Umur Tertua</th></tr></thead><tbody id="kp_rows"></tbody></table></div><div class="dl-pager byr-pager" id="kp_pg"></div></div>`;
   $('kp_semua').checked=KP_SEMUA;
   $('kf_pel').value=KP_FLT.pel||'';
@@ -1035,8 +1035,8 @@ function kpSize(v){pref('mj_size',v);KP_PG.size=Number(v);KP_PG.page=1;kpHalaman
 function kpPilih(k){
   KP_SEL=k||'';
   document.querySelectorAll('#kp_rows tr[data-k]').forEach(t=>{const on=t.dataset.k===KP_SEL;t.classList.toggle('sel',on);const c=t.querySelector('.pil');if(c)c.checked=on});
-  const tr=KP_SEL?document.querySelector('#kp_rows tr.sel'):null,b=$('bb_lihat'),i=$('bb_info');if(!b)return;
-  b.disabled=!tr;i.textContent=tr?tr.cells[0].textContent.trim():'Centang kotak di kiri nama pelanggan untuk memilihnya.'}
+  const tr=KP_SEL?document.querySelector('#kp_rows tr.sel'):null,b=$('bb_lihat');if(!b)return;
+  b.disabled=!tr}
 function kpLihat(){const i=KP.data.findIndex(c=>String(c.k)===KP_SEL);if(i>=0)kpBuka(i)}
 // Muat ulang: ambil data terbaru, filter tetap. Reset: kosongkan semua filter dan pilihan.
 function kpMuatUlang(){segarkan();kartuPiutang()}
