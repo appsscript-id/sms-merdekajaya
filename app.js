@@ -221,7 +221,7 @@ function metric(t,v){return `<div class="metric"><small>${t}</small><strong>${Nu
 // Menu Pembayaran punya dua tab: riwayat pembayaran dan kartu piutang.
 let PL_TAB='riwayat';
 function tabBayar(){return `<div class="dl-chips" style="margin:0 0 14px"><button class="alt ${PL_TAB==='riwayat'?'on':''}" onclick="listPage('payments')">Riwayat Pembayaran</button><button class="alt ${PL_TAB==='piutang'?'on':''}" onclick="kartuPiutang()">Kartu Piutang</button></div>`}
-async function listPage(page){if(page==='payments')PL_TAB='riwayat';if(DOCS[page])return listDocs(page);if(page==='customers')return listPelanggan();$('content').innerHTML='<div class="muted">Mengambil data...</div>';try{let rows=await api('webList',TOKEN,SHEETS[page]);if(page==='payments'&&(PL_TAB!=='riwayat'||store('mj_page')!=='payments'))return;if(page==='payments'){ambilBukti().catch(()=>{});if(!(PT.data&&PT.gen===GEN))piutangAmbil().catch(()=>{});api('webPengaturan',TOKEN,'getCompany').catch(()=>{})}if(page==='payments')rows=(PAY_ROWS=rows).map(r=>Object.assign({},r,{potongan:money(potongan(r))}));let cfg={
+async function listPage(page){if(page==='payments')PL_TAB='riwayat';if(DOCS[page])return listDocs(page);if(page==='customers')return listPelanggan();$('content').innerHTML='<div class="muted">Mengambil data...</div>';try{let rows=await api('webList',TOKEN,SHEETS[page]);if(page==='payments'&&(PL_TAB!=='riwayat'||store('mj_page')!=='payments'))return;if(page==='payments'){ambilBukti().catch(()=>{});if(!(PT.data&&PT.gen===GEN))piutangAmbil().catch(()=>{});api('webPengaturan',TOKEN,'getCompany').catch(()=>{})}if(page==='payments')rows=(PAY_ROWS=urutBayarBaru(rows)).map(r=>Object.assign({},r,{potongan:money(potongan(r))}));let cfg={
 customers:{name:'Data Pelanggan',cols:[['Nama','nama'],['Alamat','alamat'],['Kel/Kec','kel_kec'],['Kota','kota'],['Wilayah','wilayah'],['Status','status']],add:'customer'},
 drivers:{name:'Data Sopir',cols:[['Nama Sopir','nama_sopir'],['Status','status']],add:'driver'},
 deliveries:{name:'Surat Jalan',cols:[['No. Surat Jalan','delivery_no'],['Tanggal','tanggal'],['Pelanggan','customer_name'],['PO','customer_po'],['Sopir','driver_name'],['Wilayah','wilayah'],['Status','status']]},
@@ -705,26 +705,28 @@ function toolbarList(page){
     `<button class="alt" id="bb_lihat" title="Lihat rincian pembayaran" aria-label="Lihat rincian pembayaran" onclick="lihatBukti(this)" disabled>${IKON_MATA}</button>`+
     `<button class="alt" id="bb_edit" onclick="editBayar(this)" disabled>Edit</button><button class="danger" id="bb_batal" onclick="batalBayar(this)" disabled>Batalkan</button><button class="alt" id="bb_reset" title="Hapus semua filter dan pilihan baris" onclick="resetBayar()">Reset</button>`+
     `<span class="muted" id="bb_info"></span><span class="muted" id="bb_hit"></span></div>`}
+const urutBayarBaru=a=>a.map((r,i)=>({r,i})).sort((x,y)=>String(y.r.tanggal_bayar||'').slice(0,10).localeCompare(String(x.r.tanggal_bayar||'').slice(0,10))||y.i-x.i).map(x=>x.r);
 // Muat ulang: data diambil lagi dari server, filter dan pilihan baris tetap.
 function muatUlangBayar(){rgTutup();segarkan();listPage('payments')}
 // Reset: semua filter dan pilihan baris dikosongkan (data tidak diambil ulang).
 function resetBayar(){rgTutup();PAY_FLT={};PAY_SEL='';PAY_PG.page=1;
-  ['f_no','f_pel','f_met','f_ref'].forEach(id=>{const e=$(id);if(e)e.value=''});rgTampil();filterKolom();pilihBayar('')}
+  ['f_no','f_pel','f_met','f_uang','f_ref'].forEach(id=>{const e=$(id);if(e)e.value=''});rgTampil();filterKolom();pilihBayar('')}
 const barisAttr=(page,r)=>page==='payments'?` data-id="${esc(r.payment_id)}" data-cust="${esc(r.customer_id)}" data-st="${esc(r.status)}" data-tgl="${esc(String(r.tanggal_bayar||'').slice(0,10))}"`:'';
 // Filter hanya untuk: No. Bukti, Tanggal (satu kotak: klik tanggal awal lalu tanggal akhir), Pelanggan, Metode (pilihan dari data), Referensi.
 const barisFilter=()=>{const teks=(id,nama)=>`<th><input class="cf-in" id="${id}" placeholder="Filter" autocomplete="off" aria-label="Filter ${nama}" oninput="filterKolom()"></th>`;
   return `<tr class="cf">${teks('f_no','No. Bukti')}<th class="cf-tg"><div class="rg"><textarea class="cf-in" id="f_tg" rows="2" readonly placeholder="Semua tanggal" aria-label="Filter Tanggal" onclick="rgBuka()"></textarea><button type="button" class="rg-x" id="f_tgx" title="Hapus filter tanggal" aria-label="Hapus filter tanggal" onclick="rgHapus()">×</button></div></th>`+
-    `${teks('f_pel','Pelanggan')}<th><select class="cf-in" id="f_met" aria-label="Filter Metode" onchange="filterKolom()"></select></th><th></th><th></th>${teks('f_ref','Referensi')}<th></th></tr>`};
+    `${teks('f_pel','Pelanggan')}<th><select class="cf-in" id="f_met" aria-label="Filter Metode" onchange="filterKolom()"></select></th>${teks('f_uang','Uang Diterima')}<th></th>${teks('f_ref','Referensi')}<th></th></tr>`};
 function filterKolom(tetap){
   const g=id=>{const e=$(id);return e?e.value.trim():''};
-  const F=Object.assign(PAY_FLT,{no:g('f_no'),pel:g('f_pel'),met:g('f_met'),ref:g('f_ref')});
+  const F=Object.assign(PAY_FLT,{no:g('f_no'),pel:g('f_pel'),met:g('f_met'),uang:g('f_uang'),ref:g('f_ref')});
   const isi=(tr,i,v)=>{if(!v)return true;const c=tr.cells[i];return !!c&&c.textContent.toLowerCase().includes(v.toLowerCase())};
+  const polos=t=>String(t).toLowerCase().replace(/[^0-9a-z]/g,''),uang=(tr,v)=>!v||(!!tr.cells[4]&&polos(tr.cells[4].textContent).includes(polos(v)));
   const baris=[...document.querySelectorAll('#rows tr[data-id]')];
   baris.forEach(tr=>{const t=tr.dataset.tgl||'';
-    tr.dataset.cocok=(isi(tr,0,F.no)&&isi(tr,2,F.pel)&&isi(tr,6,F.ref)&&(!F.met||(!!tr.cells[3]&&tr.cells[3].textContent.trim()===F.met))&&(!F.tga||(!!t&&t>=F.tga))&&(!F.tgz||(!!t&&t<=F.tgz)))?'1':'0'});
+    tr.dataset.cocok=(isi(tr,0,F.no)&&isi(tr,2,F.pel)&&isi(tr,6,F.ref)&&uang(tr,F.uang)&&(!F.met||(!!tr.cells[3]&&tr.cells[3].textContent.trim()===F.met))&&(!F.tga||(!!t&&t>=F.tga))&&(!F.tgz||(!!t&&t<=F.tgz)))?'1':'0'});
   if(tetap!==true)PAY_PG.page=1;
   payHalaman();
-  const hit=$('bb_hit');if(hit)hit.textContent=[F.no,F.pel,F.met,F.ref,F.tga].some(Boolean)?baris.filter(t=>t.dataset.cocok==='1').length+' dari '+baris.length+' baris':''}
+  const hit=$('bb_hit');if(hit)hit.textContent=[F.no,F.pel,F.met,F.uang,F.ref,F.tga].some(Boolean)?baris.filter(t=>t.dataset.cocok==='1').length+' dari '+baris.length+' baris':''}
 // Halaman: hanya baris yang cocok dengan filter yang dibagi per halaman.
 function payHalaman(){
   const s=PAY_PG,semua=[...document.querySelectorAll('#rows tr[data-id]')],cocok=semua.filter(t=>t.dataset.cocok!=='0');
@@ -787,7 +789,7 @@ function bayarInit(){
   // Pilihan Metode otomatis dari data yang ada.
   const m=[...new Set(data.map(t=>t.cells[3]?t.cells[3].textContent.trim():'').filter(Boolean))].sort((x,y)=>x.localeCompare(y,'id'));
   $('f_met').innerHTML='<option value="">Semua</option>'+m.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
-  [['f_no','no'],['f_pel','pel'],['f_met','met'],['f_ref','ref']].forEach(([id,k])=>{$(id).value=PAY_FLT[k]||''});
+  [['f_no','no'],['f_pel','pel'],['f_met','met'],['f_uang','uang'],['f_ref','ref']].forEach(([id,k])=>{$(id).value=PAY_FLT[k]||''});
   rgTampil();filterKolom(true);
   r.closest('table').querySelectorAll('thead tr:not(.cf) th').forEach(th=>{th.style.setProperty('background','var(--navy)','important');th.style.setProperty('color','#fff','important')});
   pilihBayar(data.some(t=>t.dataset.id===PAY_SEL)?PAY_SEL:'');
