@@ -292,8 +292,29 @@ html body #content table thead tr.cf th{background:#f4f7fd!important;color:var(-
 
 /* Header tabel Riwayat Pembayaran: warna sama dengan sidebar */
 html body #content table:has(tr.cf) thead tr:not(.cf) th{background:var(--navy)!important;color:#fff!important}
-/* Filter tanggal awal - akhir dan pilihan Metode */
-.cf-tg{min-width:132px}
-.cf-tg label{display:grid;gap:2px;font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;text-align:left}
-.cf-tg label+label{margin-top:5px}.cf-tg input{min-width:128px}
+/* Ikon muat ulang dan preview lebih besar, ukuran kotak tetap */
+.byr-bar #bb_muat,.byr-bar #bb_lihat{width:44px;height:40px;min-height:40px;padding:0}
+.byr-bar #bb_muat svg,.byr-bar #bb_lihat svg{width:22px!important;height:22px!important;flex:none}
+/* Kotak kecil pilih baris di kiri No. Bukti */
+#content input.pil{width:18px!important;height:18px!important;min-width:18px;padding:0!important;margin:0 10px 0 0!important;vertical-align:middle;accent-color:var(--blue);cursor:pointer;display:inline-block!important}
+/* Filter tanggal: satu kotak, klik awal lalu akhir */
+.cf-tg{min-width:180px}
+.rg{position:relative}.rg input{padding:4px 28px 4px 7px;text-overflow:ellipsis;cursor:pointer;background:#fff;font-size:11px}
+.rg-x{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:22px;height:22px;min-height:0;padding:0;border:0;border-radius:50%;background:#e4eaf6;color:var(--navy);font-size:15px;line-height:1;cursor:pointer}
 select.cf-in{padding:4px 4px 4px 8px;min-width:92px}
+.rg-pop{position:fixed;z-index:400;width:290px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 36px #17294333;padding:12px}
+.rg-pop .rg-atas{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:6px}.rg-pop .rg-atas b{font-size:13px;color:var(--navy)}
+.rg-pop .rg-atas button{width:30px;height:30px;min-height:0;padding:0;border:0;border-radius:8px;background:#eef2fb;color:var(--navy);cursor:pointer;font-size:15px}
+.rg-pop .rg-info{font-size:11px;color:var(--muted);text-align:center;margin-bottom:6px;font-weight:700}
+.rg-pop .rg-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.rg-pop .rg-grid span{font-size:10px;font-weight:700;color:var(--muted);padding:4px 0}
+.rg-pop .rg-d{height:34px;min-height:0;padding:0;border:0;border-radius:8px;background:transparent;color:var(--ink);font-size:12.5px;font-weight:normal;cursor:pointer}
+.rg-pop .rg-d:hover{background:#eef2fb}.rg-pop .rg-d.hari{box-shadow:inset 0 0 0 1px var(--blue)}.rg-pop .rg-d.dalam{background:#e6eeff;border-radius:0}
+.rg-pop .rg-d.mulai,.rg-pop .rg-d.akhir{background:var(--blue);color:#fff;font-weight:bold}
+.rg-pop .rg-kaki{display:flex;justify-content:space-between;margin-top:10px}.rg-pop .rg-kaki button{padding:6px 14px;font-size:12px}
+/* Pager lama di bawah tabel Pembayaran disembunyikan; halaman diatur oleh pager di atas yang ikut filter */
+#content .panel:has(#byr_pg) .dl-pager:not(#byr_pg){display:none!important}
+/* Tabel Riwayat Pembayaran: jarak kiri-kanan kolom dirapatkan agar semua kolom muat tanpa digeser */
+#content table:has(tr.cf) :is(th,td){padding-left:8px!important;padding-right:8px!important}
+#content table:has(tr.cf) thead tr.cf th{padding-left:5px!important;padding-right:5px!important}
+#content input.pil{margin-right:8px!important}
