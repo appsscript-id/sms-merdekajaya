@@ -7,9 +7,12 @@
 <style>
 #muat{display:none;position:fixed;inset:0;z-index:300;place-items:center;
  background:radial-gradient(480px 360px at 50% 45%,#e6edfc 0,transparent 70%),#f4f6fa}
-.memulihkan #muat{display:grid}.memulihkan #loginScreen{display:none}
+.memulihkan #muat,.muat-selesai #muat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}.memulihkan #loginScreen{display:none}
 #muat .plat{width:116px;height:116px;border-radius:50%;background:#fff;display:grid;place-items:center;
  box-shadow:0 18px 44px rgba(23,41,67,.14),0 0 0 10px rgba(255,255,255,.55);animation:ldMuncul .45s ease both}
+#muat .pb{width:min(260px,70vw);height:8px;border-radius:99px;background:#e4eaf6;overflow:hidden;box-shadow:inset 0 1px 2px rgba(23,41,67,.12)}
+#muat .pb i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#7aa5f7,#2858c7);transition:width .25s ease}
+#muat .pt{font:600 13px Arial,sans-serif;color:#526176;letter-spacing:.3px}
 #muat svg{width:68px;height:68px;overflow:visible;animation:ldPutar 1.4s linear infinite}
 #muat .trk{fill:none;stroke:#e4eaf6;stroke-width:6}
 #muat .busur{fill:none;stroke:url(#ldg);stroke-width:6;stroke-linecap:round;stroke-dasharray:8 181;animation:ldBusur 1.5s ease-in-out infinite;filter:drop-shadow(0 2px 4px rgba(40,88,199,.4))}
@@ -20,7 +23,20 @@
 </style>
 <script>try{if(sessionStorage.getItem('mj_token'))document.documentElement.classList.add('memulihkan')}catch(e){}</script></head>
 <body>
-<div id="muat" role="status" aria-label="Memuat"><div class="plat"><svg viewBox="0 0 80 80" aria-hidden="true"><defs><linearGradient id="ldg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7aa5f7"/><stop offset="1" stop-color="#2858c7"/></linearGradient></defs><circle class="trk" cx="40" cy="40" r="30"/><circle class="busur" cx="40" cy="40" r="30"/></svg></div></div>
+<div id="muat" role="status" aria-label="Memuat"><div class="plat"><svg viewBox="0 0 80 80" aria-hidden="true"><defs><linearGradient id="ldg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7aa5f7"/><stop offset="1" stop-color="#2858c7"/></linearGradient></defs><circle class="trk" cx="40" cy="40" r="30"/><circle class="busur" cx="40" cy="40" r="30"/></svg></div><div class="pb" aria-hidden="true"><i id="muatBar"></i></div><div class="pt" id="muatPct">Memuat... 0%</div></div>
+<script>
+(function(){var h=document.documentElement,bar=document.getElementById("muatBar"),tx=document.getElementById("muatPct");
+if(!h.classList.contains("memulihkan")||!bar)return;
+var p=0,cap=30,done=false;
+function set(v){p=Math.min(100,v);bar.style.width=p+"%";tx.textContent="Memuat... "+Math.floor(p)+"%"}
+function naik(c){if(c>cap)cap=c}
+document.addEventListener("DOMContentLoaded",function(){naik(55)});
+window.addEventListener("load",function(){naik(78)});
+var t=setInterval(function(){if(done)return;set(p+(cap-p)*.09+.15);if(p>=cap-.5&&cap<92&&document.readyState==="complete")cap=92},120);
+new MutationObserver(function(_,o){if(done||h.classList.contains("memulihkan"))return;done=true;o.disconnect();clearInterval(t);
+ h.classList.add("muat-selesai");set(100);setTimeout(function(){h.classList.remove("muat-selesai")},550)}).observe(h,{attributes:true,attributeFilter:["class"]});
+})();
+</script>
 <section id="loginScreen" class="login"><div class="loginbox"><div class="mark">MJ</div><h1>SALES MANAGEMENT SYSTEM</h1><div class="muted">CV. MERDEKA JAYA</div>
 <div class="field"><label>USERNAME</label><input id="username" autocomplete="username"></div><div class="field"><label>PASSWORD</label><input id="password" type="password" autocomplete="current-password"></div><div id="loginError" class="error"></div><button id="loginBtn" onclick="login()">Masuk ke Aplikasi</button></div></section>
 <section id="appScreen" class="app hidden">
