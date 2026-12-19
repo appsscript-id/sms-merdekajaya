@@ -698,15 +698,18 @@ let PAY_ROWS=[],EDIT_BAYAR=null;
 const IKON_MATA='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="display:block"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 /* ===== Riwayat Pembayaran: tombol aksi di bar atas, kotak pilih baris, filter di bawah judul kolom, halaman ===== */
 let PAY_SEL='',PAY_FLT={},PAY_PG={page:1,size:0},RG={y:0,m:0};
-const IKON_MUAT='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
+const IKON_MUAT='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
 function toolbarList(page){
   if(page!=='payments')return `<div class="toolbar"><input id="q" placeholder="Cari data..." oninput="filterRows()"><button class="alt" onclick="segarkan();listPage('${page}')">Muat ulang</button></div>`;
-  return `<div class="toolbar byr-bar"><input id="q" type="hidden"><button class="alt" id="bb_muat" title="Muat ulang dan reset filter" aria-label="Muat ulang dan reset filter" onclick="muatUlangBayar()">${IKON_MUAT}</button>`+
+  return `<div class="toolbar byr-bar"><input id="q" type="hidden"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="muatUlangBayar()">${IKON_MUAT}</button>`+
     `<button class="alt" id="bb_lihat" title="Lihat rincian pembayaran" aria-label="Lihat rincian pembayaran" onclick="lihatBukti(this)" disabled>${IKON_MATA}</button>`+
-    `<button class="alt" id="bb_edit" onclick="editBayar(this)" disabled>Edit</button><button class="danger" id="bb_batal" onclick="batalBayar(this)" disabled>Batalkan</button>`+
+    `<button class="alt" id="bb_edit" onclick="editBayar(this)" disabled>Edit</button><button class="danger" id="bb_batal" onclick="batalBayar(this)" disabled>Batalkan</button><button class="alt" id="bb_reset" title="Hapus semua filter dan pilihan baris" onclick="resetBayar()">Reset</button>`+
     `<span class="muted" id="bb_info"></span><span class="muted" id="bb_hit"></span></div>`}
-// Muat ulang = reset: semua filter dan pilihan baris dikosongkan, data diambil lagi dari awal.
-function muatUlangBayar(){rgTutup();PAY_FLT={};PAY_SEL='';PAY_PG.page=1;segarkan();listPage('payments')}
+// Muat ulang: data diambil lagi dari server, filter dan pilihan baris tetap.
+function muatUlangBayar(){rgTutup();segarkan();listPage('payments')}
+// Reset: semua filter dan pilihan baris dikosongkan (data tidak diambil ulang).
+function resetBayar(){rgTutup();PAY_FLT={};PAY_SEL='';PAY_PG.page=1;
+  ['f_no','f_pel','f_met','f_ref'].forEach(id=>{const e=$(id);if(e)e.value=''});rgTampil();filterKolom();pilihBayar('')}
 const barisAttr=(page,r)=>page==='payments'?` data-id="${esc(r.payment_id)}" data-cust="${esc(r.customer_id)}" data-st="${esc(r.status)}" data-tgl="${esc(String(r.tanggal_bayar||'').slice(0,10))}"`:'';
 // Filter hanya untuk: No. Bukti, Tanggal (satu kotak: klik tanggal awal lalu tanggal akhir), Pelanggan, Metode (pilihan dari data), Referensi.
 const barisFilter=()=>{const teks=(id,nama)=>`<th><input class="cf-in" id="${id}" placeholder="Filter" autocomplete="off" aria-label="Filter ${nama}" oninput="filterKolom()"></th>`;
@@ -741,14 +744,17 @@ function rgGambar(){const p=$('rg_pop');if(!p)return;
   const {y,m}=RG,a=PAY_FLT.tga||'',z=PAY_FLT.tgz||'',awal=(new Date(y,m,1).getDay()+6)%7,hr=new Date(y,m+1,0).getDate(),t0=new Date(),hariIni=isiTgl(t0.getFullYear(),t0.getMonth(),t0.getDate());
   let sel='<i></i>'.repeat(awal);
   for(let d=1;d<=hr;d++){const t=isiTgl(y,m,d),c=['rg-d'];if(t===a)c.push('mulai');if(t===z)c.push('akhir');if(a&&z&&t>a&&t<z)c.push('dalam');if(t===hariIni)c.push('hari');sel+=`<button type="button" class="${c.join(' ')}" data-t="${t}">${d}</button>`}
-  p.innerHTML=`<div class="rg-atas"><button type="button" data-n="-12" title="Tahun sebelumnya">«</button><button type="button" data-n="-1" title="Bulan sebelumnya">‹</button><b>${BLN_ID[m]} ${y}</b><button type="button" data-n="1" title="Bulan berikutnya">›</button><button type="button" data-n="12" title="Tahun berikutnya">»</button></div>`+
+  p.innerHTML=`<div class="rg-atas"><button type="button" data-n="-1" title="Bulan sebelumnya">‹</button><select data-s="m" aria-label="Bulan">${BLN_ID.map((b,i)=>`<option value="${i}"${i===m?' selected':''}>${b}</option>`).join('')}</select><select data-s="y" aria-label="Tahun">${rgTahun().map(t=>`<option${t===y?' selected':''}>${t}</option>`).join('')}</select><button type="button" data-n="1" title="Bulan berikutnya">›</button></div>`+
     `<div class="rg-info">${a&&!z?'Pilih tanggal akhir':'Pilih tanggal awal'}</div><div class="rg-grid">${HARI_ID.map(h=>`<span>${h}</span>`).join('')}${sel}</div><div class="rg-kaki"><button type="button" class="alt" data-aksi="hapus">Hapus</button><button type="button" class="alt" data-aksi="tutup">Tutup</button></div>`}
+function rgTahun(){const n=new Date().getFullYear(),th=[...document.querySelectorAll('#rows tr[data-tgl]')].map(t=>+String(t.dataset.tgl).slice(0,4)).filter(Boolean);
+  const a=Math.min(n,RG.y,...th),z=Math.max(n+1,RG.y,...th);return Array.from({length:z-a+1},(_,i)=>a+i)}
+function rgPilih(e){const x=e.target.closest('select[data-s]');if(!x)return;RG[x.dataset.s]=Number(x.value);rgGambar()}
 function rgPosisi(){const p=$('rg_pop'),e=$('f_tg');if(!p||!e)return;const r=e.getBoundingClientRect(),h=p.offsetHeight,w=p.offsetWidth;
   p.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';p.style.top=(r.bottom+h+8>innerHeight&&r.top>h+8?r.top-h-4:r.bottom+4)+'px'}
 function rgBuka(){rgTutup();if(!$('f_tg'))return;
   const p=document.createElement('div');p.id='rg_pop';p.className='rg-pop';document.body.appendChild(p);
   const b=PAY_FLT.tga?new Date(PAY_FLT.tga+'T00:00:00'):new Date();RG={y:b.getFullYear(),m:b.getMonth()};
-  p.onclick=rgKlik;rgGambar();rgPosisi();
+  p.onclick=rgKlik;p.onchange=rgPilih;rgGambar();rgPosisi();
   setTimeout(()=>{document.addEventListener('mousedown',rgLuar);document.addEventListener('keydown',rgTombol);addEventListener('scroll',rgTutup,true);addEventListener('resize',rgTutup)},0)}
 function rgTutup(){const p=$('rg_pop');if(p)p.remove();document.removeEventListener('mousedown',rgLuar);document.removeEventListener('keydown',rgTombol);removeEventListener('scroll',rgTutup,true);removeEventListener('resize',rgTutup)}
 function rgLuar(e){if(!e.target.closest('#rg_pop,#f_tg,#f_tgx'))rgTutup()}
