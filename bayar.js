@@ -59,6 +59,31 @@ html body #content:has(.bayar-mark) table th{background:#f1f5fb!important;color:
 @media(max-width:520px){.by-kpi,#content:has(.bayar-mark) .metrics{grid-template-columns:1fr}#content:has(.bayar-mark) .dl-chips{display:flex}#content:has(.bayar-mark) .dl-chips button{flex:1;padding:9px 8px}}`;
 const st=document.createElement('style');st.id='bayarCss';st.textContent=CSS;document.head.appendChild(st);
 
+/* ===== Tabel berhalaman, tampilan dan pengaturannya sama dengan daftar Surat Jalan ===== */
+const PG={};
+const fmt=v=>v.toLocaleString('id-ID');
+function pgBuat(id,body,rows,kosong,kolom,head,foot){
+  const lama=PG[id];
+  PG[id]={body,rows,kosong,kolom,head:head||'',foot:foot||'',page:1,size:lama?lama.size:Number(pref('mj_size'))||25};
+  const tb=$(body);if(!tb)return;
+  const wrap=tb.closest('.tablewrap');
+  if(wrap&&!$('pg_'+id))wrap.insertAdjacentHTML('afterend','<div class="dl-pager" id="pg_'+id+'"></div>');
+  pgRender(id);
+}
+function pgRender(id,semua){
+  const s=PG[id],tb=s&&$(s.body);if(!tb)return;
+  const n=s.rows.length,hal=Math.max(1,Math.ceil(n/s.size));s.page=Math.min(Math.max(1,s.page),hal);
+  const awal=(s.page-1)*s.size,isi=semua?s.rows:s.rows.slice(awal,awal+s.size);
+  tb.innerHTML=n?s.head+isi.join('')+s.foot:`<tr><td class="empty" colspan="${s.kolom}">${s.kosong}</td></tr>`;
+  const pg=$('pg_'+id);if(!pg)return;
+  pg.innerHTML=`<span>Menampilkan ${n?fmt(awal+1):0}–${fmt(Math.min(awal+s.size,n))} dari ${fmt(n)}</span><div>Baris <select onchange="pgUkuran('${id}',this.value)">${[10,25,50,100].map(v=>`<option${v===s.size?' selected':''}>${v}</option>`).join('')}</select><button class="alt" ${s.page<=1?'disabled':''} onclick="pgGo('${id}',-1)">‹ Sebelumnya</button><span>Hal. ${s.page} / ${hal}</span><button class="alt" ${s.page>=hal?'disabled':''} onclick="pgGo('${id}',1)">Berikutnya ›</button></div>`;
+}
+window.pgGo=(id,n)=>{PG[id].page+=n;pgRender(id)};
+window.pgUkuran=(id,v)=>{pref('mj_size',v);PG[id].size=Number(v);PG[id].page=1;pgRender(id)};
+addEventListener('beforeprint',()=>Object.keys(PG).forEach(i=>pgRender(i,true)));
+addEventListener('afterprint',()=>Object.keys(PG).forEach(i=>pgRender(i)));
+const barisDari=tb=>[...tb.children].filter(r=>!r.querySelector(':scope>td.empty')).map(r=>r.outerHTML);
+
 function tandai(){const c=$('content');if(c&&!c.querySelector('.bayar-mark'))c.insertAdjacentHTML('afterbegin','<i class="bayar-mark" hidden></i>')}
 
 function hias(){
@@ -72,7 +97,17 @@ function hias(){
   const panel=c.querySelector(':scope>.panel');if(panel)panel.insertAdjacentHTML('beforebegin',kpi);
   c.querySelectorAll('#rows td').forEach(td=>{const t=td.textContent.trim().toUpperCase();
     if(t==='POSTED'||t==='BATAL')td.innerHTML=`<span class="by-pil${t==='BATAL'?' x':''}">${t==='POSTED'?'TERCATAT':'BATAL'}</span>`});
+  const tr=[...$('rows').children];
+  RIW={semua:tr.map(r=>r.outerHTML),teks:tr.map(r=>r.innerText.toLowerCase())};
+  pgBuat('bayar','rows',RIW.semua,'Tidak ada data.',9);
 }
+let RIW=null;
+const filterAsli=filterRows;
+filterRows=function(){
+  if(!RIW||!$('pg_bayar'))return filterAsli.apply(this,arguments);
+  const q=($('q').value||'').toLowerCase();
+  pgBuat('bayar','rows',RIW.semua.filter((_,i)=>RIW.teks[i].includes(q)),'Tidak ada data.',9);
+};
 
 const listAsli=listPage;
 listPage=async function(page){
@@ -80,6 +115,15 @@ listPage=async function(page){
   if(page==='payments'&&store('mj_page')==='payments'&&PL_TAB==='riwayat'&&$('rows')){tandai();hias()}
   return r;
 };
+const isiAsli=kpIsi;
+kpIsi=function(){isiAsli.apply(this,arguments);const tb=$('kp_rows');if(!tb)return;
+  const kosong=(tb.querySelector('td.empty')||{}).textContent||'Tidak ada piutang.';
+  pgBuat('kp','kp_rows',barisDari(tb),kosong,6)};
+const kartuAsli=kpIsiKartu;
+kpIsiKartu=function(){kartuAsli.apply(this,arguments);
+  const tb=document.querySelector('#kp_kartu tbody');if(!tb)return;tb.id='kp_kart_tb';
+  const r=[...tb.children];if(r.length<3)return;
+  pgBuat('kpk','kp_kart_tb',r.slice(1,-1).map(x=>x.outerHTML),'Tidak ada transaksi.',6,r[0].outerHTML,r[r.length-1].outerHTML)};
 const kpAsli=kpDaftar;
 kpDaftar=function(){kpAsli.apply(this,arguments);tandai()};
 const bukaAsli=kpBuka;
