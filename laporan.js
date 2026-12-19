@@ -6,7 +6,7 @@ const css=document.createElement('style');css.textContent=`
 .lf label{flex:1 1 130px;display:grid;gap:4px;font-size:13px;font-weight:bold;color:#526176}.lf input,.lf select,.lf .ddshow{height:42px;font-size:14px;font-weight:normal;color:var(--ink);opacity:1}
 .lf-aksi{display:flex;gap:8px;margin-left:auto}
 .lp-awas{max-width:210mm;margin:0 auto 14px;background:#fff4d6;color:#8a6100;border-radius:10px;padding:11px 14px}
-.lp-kartu,.lp-grafik{max-width:210mm;margin:0 auto 14px}
+.lp-kartu{max-width:210mm;margin:0 auto 14px}
 .lp-kartu{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .lp-kartu>div{background:#fff;border:1px solid var(--line);border-top:3px solid #c9d6f2;border-radius:14px;padding:12px 15px;box-shadow:0 4px 14px #1729430a;min-width:0}
 .lp-kartu small{display:block;color:var(--muted);font-size:12px;font-weight:600}
@@ -14,18 +14,7 @@ const css=document.createElement('style');css.textContent=`
 .lp-kartu em{display:block;font-style:normal;font-size:11.5px;color:var(--muted)}
 .lp-kartu .biru{border-top-color:var(--blue)}.lp-kartu .merah{border-top-color:var(--red)}.lp-kartu .merah strong{color:var(--red)}
 .lp-kartu .hijau{border-top-color:var(--green)}.lp-kartu .hijau strong{color:var(--green)}
-.lp-grafik{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 4px 14px #1729430a}
-.lp-grafik h4{margin:0 0 12px;font-size:13px;color:var(--navy)}
-.gr-h{display:grid;gap:8px}.gr-b{display:grid;grid-template-columns:minmax(90px,30%) 1fr auto;gap:10px;align-items:center;font-size:12px}
-.gr-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gr-b b{font-size:12px;color:var(--navy)}
-.gr-t{height:12px;background:#eef2fa;border-radius:6px;position:relative;overflow:hidden}
-.gr-t i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:linear-gradient(90deg,#7aa5f7,var(--blue))}
-.gr-v{display:flex;align-items:stretch;gap:6px;height:190px}.gr-k{flex:1;min-width:0;display:flex;flex-direction:column}
-.gr-nilai{height:15px;font-size:10px;text-align:center;color:var(--muted);white-space:nowrap}
-.gr-kol{flex:1;position:relative;width:100%;max-width:42px;margin:0 auto}
-.gr-kol i{position:absolute;left:0;right:0;bottom:0;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#7aa5f7,var(--blue))}.gr-kol i.bg{background:#d6e2fa}
-.gr-k small{height:16px;margin-top:4px;text-align:center;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gr-ket{display:flex;gap:16px;margin-top:10px;font-size:11px;color:var(--muted)}.gr-ket span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:#d6e2fa}.gr-ket span+span::before{background:var(--blue)}
+
 .lp-gulir{overflow-x:auto}
 .lp{background:#fff;color:#000;width:210mm;min-height:297mm;margin:0 auto;padding:14mm 12mm;box-shadow:0 4px 24px #0002;font:11px Arial,sans-serif}
 .lp-kop{text-align:center;border-bottom:3px double #000;padding-bottom:8px;line-height:1.5}.lp-kop b{font-size:18px;display:block}
@@ -234,14 +223,6 @@ const tabel=b=>{const tr=(r,k)=>`<tr class="${k}">${r.map((v,i)=>`<td class="${b
   return `<table${kls?` class="${kls}"`:''}><thead><tr>${b.kol.map((t,i)=>{const u=SORT[b.k];return `<th${b.k&&i?` data-k="${b.k}" data-i="${i}" title="Klik untuk mengurutkan"${u&&u.i===i?` data-arah="${u.arah}"`:''}`:''}>${t}</th>`}).join('')}</tr></thead><tbody>${b.baris.map(r=>tr(r,'')).join('')||`<tr><td colspan="${b.kol.length}" style="text-align:center">Tidak ada data.</td></tr>`}${b.kaki&&b.baris.length?kaki(b.kaki):''}</tbody></table>`};
 
 const htmlKartu=k=>k&&k.length?`<div class="lp-kartu noprint">${k.map(c=>`<div class="${c.w||''}"><small>${esc(c.t)}</small><strong>${esc(c.v)}</strong>${c.s?`<em>${esc(c.s)}</em>`:''}</div>`).join('')}</div>`:'';
-function htmlGrafik(g){
-  if(!g||!g.items.length)return '';
-  const mx=Math.max(...g.items.map(i=>Math.max(i.v,i.v2||0)))||1,w=v=>(v>0?Math.max(v/mx*100,2):0).toFixed(1);
-  const isi=g.tegak
-    ?`<div class="gr-v">${g.items.map(i=>`<div class="gr-k" title="${esc(i.l+': '+i.t)}"><span class="gr-nilai">${esc(i.s)}</span><div class="gr-kol">${i.v2!=null?`<i class="bg" style="height:${w(i.v2)}%"></i>`:''}<i style="height:${w(i.v)}%"></i></div><small>${esc(i.l)}</small></div>`).join('')}</div>`
-    :`<div class="gr-h">${g.items.map(i=>`<div class="gr-b" title="${esc(i.l)}"><span class="gr-n">${esc(i.l)}</span><div class="gr-t"><i style="width:${w(i.v)}%"></i></div><b>${esc(i.t)}</b></div>`).join('')}</div>`;
-  return `<div class="lp-grafik noprint"><h4>${esc(g.judul)}</h4>${isi}${g.ket?`<div class="gr-ket">${g.ket.map(k=>`<span>${esc(k)}</span>`).join('')}</div>`:''}</div>`}
-
 // Pencarian dan status disaring di browser, tanpa mengambil data ulang.
 function khusus(d){
   const q=($('r_cari')&&$('r_cari').value||'').trim().toLowerCase(),s=['piutang','nota'].includes(JENIS)&&$('r_status')?$('r_status').value:'';
@@ -257,7 +238,7 @@ renderReports=d0=>{
   REPORT_DATA=d0;const d=khusus(d0);LAP=susun(d);
   const nol=['omzet','piutang','nota'].includes(JENIS)?(d.invoices||[]).filter(x=>!(x.total>0)).length:0;
   $('reportResult').innerHTML=(nol?`<div class="lp-awas">⚠ <b>${nol} nota bernilai Rp 0</b>, kemungkinan harganya belum diisi. Periksa sebelum laporan diserahkan.</div>`:'')+
-  htmlKartu(LAP.kartu)+htmlGrafik(LAP.grafik)+
+  htmlKartu(LAP.kartu)+
   `<div class="lp-gulir"><div class="lp" id="lp_kertas"><div class="lp-kop"><b>${esc(CO.nama||'CV. MERDEKA JAYA')}</b>${esc(CO.alamat||'')}${CO.telp?'<br>Telp. '+esc(CO.telp):''}</div>
   <h2>${LAP.judul}</h2><div class="lp-per">${esc(LAP.periode)}</div>${tabel(LAP.ringkas)}${LAP.isi.map(b=>`<h3>${b.judul}</h3>${tabel(b)}`).join('')}</div></div>`;
 };
