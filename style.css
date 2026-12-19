@@ -275,3 +275,10 @@ html body #printBody .sj table.pi th{background:transparent!important;color:#000
 
 /* Surat Jalan: ruang isian sedikit lebih tinggi */
 #printBody .sj:not(.nota) table.pi tbody tr:last-child td{height:44px}
+
+/* Tabel daftar (Pembayaran, Surat Jalan, Nota): selebar layar, kolom Aksi tidak terpotong di monitor kecil */
+#content:has(.dl-table){max-width:none}
+.dl-table th{white-space:normal;padding:11px 9px}
+.dl-table td{padding:11px 9px}
+.dl-table td:last-child{padding-right:12px}
+@media(max-width:1400px){.dl-table th{font-size:9.5px;letter-spacing:.3px}.dl-table td{font-size:11.5px}}
