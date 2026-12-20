@@ -43,6 +43,7 @@ const $=id=>document.getElementById(id);
 #content table.ivhrg tfoot tr.tot td{font-weight:700;padding-bottom:12px}
 #content table.ivsj th,#content table.ivsj td{text-align:center;vertical-align:middle}
 #content table.ivsj input[type=checkbox]{margin:0 auto;display:block}
+html{overflow-y:scroll}
 `;document.head.appendChild(st)})();
 (function(){
   const fmt=v=>{const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]+'/'+m[1]:''};
