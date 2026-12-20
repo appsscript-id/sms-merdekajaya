@@ -742,35 +742,36 @@ function paySize(v){pref('mj_size',v);PAY_PG.size=Number(v);PAY_PG.page=1;payHal
 /* Pemilih rentang tanggal dalam satu kotak: klik tanggal awal, lalu klik tanggal akhir. */
 const BLN_ID=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'],HARI_ID=['Sen','Sel','Rab','Kam','Jum','Sab','Min'];
 const isiTgl=(y,m,d)=>y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),tglId=t=>t?t.slice(8,10)+'/'+t.slice(5,7)+'/'+t.slice(0,4):'';
-function rgTampil(){const e=$('f_tg');if(!e)return;const a=PAY_FLT.tga||'',z=PAY_FLT.tgz||'';
+const rgObj=()=>$('kd_rows')?KD_FLT:PAY_FLT,rgTerap=()=>$('kd_rows')?kdTerap():filterKolom();
+function rgTampil(){const e=$('f_tg');if(!e)return;const a=rgObj().tga||'',z=rgObj().tgz||'';
   e.value=a?tglId(a)+(z&&z!==a?'\n'+tglId(z):z?'':'\ns/d ...'):'';const x=$('f_tgx');if(x)x.style.display=a?'':'none'}
 function rgGambar(){const p=$('rg_pop');if(!p)return;
-  const {y,m}=RG,a=PAY_FLT.tga||'',z=PAY_FLT.tgz||'',awal=(new Date(y,m,1).getDay()+6)%7,hr=new Date(y,m+1,0).getDate(),t0=new Date(),hariIni=isiTgl(t0.getFullYear(),t0.getMonth(),t0.getDate());
+  const {y,m}=RG,a=rgObj().tga||'',z=rgObj().tgz||'',awal=(new Date(y,m,1).getDay()+6)%7,hr=new Date(y,m+1,0).getDate(),t0=new Date(),hariIni=isiTgl(t0.getFullYear(),t0.getMonth(),t0.getDate());
   let sel='<i></i>'.repeat(awal);
   for(let d=1;d<=hr;d++){const t=isiTgl(y,m,d),c=['rg-d'];if(t===a)c.push('mulai');if(t===z)c.push('akhir');if(a&&z&&t>a&&t<z)c.push('dalam');if(t===hariIni)c.push('hari');sel+=`<button type="button" class="${c.join(' ')}" data-t="${t}">${d}</button>`}
   p.innerHTML=`<div class="rg-atas"><button type="button" data-n="-1" title="Bulan sebelumnya">‹</button><select data-s="m" aria-label="Bulan">${BLN_ID.map((b,i)=>`<option value="${i}"${i===m?' selected':''}>${b}</option>`).join('')}</select><select data-s="y" aria-label="Tahun">${rgTahun().map(t=>`<option${t===y?' selected':''}>${t}</option>`).join('')}</select><button type="button" data-n="1" title="Bulan berikutnya">›</button></div>`+
     `<div class="rg-info">${a&&!z?'Pilih tanggal akhir':'Pilih tanggal awal'}</div><div class="rg-grid">${HARI_ID.map(h=>`<span>${h}</span>`).join('')}${sel}</div><div class="rg-kaki"><button type="button" class="alt" data-aksi="hapus">Hapus</button><button type="button" class="alt" data-aksi="tutup">Tutup</button></div>`}
-function rgTahun(){const n=new Date().getFullYear(),th=[...document.querySelectorAll('#rows tr[data-tgl]')].map(t=>+String(t.dataset.tgl).slice(0,4)).filter(Boolean);
+function rgTahun(){const n=new Date().getFullYear(),th=[...document.querySelectorAll('#rows tr[data-tgl],#kd_rows tr[data-tgl]')].map(t=>+String(t.dataset.tgl).slice(0,4)).filter(Boolean);
   const a=Math.min(n,RG.y,...th),z=Math.max(n+1,RG.y,...th);return Array.from({length:z-a+1},(_,i)=>a+i)}
 function rgPilih(e){const x=e.target.closest('select[data-s]');if(!x)return;RG[x.dataset.s]=Number(x.value);rgGambar()}
 function rgPosisi(){const p=$('rg_pop'),e=$('f_tg');if(!p||!e)return;const r=e.getBoundingClientRect(),h=p.offsetHeight,w=p.offsetWidth;
   p.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';p.style.top=(r.bottom+h+8>innerHeight&&r.top>h+8?r.top-h-4:r.bottom+4)+'px'}
 function rgBuka(){rgTutup();if(!$('f_tg'))return;
   const p=document.createElement('div');p.id='rg_pop';p.className='rg-pop';document.body.appendChild(p);
-  const b=PAY_FLT.tga?new Date(PAY_FLT.tga+'T00:00:00'):new Date();RG={y:b.getFullYear(),m:b.getMonth()};
+  const b=rgObj().tga?new Date(rgObj().tga+'T00:00:00'):new Date();RG={y:b.getFullYear(),m:b.getMonth()};
   p.onclick=rgKlik;p.onchange=rgPilih;rgGambar();rgPosisi();
   setTimeout(()=>{document.addEventListener('mousedown',rgLuar);document.addEventListener('keydown',rgTombol);addEventListener('scroll',rgTutup,true);addEventListener('resize',rgTutup)},0)}
 function rgTutup(){const p=$('rg_pop');if(p)p.remove();document.removeEventListener('mousedown',rgLuar);document.removeEventListener('keydown',rgTombol);removeEventListener('scroll',rgTutup,true);removeEventListener('resize',rgTutup)}
 function rgLuar(e){if(!e.target.closest('#rg_pop,#f_tg,#f_tgx'))rgTutup()}
 function rgTombol(e){if(e.key==='Escape')rgTutup()}
-function rgHapus(){PAY_FLT.tga=PAY_FLT.tgz='';rgTutup();rgTampil();filterKolom()}
+function rgHapus(){rgObj().tga=rgObj().tgz='';rgTutup();rgTampil();rgTerap()}
 function rgKlik(e){const b=e.target.closest('button');if(!b)return;
   if(b.dataset.n){const t=new Date(RG.y,RG.m+Number(b.dataset.n),1);RG={y:t.getFullYear(),m:t.getMonth()};return rgGambar()}
-  if(b.dataset.aksi==='hapus'){PAY_FLT.tga=PAY_FLT.tgz='';rgTampil();filterKolom();return rgGambar()}
+  if(b.dataset.aksi==='hapus'){rgObj().tga=rgObj().tgz='';rgTampil();rgTerap();return rgGambar()}
   if(b.dataset.aksi==='tutup')return rgTutup();
-  const t=b.dataset.t;if(!t)return;const a=PAY_FLT.tga,z=PAY_FLT.tgz;
-  if(!a||z){PAY_FLT.tga=t;PAY_FLT.tgz='';rgTampil();filterKolom();rgGambar()}                 // klik pertama: tanggal awal
-  else{if(t<a){PAY_FLT.tgz=a;PAY_FLT.tga=t}else PAY_FLT.tgz=t;rgTampil();filterKolom();rgTutup()}   // klik kedua: tanggal akhir
+  const t=b.dataset.t;if(!t)return;const a=rgObj().tga,z=rgObj().tgz;
+  if(!a||z){rgObj().tga=t;rgObj().tgz='';rgTampil();rgTerap();rgGambar()}                 // klik pertama: tanggal awal
+  else{if(t<a){rgObj().tgz=a;rgObj().tga=t}else rgObj().tgz=t;rgTampil();rgTerap();rgTutup()}   // klik kedua: tanggal akhir
 }
 function pilihBayar(id){
   PAY_SEL=id||'';
@@ -1042,9 +1043,6 @@ function kpLihat(){const i=KP.data.findIndex(c=>String(c.k)===KP_SEL);if(i>=0)kp
 function kpMuatUlang(){segarkan();kartuPiutang()}
 function kpReset(){KP_FLT={};KP_SEL='';KP_SEMUA=false;KP_PG.page=1;
   $('kf_pel').value='';$('kp_semua').checked=false;kpIsi()}
-function kpBuka(i){KP.pilih=KP.data[i];const t=new Date();
-  $('content').innerHTML=header('Kartu Piutang',esc(KP.pilih.nama),'<div style="display:flex;gap:8px"><button class="alt" onclick="kpDaftar()">← Kembali</button><button onclick="kpCetak()">Cetak</button></div>')+
-  `<div class="panel"><div class="toolbar" style="align-items:flex-end"><div class="field" style="margin:0;width:170px"><label>Dari tanggal</label><input type="date" id="kp_dari" value="${t.getFullYear()}-01-01" onchange="kpIsiKartu()"></div><div class="field" style="margin:0;width:170px"><label>Sampai tanggal</label><input type="date" id="kp_ke" value="${dISO(t)}" onchange="kpIsiKartu()"></div></div><div id="kp_kartu"></div></div>`;kpIsiKartu()}
 // Saldo awal = semua nota dikurangi semua pembayaran sebelum tanggal "Dari".
 function kpMutasi(c,dari,ke){const semua=[...c.nota.map(x=>({tgl:String(x.tanggal).slice(0,10),urut:0,bukti:x.invoice_no,ket:'Nota penjualan',debit:Number(x.total||0),kredit:0})),
     ...[].concat(...c.bayar.map(p=>{
@@ -1057,13 +1055,55 @@ function kpMutasi(c,dari,ke){const semua=[...c.nota.map(x=>({tgl:String(x.tangga
   let saldo=0,awal=0,debit=0,kredit=0;const baris=[];
   semua.forEach(m=>{if(ke&&m.tgl>ke)return;saldo=kpBulat(saldo+m.debit-m.kredit);if(dari&&m.tgl<dari){awal=saldo;return}debit=kpBulat(debit+m.debit);kredit=kpBulat(kredit+m.kredit);baris.push(Object.assign({saldo},m))});
   return {awal,baris,debit,kredit,akhir:saldo}}
-function kpTabel(kelas){const d=$('kp_dari').value,m=kpMutasi(KP.pilih,d,$('kp_ke').value),r='class="r" style="text-align:right"';
+function kpTabel(kelas){const d=kdDari(),m=kpMutasi(KP.pilih,d,kdKe()),r='class="r" style="text-align:right"';
   return `<table class="${kelas}"><thead><tr><th>Tanggal</th><th>No. Bukti</th><th>Keterangan</th><th>Debit (Nota)</th><th>Kredit (Bayar)</th><th>Saldo</th></tr></thead><tbody>
   <tr><td class="c" style="text-align:center">${d?pTgl(d):''}</td><td></td><td><b>Saldo awal</b></td><td></td><td></td><td ${r}><b>${money(m.awal)}</b></td></tr>
   ${m.baris.map(x=>`<tr><td style="text-align:center">${x.sub?'':pTgl(x.tgl)}</td><td style="text-align:center">${esc(x.bukti)}</td><td style="white-space:normal">${esc(x.ket)}</td><td ${r}>${x.debit?money(x.debit):''}</td><td ${r}>${x.kredit?money(x.kredit):''}</td><td ${r}>${money(x.saldo)}</td></tr>`).join('')}
   <tr><td colspan="3" style="text-align:center"><b>Jumlah / Saldo akhir</b></td><td ${r}><b>${money(m.debit)}</b></td><td ${r}><b>${money(m.kredit)}</b></td><td ${r}><b>${money(m.akhir)}</b></td></tr></tbody></table>`}
-function kpIsiKartu(){$('kp_kartu').innerHTML=`<div class="tablewrap">${kpTabel('')}</div>`}
-async function kpCetak(){const c=await api('webPengaturan',TOKEN,'getCompany').catch(()=>({})),d=$('kp_dari').value,k=$('kp_ke').value;
+/* ===== Kartu Piutang per pelanggan: tampilan sama seperti Riwayat Pembayaran ===== */
+let KD_FLT={},KD_PG={page:1,size:0};
+const kdDari=()=>KD_FLT.tga||'',kdKe=()=>KD_FLT.tgz||'',kdAwal=()=>{const t=new Date();return {tga:t.getFullYear()+'-01-01',tgz:dISO(t)}};
+function kpBuka(i){KP.pilih=KP.data[i];KD_FLT=kdAwal();KD_PG.page=1;kdGambar()}
+function kdGambar(){rgTutup();
+  const f=(id,nama)=>`<th><input class="cf-in" id="${id}" placeholder="Filter" autocomplete="off" aria-label="Filter ${nama}" oninput="kdFilter()"></th>`;
+  $('content').innerHTML=header('Kartu Piutang',esc(KP.pilih.nama),'<div style="display:flex;gap:8px"><button class="alt" onclick="kpDaftar()">← Kembali</button><button onclick="kpCetak()">Cetak</button></div>')+
+  `<div class="panel"><div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="kdMuatUlang()">${IKON_MUAT}</button><button class="alt" id="bb_reset" title="Kembalikan periode dan hapus semua filter" onclick="kdReset()">Reset</button><span class="kp-kanan"><span class="muted" id="kp_status"></span><span class="muted" id="bb_hit"></span></span></div>
+  <div id="kp_kartu"><div class="tablewrap"><table><thead><tr><th>Tanggal</th><th>No. Bukti</th><th>Keterangan</th><th>Debit (Nota)</th><th>Kredit (Bayar)</th><th>Saldo</th></tr>
+  <tr class="cf"><th class="cf-tg"><div class="rg"><textarea class="cf-in" id="f_tg" rows="2" readonly placeholder="Semua tanggal" aria-label="Periode tanggal" onclick="rgBuka()"></textarea><button type="button" class="rg-x" id="f_tgx" title="Hapus periode" aria-label="Hapus periode" onclick="rgHapus()">×</button></div></th>${f('kd_bkt','No. Bukti')}${f('kd_ket','Keterangan')}${f('kd_deb','Debit')}${f('kd_kre','Kredit')}<th></th></tr></thead><tbody id="kd_rows"></tbody><tfoot id="kd_foot"></tfoot></table></div><div class="dl-pager byr-pager" id="kd_pg"></div></div></div>`;
+  [['kd_bkt','bkt'],['kd_ket','ket'],['kd_deb','deb'],['kd_kre','kre']].forEach(([id,k])=>{$(id).value=KD_FLT[k]||''});
+  $('kd_rows').closest('table').querySelectorAll('thead tr:not(.cf) th').forEach(th=>{th.style.setProperty('background','var(--navy)','important');th.style.setProperty('color','#fff','important')});
+  kpIsiKartu()}
+function kpIsiKartu(){if(!$('kd_rows'))return;
+  const m=kpMutasi(KP.pilih,kdDari(),kdKe()),r='style="text-align:right"',c='style="text-align:center"';
+  $('kd_rows').innerHTML=`<tr class="kd-tetap"><td ${c}>${kdDari()?pTgl(kdDari()):''}</td><td></td><td><b>Saldo awal</b></td><td></td><td></td><td ${r}><b>${money(m.awal)}</b></td></tr><tr id="kd_kosong" style="display:none"><td class="empty" colspan="6"></td></tr>`+
+    m.baris.map((x,i)=>`<tr data-n="${i}" data-tgl="${esc(x.tgl)}"><td ${c}>${x.sub?'':pTgl(x.tgl)}</td><td ${c}>${esc(x.bukti)}</td><td>${esc(x.ket)}</td><td ${r}>${x.debit?money(x.debit):''}</td><td ${r}>${x.kredit?money(x.kredit):''}</td><td ${r}>${money(x.saldo)}</td></tr>`).join('');
+  $('kd_foot').innerHTML=`<tr><td colspan="3" ${c}><b>Jumlah / Saldo akhir</b></td><td ${r}><b>${money(m.debit)}</b></td><td ${r}><b>${money(m.kredit)}</b></td><td ${r}><b>${money(m.akhir)}</b></td></tr>`;
+  rgTampil();kdFilter(true)}
+function kdTerap(){KD_PG.page=1;kpIsiKartu()}
+function kdFilter(tetap){
+  const g=id=>{const e=$(id);return e?e.value.trim():''};
+  const F=Object.assign(KD_FLT,{bkt:g('kd_bkt'),ket:g('kd_ket'),deb:g('kd_deb'),kre:g('kd_kre')});
+  const polos=t=>String(t).toLowerCase().replace(/[^0-9a-z]/g,'');
+  const isi=(tr,i,v,angka)=>{if(!v)return true;const c=tr.cells[i];if(!c)return false;return angka?polos(c.textContent).includes(polos(v)):c.textContent.toLowerCase().includes(v.toLowerCase())};
+  const baris=[...document.querySelectorAll('#kd_rows tr[data-n]')];
+  baris.forEach(tr=>{tr.dataset.cocok=(isi(tr,1,F.bkt)&&isi(tr,2,F.ket)&&isi(tr,3,F.deb,1)&&isi(tr,4,F.kre,1))?'1':'0'});
+  if(tetap!==true)KD_PG.page=1;
+  kdHalaman();
+  const hit=$('bb_hit');if(hit)hit.textContent=[F.bkt,F.ket,F.deb,F.kre].some(Boolean)?baris.filter(t=>t.dataset.cocok==='1').length+' dari '+baris.length+' baris':''}
+function kdHalaman(){
+  const s=KD_PG,semua=[...document.querySelectorAll('#kd_rows tr[data-n]')],cocok=semua.filter(t=>t.dataset.cocok!=='0');
+  s.size=s.size||Number(pref('mj_size'))||25;
+  const n=cocok.length,pages=Math.max(1,Math.ceil(n/s.size)),f=v=>v.toLocaleString('id-ID');s.page=Math.min(Math.max(1,s.page),pages);
+  const awal=(s.page-1)*s.size;semua.forEach(t=>{t.style.display='none'});cocok.slice(awal,awal+s.size).forEach(t=>{t.style.display=''});
+  const k=$('kd_kosong');if(k){k.style.display=n?'none':'';k.cells[0].textContent=semua.length?'Tidak ada transaksi yang cocok dengan filter.':'Tidak ada transaksi pada periode ini.'}
+  const pg=$('kd_pg');if(pg)pg.innerHTML=semua.length?`<span>Menampilkan ${n?f(awal+1):0}–${f(Math.min(awal+s.size,n))} dari ${f(n)}</span><div>Baris <select onchange="kdSize(this.value)">${[10,25,50,100].map(v=>`<option${v===s.size?' selected':''}>${v}</option>`).join('')}</select><button class="alt" ${s.page<=1?'disabled':''} onclick="kdGo(-1)">‹ Sebelumnya</button><span>Hal. ${s.page} / ${pages}</span><button class="alt" ${s.page>=pages?'disabled':''} onclick="kdGo(1)">Berikutnya ›</button></div>`:''}
+function kdGo(n){KD_PG.page+=n;kdHalaman()}
+function kdSize(v){pref('mj_size',v);KD_PG.size=Number(v);KD_PG.page=1;kdHalaman()}
+// Reset: periode kembali 1 Januari - hari ini dan semua filter kosong. Muat ulang: ambil data terbaru, periode dan filter tetap.
+function kdReset(){KD_FLT=kdAwal();KD_PG.page=1;['kd_bkt','kd_ket','kd_deb','kd_kre'].forEach(id=>{const e=$(id);if(e)e.value=''});rgTutup();kpIsiKartu()}
+function kdMuatUlang(){segarkan();const st=t=>{if($('kp_status'))$('kp_status').textContent=t};st('Memperbarui data...');
+  piutangAmbil().then(d=>{if(!$('kd_rows'))return;const k=KP.pilih&&KP.pilih.k;KP.data=kpSusun(d,d.riwayat);KP.pilih=KP.data.find(c=>c.k===k)||KP.pilih;st('');kpIsiKartu()}).catch(e=>st('Gagal memperbarui: '+e.message))}
+async function kpCetak(){const c=await api('webPengaturan',TOKEN,'getCompany').catch(()=>({})),d=kdDari(),k=kdKe();
   $('printBody').innerHTML=`<div class="pk"><b>${esc(c.nama||'CV. MERDEKA JAYA')}</b>${esc(c.alamat||'')}${c.telp?'<br>Telp. '+esc(c.telp):''}</div><div class="pt">KARTU PIUTANG</div>
   <div class="pinfo"><div>Pelanggan: <b>${esc(KP.pilih.nama)}</b></div><div>Periode: ${d?pTgl(d):'awal'} s/d ${k?pTgl(k):'sekarang'}</div></div>${kpTabel('pi')}`;
   $('printOverlay').classList.remove('hidden');document.body.classList.add('printing');$('printOverlay').scrollTop=0}
