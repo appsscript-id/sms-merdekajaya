@@ -350,3 +350,9 @@ html body #content table:has(#kp_rows) thead th{background:var(--navy)!important
 #content table:has(#kd_rows) tfoot td{white-space:nowrap;background:#f4f7fd;border-top:2px solid var(--line)}
 #kd_rows tr[data-n]:hover td{background:#f6f9ff}#kd_rows tr.kd-tetap td{background:#f8fafd}
 #content .panel:has(#kd_pg) .dl-pager:not(#kd_pg){display:none!important}
+
+/* ===== Data Pelanggan: pilih baris, kontak, peringatan nama kembar ===== */
+.fp-dup{color:var(--red);font-size:12px;line-height:1.4}.fp-dup:empty{display:none}
+#pl_rows tr[data-id]{cursor:pointer}#pl_rows tr.sel td{background:#e6eeff!important}#pl_rows tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
+#pl_rows tr.pl-non td,#pl_rows tr.pl-non .dl-no{color:#8a97aa}
+.pl-tel{font-size:11px;color:var(--muted);line-height:1.3}

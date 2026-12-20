@@ -152,7 +152,7 @@ async function login(){ $('loginError').textContent='';$('loginBtn').disabled=tr
 async function restoreSession(){const t=store('mj_token');if(!t)return;TOKEN=t;$('loginBtn').disabled=true;$('loginError').textContent='Memulihkan sesi...';try{await enterApp(store('mj_page')||'dashboard');$('loginError').textContent=''}catch(e){if(/sesi/i.test(e.message))showLogin(e.message);else $('loginError').textContent=e.message+' Refresh halaman untuk mencoba lagi.'}finally{$('loginBtn').disabled=false;document.documentElement.classList.remove('memulihkan')}}
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 async function logout(){try{await api('webLogout',TOKEN)}catch(e){}showLogin()}
-async function go(page,btn){rgTutup();if(page==='customers'){PL_FLT={};PL_PG.page=1}if(page==='payments'){PAY_FLT={};PAY_SEL='';PAY_PG.page=1;KP_FLT={};KP_SEL='';KP_SEMUA=false;KP_PG.page=1}document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');$('title').textContent=TITLES[page];$('sidebar').classList.remove('open');store('mj_page',page);if(window.resetLaporan)resetLaporan();window.scrollTo(0,0);if(page==='settings')return settings();if(page==='dashboard')return dashboard();if(page==='reports')return reports();return listPage(page)}
+async function go(page,btn){rgTutup();if(page==='customers'){PL_FLT={};PL_PG.page=1;PL_SEL=''}if(page==='payments'){PAY_FLT={};PAY_SEL='';PAY_PG.page=1;KP_FLT={};KP_SEL='';KP_SEMUA=false;KP_PG.page=1}document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');$('title').textContent=TITLES[page];$('sidebar').classList.remove('open');store('mj_page',page);if(window.resetLaporan)resetLaporan();window.scrollTo(0,0);if(page==='settings')return settings();if(page==='dashboard')return dashboard();if(page==='reports')return reports();return listPage(page)}
 function header(title,desc,button=''){return `<div class="head"><div><h1>${title}</h1><p>${desc}</p></div>${button}</div>`}
 /* ===== Dashboard ===== */
 // Grafik dan daftar memakai data Laporan 6 bulan terakhir (bulan berjalan + 5 bulan sebelumnya).
@@ -284,36 +284,76 @@ function pulihkanSJ(sn){
   $('items').innerHTML='';sn.items.forEach(i=>{addItem();const r=[...document.querySelectorAll('#items .itemrow')].pop();
     r.querySelector('.i_desc').value=i.uraian;r.querySelector('.i_qty').value=i.qtyTeks;r.querySelector('.i_unit').value=i.satuan;r.querySelector('.i_size').value=i.ukuran});
 }
-function formPelanggan(){
-  const isi=(id,label,contoh,kelas='',attr='')=>`<div class="field ${kelas}"><label for="${id}">${label}</label><input id="${id}" placeholder="${contoh}" autocomplete="off" ${attr}></div>`;
-  $('content').innerHTML=`<div class="fp">${header('Tambah Pelanggan','Isi data pelanggan baru. Kolom bertanda * wajib diisi.')}
-  <div class="fp-kartu">
+/* ===== Pelanggan: kunci nama, status, pemeriksaan nama kembar ===== */
+const pelKunci=v=>String(v||'').toUpperCase().replace(/[.,]/g,' ').replace(/\s+/g,' ').trim();
+const pelNon=c=>/^(NONAKTIF|INACTIVE|TIDAK AKTIF)$/.test(String(c&&c.status||'').toUpperCase().trim());
+// Pesan masalah bila nama sudah dipakai pelanggan lain (termasuk yang nonaktif). Nama yang tidak diubah tidak diperiksa.
+function pelMasalah(nama,id){
+  const k=pelKunci(nama);if(!k)return '';id=String(id||'');
+  const daftar=BOOT.customers||[],lama=id?daftar.find(c=>String(c.customer_id)===id):null;
+  if(lama&&pelKunci(lama.nama)===k)return '';
+  const kembar=daftar.find(c=>String(c.customer_id)!==id&&pelKunci(c.nama)===k);
+  return kembar?'Pelanggan "'+kembar.nama+'" sudah ada'+(pelNon(kembar)?' (nonaktif). Aktifkan kembali dari daftar Data Pelanggan.':'. Gunakan pelanggan yang sudah ada agar piutangnya tidak terpecah.'):''}
+// Form dipakai untuk tambah (tanpa argumen) dan edit (isi dengan data pelanggan).
+function formPelanggan(c){
+  const edit=!!(c&&c.customer_id);c=c||{};
+  const isi=(id,label,contoh,kelas='',attr='',nilai='',extra='')=>`<div class="field ${kelas}"><label for="${id}">${label}</label><input id="${id}" placeholder="${contoh}" autocomplete="off" value="${esc(nilai)}" ${attr}>${extra}</div>`;
+  $('content').innerHTML=`<div class="fp">${header(edit?'Edit Pelanggan':'Tambah Pelanggan',edit?'Koreksi data pelanggan. Bila nama diubah, nama di Surat Jalan, Nota, dan Pembayaran pelanggan ini ikut diperbarui.':'Isi data pelanggan baru. Kolom bertanda * wajib diisi.')}
+  <div class="fp-kartu" data-id="${esc(c.customer_id||'')}">
     <div class="fp-pratinjau" aria-live="polite"><div class="fp-inisial" id="fp_inisial">+</div><div><b id="fp_nama">Pelanggan baru</b><span id="fp_alamat">Alamat akan tampil di sini</span></div></div>
     <section><div class="fp-judul"><h2>Identitas</h2><p>Nama dan nomor pajak pelanggan.</p></div>
-      <div class="fp-isian">${isi('m_name','Nama pelanggan *','Contoh: Toko Sumber Rejeki','dua','required')}${isi('m_npwp','NPWP','Boleh dikosongkan','dua','inputmode="numeric"')}</div></section>
+      <div class="fp-isian">${isi('m_name','Nama pelanggan *','Contoh: Toko Sumber Rejeki','dua','required',c.nama,'<small class="fp-dup" id="m_dup" role="alert"></small>')}${isi('m_npwp','NPWP','Boleh dikosongkan','dua','inputmode="numeric"',c.npwp)}</div></section>
     <section><div class="fp-judul"><h2>Alamat</h2><p>Tujuan pengiriman dan wilayah penjualan.</p></div>
-      <div class="fp-isian">${isi('m_address','Alamat','Nama jalan dan nomor','penuh')}${isi('m_kel','Kelurahan / Kecamatan','Kelurahan, Kecamatan','penuh')}${isi('m_city','Kota','Nama kota')}${isi('m_region','Wilayah','Nama wilayah')}</div></section>
-    <div class="fp-kaki"><div id="formMsg" class="error" role="alert"></div><button class="alt" onclick="listPage('customers')">Batal</button><button id="saveMaster" onclick="saveMaster('customer')">Simpan pelanggan</button></div>
+      <div class="fp-isian">${isi('m_address','Alamat','Nama jalan dan nomor','penuh','',c.alamat)}${isi('m_kel','Kelurahan / Kecamatan','Kelurahan, Kecamatan','penuh','',c.kel_kec)}${isi('m_city','Kota','Nama kota','','',c.kota)}${isi('m_region','Wilayah','Nama wilayah','','',c.wilayah)}</div></section>
+    <section><div class="fp-judul"><h2>Kontak</h2><p>Orang yang bisa dihubungi untuk pengiriman atau penagihan.</p></div>
+      <div class="fp-isian">${isi('m_kontak','Nama kontak','Nama orang yang dihubungi','','',c.nama_kontak)}${isi('m_telp','Nomor telepon / HP','Contoh: 081234567890','','inputmode="tel"',c.no_telp)}</div></section>
+    <div class="fp-kaki"><div id="formMsg" class="error" role="alert"></div><button class="alt" onclick="listPage('customers')">Batal</button><button id="saveMaster" onclick="${edit?`simpanPelanggan('${esc(c.customer_id)}')`:`saveMaster('customer')`}">${edit?'Simpan perubahan':'Simpan pelanggan'}</button></div>
   </div></div>`;
   document.querySelector('.fp-kartu').addEventListener('input',pratinjauPelanggan);
+  pratinjauPelanggan();
   $('m_name').focus();
 }
 function pratinjauPelanggan(){
-  const v=id=>$(id).value.trim(),nama=v('m_name');
+  const v=id=>$(id).value.trim(),nama=v('m_name'),kartu=document.querySelector('.fp-kartu');
   $('fp_nama').textContent=nama||'Pelanggan baru';
   $('fp_inisial').textContent=nama?nama.split(/\s+/).slice(0,2).map(k=>k[0]).join('').toUpperCase():'+';
   $('fp_alamat').textContent=['m_address','m_kel','m_city'].map(v).filter(Boolean).join(', ')||'Alamat akan tampil di sini';
+  $('m_dup').textContent=pelMasalah(nama,kartu?kartu.dataset.id:'');
   $('formMsg').textContent='';
 }
+// Simpan pelanggan baru (id kosong) atau koreksi pelanggan lama (id terisi). Daftar langsung diperbarui, server menyimpan di belakang.
+function simpanPelanggan(id){
+  id=String(id||'');
+  const v=k=>$(k).value.trim().replace(/\s+/g,' '),msg=t=>{$('formMsg').textContent=t};
+  const rec={nama:v('m_name'),alamat:v('m_address'),kel_kec:v('m_kel'),kota:v('m_city'),npwp:v('m_npwp'),wilayah:v('m_region'),nama_kontak:v('m_kontak'),no_telp:v('m_telp')};
+  if(!rec.nama)return msg('Nama wajib diisi.');
+  const kembar=pelMasalah(rec.nama,id);if(kembar){$('m_dup').textContent=kembar;return msg('Nama pelanggan sudah dipakai.')}
+  if(Object.entries(rec).some(([k,x])=>k!=='no_telp'&&/^[=+@]/.test(x)))return msg('Isian tidak boleh diawali tanda = + atau @.');
+  if(rec.no_telp&&!/^[0-9+()\-\s\/.,;]+$/.test(rec.no_telp))return msg('Nomor telepon hanya boleh berisi angka dan tanda + - ( ) / , ;');
+  const sn={};['m_name','m_address','m_kel','m_city','m_npwp','m_region','m_kontak','m_telp'].forEach(i=>sn[i]=$(i).value);
+  const pulih=lama=>{formPelanggan(lama);Object.keys(sn).forEach(i=>{if($(i))$(i).value=sn[i]});pratinjauPelanggan()};
+  if(!id){const tmp='TMP-'+Date.now();
+    return simpanCepat({sheet:'Customers',page:'customers',idf:'customer_id',tmp,pend:tmp,tukar:true,nama:'pelanggan '+rec.nama,
+      ubah:rows=>rows.concat([Object.assign({customer_id:tmp},rec,{status:'AKTIF'})]),
+      kirim:t=>send('webSimpanPelanggan',t,rec),
+      sukses:r=>{if(BOOT.customers&&r&&r.id)BOOT.customers.push(Object.assign({customer_id:r.id},rec,{status:'AKTIF'}))},
+      buka:()=>pulih()})}
+  const lama=(BOOT.customers||[]).find(c=>String(c.customer_id)===id)||{},bootLama=(BOOT.customers||[]).map(c=>Object.assign({},c));
+  simpanCepat({sheet:'Customers',page:'customers',idf:'customer_id',pend:id,nama:'perubahan pelanggan '+rec.nama,
+    ubah:rows=>rows.map(r=>String(r.customer_id)===id?Object.assign(r,rec):r),
+    lain:()=>{BOOT.customers=(BOOT.customers||[]).map(c=>String(c.customer_id)===id?Object.assign({},c,rec):c)},
+    urung:()=>{BOOT.customers=bootLama},
+    kirim:t=>send('webSimpanPelanggan',t,Object.assign({customer_id:id},rec)),
+    buka:()=>pulih(Object.assign({},lama,{customer_id:id}))})}
 function field(label,id,required=false){return `<div class="field"><label>${label}${required?' *':''}</label><input id="${id}" ${required?'required':''}></div>`}
-async function saveMaster(type){let customer=type==='customer',record=customer?{nama:$('m_name').value,alamat:$('m_address').value,kel_kec:$('m_kel').value,kota:$('m_city').value,npwp:$('m_npwp').value,wilayah:$('m_region').value,status:'AKTIF'}:{nama_sopir:$('m_name').value,status:'AKTIF'};if(!record[customer?'nama':'nama_sopir'].trim()){ $('formMsg').textContent='Nama wajib diisi.';return}const sheet=customer?'Customers':'Drivers',page=customer?'customers':'drivers',idf=customer?'customer_id':'driver_id',tmp='TMP-'+Date.now(),sn={};
+async function saveMaster(type){if(type==='customer')return simpanPelanggan('');let customer=type==='customer',record=customer?{nama:$('m_name').value,alamat:$('m_address').value,kel_kec:$('m_kel').value,kota:$('m_city').value,npwp:$('m_npwp').value,wilayah:$('m_region').value,status:'AKTIF'}:{nama_sopir:$('m_name').value,status:'AKTIF'};if(!record[customer?'nama':'nama_sopir'].trim()){ $('formMsg').textContent='Nama wajib diisi.';return}const sheet=customer?'Customers':'Drivers',page=customer?'customers':'drivers',idf=customer?'customer_id':'driver_id',tmp='TMP-'+Date.now(),sn={};
 ['m_name','m_address','m_kel','m_city','m_npwp','m_region'].forEach(id=>{if($(id))sn[id]=$(id).value});
 simpanCepat({sheet,page,idf,tmp,pend:tmp,tukar:true,nama:customer?'pelanggan '+record.nama:'sopir '+record.nama,
  ubah:rows=>rows.concat([Object.assign({[idf]:tmp},record)]),
  kirim:t=>send('webSaveMaster',t,sheet,record),
  sukses:r=>{const lst=customer?BOOT.customers:BOOT.drivers;if(lst&&r&&r.id)lst.push(Object.assign({[idf]:r.id},record))},
  buka:()=>{masterForm(type);Object.keys(sn).forEach(id=>{if($(id))$(id).value=sn[id]});if(customer)pratinjauPelanggan()}})}
-function deliveryForm(){let customers=BOOT.customers||[],drivers=BOOT.drivers||[];$('content').innerHTML='<div style="max-width:880px;margin:0 auto">'+header('Buat Surat Jalan','Isi identitas pengiriman dan rincian barang.')+`<div class="panel"><div class="fm-kop"><b>Data pengiriman</b><span>Pelanggan, sopir, dan nomor dokumen</span></div><div class="formgrid">
+function deliveryForm(){let customers=(BOOT.customers||[]).filter(c=>!pelNon(c)),drivers=BOOT.drivers||[];$('content').innerHTML='<div style="max-width:880px;margin:0 auto">'+header('Buat Surat Jalan','Isi identitas pengiriman dan rincian barang.')+`<div class="panel"><div class="fm-kop"><b>Data pengiriman</b><span>Pelanggan, sopir, dan nomor dokumen</span></div><div class="formgrid">
 <div class="field"><label>Nomor Surat Jalan</label><input id="d_no" placeholder="Otomatis"></div>
 <div class="field"><label>Tanggal *</label><input type="date" id="d_date" value="${new Date().toISOString().slice(0,10)}" onchange="suggestNumber('SURAT_JALAN','d_no','d_date')"></div>
 <div class="field"><label>Pelanggan *</label><select id="d_customer" onchange="customerChanged()"><option value="">Pilih pelanggan</option>${customers.map(c=>`<option value="${esc(c.customer_id)}">${esc(c.nama)}</option>`).join('')}</select></div>
@@ -1576,9 +1616,10 @@ const semuaBaris=semua=>Object.keys(HAL).forEach(id=>halRender(id,semua));
 addEventListener('beforeprint',()=>semuaBaris(true));addEventListener('afterprint',()=>semuaBaris(false));
 
 /* ===== Data Pelanggan ===== */
-let PELANGGAN=[],PL_FLT={},PL_PG={page:1,size:0};
-const PL_TEKS=['nama','alamat','kel_kec','kota','wilayah','npwp'];
+let PELANGGAN=[],PL_FLT={},PL_PG={page:1,size:0},PL_SEL='';
+const PL_TEKS=['nama','alamat','kel_kec','kota','wilayah','npwp','kontak'];
 // Tampilan sama seperti Riwayat Pembayaran: tombol di bar atas, filter di bawah judul kolom, halaman di bawah tabel.
+// Centang kotak di kiri nama (atau klik baris), lalu pakai tombol Edit / Nonaktifkan. Klik dua kali = Edit.
 // Jumlah nota belum lunas dan sisa piutang dihitung dari data piutang yang sudah ada di browser (PT).
 const plKunci=r=>String(r.customer_id||'')||String(r.nama||'').trim().toUpperCase();
 function plPiutang(){const d=PT.data;if(!d)return null;const m=new Map();
@@ -1586,29 +1627,36 @@ function plPiutang(){const d=PT.data;if(!d)return null;const m=new Map();
 async function listPelanggan(){$('content').innerHTML='<div class="muted">Mengambil data...</div>';
   try{const rows=await api('webList',TOKEN,SHEETS.customers);if(store('mj_page')!=='customers')return;
     const f=(k,nama)=>`<th><input class="cf-in" id="pl_f_${k}" placeholder="Filter" autocomplete="off" aria-label="Filter ${nama}" oninput="plSaring()"></th>`;
-    $('content').innerHTML=`<i class="bayar-mark" hidden></i><style>#content table:has(#pl_rows){table-layout:fixed;min-width:1250px}
-#content table:has(#pl_rows) th:nth-child(1){width:16%}#content table:has(#pl_rows) th:nth-child(2){width:14%}#content table:has(#pl_rows) th:nth-child(3){width:15%}
-#content table:has(#pl_rows) th:nth-child(4){width:10%}#content table:has(#pl_rows) th:nth-child(5){width:8%}#content table:has(#pl_rows) th:nth-child(6){width:8%}
-#content table:has(#pl_rows) th:nth-child(7){width:8%;white-space:normal!important;line-height:1.3}#content table:has(#pl_rows) th:nth-child(8){width:12%}#content table:has(#pl_rows) th:nth-child(9){width:9%}
+    $('content').innerHTML=`<i class="bayar-mark" hidden></i><style>#content table:has(#pl_rows){table-layout:fixed;min-width:1380px}
+#content table:has(#pl_rows) th:nth-child(1){width:15%}#content table:has(#pl_rows) th:nth-child(2){width:11%}#content table:has(#pl_rows) th:nth-child(3){width:14%}
+#content table:has(#pl_rows) th:nth-child(4){width:10%}#content table:has(#pl_rows) th:nth-child(5){width:7%}#content table:has(#pl_rows) th:nth-child(6){width:7%}
+#content table:has(#pl_rows) th:nth-child(7){width:12%}#content table:has(#pl_rows) th:nth-child(8){width:6%;white-space:normal!important;line-height:1.3}
+#content table:has(#pl_rows) th:nth-child(9){width:10%}#content table:has(#pl_rows) th:nth-child(10){width:8%}
 #content table:has(#pl_rows) tbody td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:46px}
-#content table:has(#pl_rows) tbody td:nth-child(7){text-align:center}#content table:has(#pl_rows) tbody td:nth-child(8){text-align:right}
+#content table:has(#pl_rows) tbody td:nth-child(8){text-align:center}#content table:has(#pl_rows) tbody td:nth-child(9){text-align:right}
 #pl_rows .pl-nol{color:var(--muted)}#pl_rows .pl-sisa{font-weight:700;color:var(--red)}
 #pl_rows tr:hover td{background:#f6f9ff}</style>`+
     header('Data Pelanggan','<span id="pl_info"></span>',`<button onclick="masterForm('customer')">+ Tambah Pelanggan</button>`)+
-    `<div class="metrics"><div class="metric"><small>Total pelanggan</small><strong id="pl_total"></strong></div><div class="metric"><small>Jumlah wilayah</small><strong id="pl_wilayah"></strong></div></div>
-    <div class="panel"><div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="plMuatUlang()">${IKON_MUAT}</button><button class="alt" id="bb_reset" title="Hapus semua filter" onclick="plReset()">Reset</button><span class="kp-kanan"><span class="muted" id="bb_hit"></span></span></div>
-    <div class="tablewrap"><table><thead><tr><th>Nama</th><th>NPWP</th><th>Alamat</th><th>Kel/Kec</th><th>Kota</th><th>Wilayah</th><th title="Nota yang belum lunas">Nota Belum Lunas</th><th>Sisa Piutang</th><th>Status</th></tr>
-    <tr class="cf">${f('nama','Nama')}${f('npwp','NPWP')}${f('alamat','Alamat')}${f('kel_kec','Kel/Kec')}${f('kota','Kota')}${f('wilayah','Wilayah')}<th></th>${f('sisa','Sisa Piutang')}<th><select class="cf-in" id="pl_f_status" aria-label="Filter Status" onchange="plSaring()"></select></th></tr></thead><tbody id="pl_rows"></tbody></table></div>
+    `<div class="metrics"><div class="metric"><small>Pelanggan aktif</small><strong id="pl_total"></strong></div><div class="metric"><small>Nonaktif</small><strong id="pl_non"></strong></div><div class="metric"><small>Jumlah wilayah</small><strong id="pl_wilayah"></strong></div></div>
+    <div class="panel"><div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="plMuatUlang()">${IKON_MUAT}</button><button class="alt" id="pl_edit" onclick="plEdit()" disabled>Edit</button><button class="danger" id="pl_stat" onclick="plStatus()" disabled>Nonaktifkan</button><button class="alt" id="bb_reset" title="Hapus semua filter dan pilihan baris" onclick="plReset()">Reset</button><span class="muted" id="bb_info"></span><span class="kp-kanan"><span class="muted" id="bb_hit"></span></span></div>
+    <div class="tablewrap"><table><thead><tr><th>Nama</th><th>NPWP</th><th>Alamat</th><th>Kel/Kec</th><th>Kota</th><th>Wilayah</th><th>Kontak</th><th title="Nota yang belum lunas">Nota Belum Lunas</th><th>Sisa Piutang</th><th>Status</th></tr>
+    <tr class="cf">${f('nama','Nama')}${f('npwp','NPWP')}${f('alamat','Alamat')}${f('kel_kec','Kel/Kec')}${f('kota','Kota')}${f('wilayah','Wilayah')}${f('kontak','Kontak')}<th></th>${f('sisa','Sisa Piutang')}<th><select class="cf-in" id="pl_f_status" aria-label="Filter Status" onchange="plSaring()"></select></th></tr></thead><tbody id="pl_rows"></tbody></table></div>
     <div class="dl-pager byr-pager" id="pl_pg"></div></div>`;
     [...PL_TEKS,'sisa'].forEach(k=>{$('pl_f_'+k).value=PL_FLT[k]||''});
+    const b=$('pl_rows');
+    b.onclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;
+      if(e.target.classList.contains('pil'))pilihPel(e.target.checked?tr.dataset.id:'');else pilihPel(tr.dataset.id)};
+    b.ondblclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr||e.target.classList.contains('pil'))return;pilihPel(tr.dataset.id);plEdit()};
     plIsi(rows);
     if(!piutangSegar())piutangAmbil().then(()=>{if($('pl_rows'))plSaring(true)}).catch(()=>{})}
   catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
-function plIsi(rows){PELANGGAN=[...rows].sort((a,b)=>String(a.nama||'').localeCompare(String(b.nama||''),'id'));
+function plIsi(rows){PELANGGAN=[...rows].map(r=>Object.assign(r,{kontak:[r.nama_kontak,r.no_telp].map(x=>String(x??'').trim()).filter(Boolean).join(' ')})).sort((a,b)=>String(a.nama||'').localeCompare(String(b.nama||''),'id'));
   const st=$('pl_f_status');if(st){const pilih=PL_FLT.status||'',nilai=[...new Set(PELANGGAN.map(r=>String(r.status||'').trim()).filter(Boolean))].sort();
     st.innerHTML='<option value="">Semua</option>'+nilai.map(v=>`<option${v===pilih?' selected':''}>${esc(v)}</option>`).join('')}
-  $('pl_total').textContent=PELANGGAN.length.toLocaleString('id-ID');
-  $('pl_wilayah').textContent=new Set(PELANGGAN.map(r=>String(r.wilayah||'').trim()).filter(Boolean)).size.toLocaleString('id-ID');
+  const aktif=PELANGGAN.filter(r=>!pelNon(r));
+  $('pl_total').textContent=aktif.length.toLocaleString('id-ID');
+  $('pl_non').textContent=(PELANGGAN.length-aktif.length).toLocaleString('id-ID');
+  $('pl_wilayah').textContent=new Set(aktif.map(r=>String(r.wilayah||'').trim()).filter(Boolean)).size.toLocaleString('id-ID');
   plSaring(true)}
 function plSaring(tetap){if(!$('pl_rows'))return;
   [...PL_TEKS,'sisa','status'].forEach(c=>{const e=$('pl_f_'+c);if(e)PL_FLT[c]=e.value.trim()});
@@ -1620,17 +1668,41 @@ function plSaring(tetap){if(!$('pl_rows'))return;
   const s=PL_PG,n=rows.length;s.size=s.size||Number(pref('mj_size'))||10;
   const pages=Math.max(1,Math.ceil(n/s.size));s.page=Math.min(Math.max(1,s.page),pages);
   const awal=(s.page-1)*s.size,td=(v,t)=>`<td title="${esc(t??v??'')}">${v}</td>`;
-  $('pl_rows').innerHTML=rows.slice(awal,awal+s.size).map(r=>{const i=info(r);
-    return '<tr>'+td(`<span class="dl-no">${esc(r.nama)}</span>`,r.nama)+td(esc(r.npwp),r.npwp)+td(esc(r.alamat),r.alamat)+td(esc(r.kel_kec),r.kel_kec)+td(esc(r.kota),r.kota)+td(esc(r.wilayah),r.wilayah)+
+  $('pl_rows').innerHTML=rows.slice(awal,awal+s.size).map(r=>{const i=info(r),non=pelNon(r),tel=String(r.no_telp??'').trim(),kn=String(r.nama_kontak??'').trim();
+    return `<tr data-id="${esc(r.customer_id)}"${non?' class="pl-non"':''}>`+td(`<input type="checkbox" class="pil" title="Pilih baris" aria-label="Pilih baris"><span class="dl-no">${esc(r.nama)}</span>`,r.nama)+td(esc(r.npwp),r.npwp)+td(esc(r.alamat),r.alamat)+td(esc(r.kel_kec),r.kel_kec)+td(esc(r.kota),r.kota)+td(esc(r.wilayah),r.wilayah)+
+      td(kn||tel?esc(kn)+(tel?`<div class="pl-tel">${esc(tel)}</div>`:''):'<span class="pl-nol">-</span>',r.kontak)+
       (i?td(i.n?i.n:'<span class="pl-nol">-</span>',''):td('…',''))+(i?td(i.sisa>0.009?`<span class="pl-sisa">${money(i.sisa)}</span>`:'<span class="pl-nol">-</span>',''):td('…',''))+
-      td(r.status?`<span class="bdg bdg-gray">${esc(r.status)}</span>`:'',r.status)+'</tr>'}).join('')||
-    `<tr><td class="empty" colspan="9">${PELANGGAN.length?'Tidak ada pelanggan yang cocok dengan filter.':'Tidak ada data.'}</td></tr>`;
+      td(non?'<span class="bdg bdg-gray">Nonaktif</span>':`<span class="bdg bdg-green">${/^AKTIF$/i.test(String(r.status||'').trim())||!r.status?'Aktif':esc(r.status)}</span>`,r.status)+'</tr>'}).join('')||
+    `<tr><td class="empty" colspan="10">${PELANGGAN.length?'Tidak ada pelanggan yang cocok dengan filter.':'Tidak ada data.'}</td></tr>`;
   $('pl_pg').innerHTML=`<span>Menampilkan ${n?f(awal+1):0}–${f(Math.min(awal+s.size,n))} dari ${f(n)}</span><div>Baris <select onchange="plSize(this.value)">${[10,25,50,100].map(v=>`<option${v===s.size?' selected':''}>${v}</option>`).join('')}</select><button class="alt" ${s.page<=1?'disabled':''} onclick="plGo(-1)">‹ Sebelumnya</button><span>Hal. ${s.page} / ${pages}</span><button class="alt" ${s.page>=pages?'disabled':''} onclick="plGo(1)">Berikutnya ›</button></div>`;
   const hit=$('bb_hit');if(hit)hit.textContent=[...PL_TEKS,'sisa','status'].some(c=>F[c])?n+' dari '+PELANGGAN.length+' baris':'';
-  if($('pl_info'))$('pl_info').textContent=f(PELANGGAN.length)+' data · '+f(n)+' sesuai filter'}
+  if($('pl_info'))$('pl_info').textContent=f(PELANGGAN.length)+' data · '+f(n)+' sesuai filter';
+  pilihPel(PELANGGAN.some(x=>String(x.customer_id)===PL_SEL)?PL_SEL:'')}
+// Pilihan baris bertahan walau pindah halaman; tombol Edit dan Nonaktifkan mengikuti pelanggan yang dipilih.
+function pilihPel(id){PL_SEL=id||'';
+  document.querySelectorAll('#pl_rows tr[data-id]').forEach(t=>{const on=t.dataset.id===PL_SEL;t.classList.toggle('sel',on);const c=t.querySelector('.pil');if(c)c.checked=on});
+  const e=$('pl_edit'),s=$('pl_stat');if(!e)return;
+  const c=PL_SEL?PELANGGAN.find(x=>String(x.customer_id)===PL_SEL):null,sedang=!!c&&(MENYIMPAN.has(PL_SEL)||PL_SEL.startsWith('TMP-')),non=!!c&&pelNon(c);
+  e.disabled=s.disabled=!c||sedang;s.textContent=non?'Aktifkan':'Nonaktifkan';s.className=non?'alt':'danger';
+  $('bb_info').textContent=!c?'Centang kotak di kiri nama untuk mengedit atau menonaktifkan.':sedang?'Menyimpan...':c.nama+(non?' · nonaktif':'')}
+function plEdit(){const c=PELANGGAN.find(x=>String(x.customer_id)===PL_SEL);if(!c||MENYIMPAN.has(PL_SEL)||PL_SEL.startsWith('TMP-'))return;formPelanggan(c);window.scrollTo(0,0)}
+function plStatus(){const c=PELANGGAN.find(x=>String(x.customer_id)===PL_SEL);if(!c||MENYIMPAN.has(PL_SEL)||PL_SEL.startsWith('TMP-'))return;pelStatus(PL_SEL,pelNon(c))}
+// Nonaktif: tidak muncul di pilihan Surat Jalan baru. Data, Nota, dan piutang tetap ada, dan pembayaran tetap bisa dicatat.
+async function pelStatus(id,aktif){
+  const c=PELANGGAN.find(x=>String(x.customer_id)===id);if(!c)return;
+  const pt=plPiutang(),p=pt&&pt.get(plKunci(c));
+  let teks=(aktif?'Aktifkan kembali ':'Nonaktifkan ')+c.nama+'?\n\n'+(aktif?'Pelanggan akan muncul lagi di pilihan Surat Jalan baru.':'Pelanggan tidak akan muncul di pilihan Surat Jalan baru. Data, Nota, dan piutangnya tetap ada, dan bisa diaktifkan kembali kapan saja.');
+  if(!aktif&&p&&p.sisa>0.009)teks+='\n\nCatatan: masih ada piutang '+money(p.sisa)+' ('+p.n+' nota). Pembayarannya tetap bisa dicatat.';
+  if(!await konfirmasi(teks))return;
+  const status=aktif?'AKTIF':'NONAKTIF',bootLama=(BOOT.customers||[]).map(x=>Object.assign({},x));
+  simpanCepat({sheet:'Customers',page:'customers',idf:'customer_id',pend:String(id),nama:'status pelanggan '+c.nama,
+    ubah:rows=>rows.map(r=>String(r.customer_id)===String(id)?Object.assign(r,{status}):r),
+    lain:()=>{BOOT.customers=(BOOT.customers||[]).map(x=>String(x.customer_id)===String(id)?Object.assign({},x,{status}):x)},
+    urung:()=>{BOOT.customers=bootLama},
+    kirim:t=>send('webStatusPelanggan',t,id,aktif)})}
 function plGo(n){PL_PG.page+=n;plSaring(true)}
 function plSize(v){pref('mj_size',v);PL_PG.size=Number(v);PL_PG.page=1;plSaring(true)}
-function plReset(){PL_FLT={};PL_PG.page=1;[...PL_TEKS,'sisa'].forEach(c=>{const e=$('pl_f_'+c);if(e)e.value=''});plSaring()}
+function plReset(){PL_FLT={};PL_SEL='';PL_PG.page=1;[...PL_TEKS,'sisa'].forEach(c=>{const e=$('pl_f_'+c);if(e)e.value=''});plSaring()}
 function plMuatUlang(){segarkan();listPelanggan()}
 
 restoreSession();
