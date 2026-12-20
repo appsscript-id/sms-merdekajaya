@@ -1583,9 +1583,9 @@ async function listPelanggan(){$('content').innerHTML='<div class="muted">Mengam
   try{const rows=await api('webList',TOKEN,SHEETS.customers);if(store('mj_page')!=='customers')return;
     const f=(id,k,nama)=>`<th><input class="cf-in" id="pl_f_${k}" placeholder="Filter" autocomplete="off" aria-label="Filter ${nama}" oninput="plSaring()"></th>`;
     $('content').innerHTML=`<i class="bayar-mark" hidden></i><style>#content table:has(#pl_rows){table-layout:fixed;min-width:900px}
-#content table:has(#pl_rows) th:nth-child(1){width:20%}#content table:has(#pl_rows) th:nth-child(2){width:24%}#content table:has(#pl_rows) th:nth-child(3){width:17%}
-#content table:has(#pl_rows) th:nth-child(4){width:15%}#content table:has(#pl_rows) th:nth-child(5){width:12%}#content table:has(#pl_rows) th:nth-child(6){width:12%}
-#content table:has(#pl_rows) tbody td{white-space:normal;overflow-wrap:anywhere}
+#content table:has(#pl_rows) th:nth-child(1){width:24%}#content table:has(#pl_rows) th:nth-child(2){width:27%}#content table:has(#pl_rows) th:nth-child(3){width:17%}
+#content table:has(#pl_rows) th:nth-child(4){width:12%}#content table:has(#pl_rows) th:nth-child(5){width:10%}#content table:has(#pl_rows) th:nth-child(6){width:10%}
+#content table:has(#pl_rows) tbody td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:46px}
 #pl_rows tr:hover td{background:#f6f9ff}</style>`+
     header('Data Pelanggan','<span id="pl_info"></span>',`<button onclick="masterForm('customer')">+ Tambah Pelanggan</button>`)+
     `<div class="metrics"><div class="metric"><small>Total pelanggan</small><strong id="pl_total"></strong></div><div class="metric"><small>Jumlah wilayah</small><strong id="pl_wilayah"></strong></div></div>
@@ -1609,7 +1609,7 @@ function plSaring(tetap){if(!$('pl_rows'))return;
   const s=PL_PG,n=rows.length;s.size=s.size||Number(pref('mj_size'))||10;
   const pages=Math.max(1,Math.ceil(n/s.size));s.page=Math.min(Math.max(1,s.page),pages);
   const awal=(s.page-1)*s.size;
-  $('pl_rows').innerHTML=rows.slice(awal,awal+s.size).map(r=>'<tr>'+PL_KOL.map(c=>`<td>${c==='nama'?`<span class="dl-no">${esc(r[c])}</span>`:c==='status'?(r[c]?`<span class="bdg bdg-gray">${esc(r[c])}</span>`:''):esc(r[c])}</td>`).join('')+'</tr>').join('')||
+  $('pl_rows').innerHTML=rows.slice(awal,awal+s.size).map(r=>'<tr>'+PL_KOL.map(c=>`<td title="${esc(r[c]||'')}">${c==='nama'?`<span class="dl-no">${esc(r[c])}</span>`:c==='status'?(r[c]?`<span class="bdg bdg-gray">${esc(r[c])}</span>`:''):esc(r[c])}</td>`).join('')+'</tr>').join('')||
     `<tr><td class="empty" colspan="6">${PELANGGAN.length?'Tidak ada pelanggan yang cocok dengan filter.':'Tidak ada data.'}</td></tr>`;
   $('pl_pg').innerHTML=`<span>Menampilkan ${n?f(awal+1):0}–${f(Math.min(awal+s.size,n))} dari ${f(n)}</span><div>Baris <select onchange="plSize(this.value)">${[10,25,50,100].map(v=>`<option${v===s.size?' selected':''}>${v}</option>`).join('')}</select><button class="alt" ${s.page<=1?'disabled':''} onclick="plGo(-1)">‹ Sebelumnya</button><span>Hal. ${s.page} / ${pages}</span><button class="alt" ${s.page>=pages?'disabled':''} onclick="plGo(1)">Berikutnya ›</button></div>`;
   const hit=$('bb_hit');if(hit)hit.textContent=PL_KOL.some(c=>F[c])?n+' dari '+PELANGGAN.length+' baris':'';
