@@ -1634,8 +1634,9 @@ async function listPelanggan(){$('content').innerHTML='<div class="muted">Mengam
     $('content').innerHTML=`<i class="bayar-mark" hidden></i><style>#content table:has(#pl_rows){table-layout:fixed;min-width:1560px}
 #content table:has(#pl_rows) th:nth-child(1){width:14%}#content table:has(#pl_rows) th:nth-child(2){width:10%}#content table:has(#pl_rows) th:nth-child(3){width:14%}
 #content table:has(#pl_rows) th:nth-child(4){width:8%}#content table:has(#pl_rows) th:nth-child(5){width:8%}#content table:has(#pl_rows) th:nth-child(6){width:7%}
-#content table:has(#pl_rows) th:nth-child(7){width:8%}#content table:has(#pl_rows) th:nth-child(8){width:11%}#content table:has(#pl_rows) th:nth-child(9){width:6%;white-space:normal!important;line-height:1.3}
+#content table:has(#pl_rows) th:nth-child(7){width:8%}#content table:has(#pl_rows) th:nth-child(8){width:11%}#content table:has(#pl_rows) th:nth-child(9){width:6%}
 #content table:has(#pl_rows) th:nth-child(10){width:9%}#content table:has(#pl_rows) th:nth-child(11){width:5%}
+html body #content table:has(#pl_rows) thead tr:not(.cf) th{height:44px;padding-top:0!important;padding-bottom:0!important;white-space:nowrap!important;line-height:1.2;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
 #content table:has(#pl_rows) tbody td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:46px}
 #content table:has(#pl_rows) tbody td:nth-child(9){text-align:center}#content table:has(#pl_rows) tbody td:nth-child(10){text-align:right}
 #pl_rows .pl-nol{color:var(--muted)}#pl_rows .pl-sisa{font-weight:700;color:var(--red)}
@@ -1643,7 +1644,7 @@ async function listPelanggan(){$('content').innerHTML='<div class="muted">Mengam
     header('Data Pelanggan','<span id="pl_info"></span>',`<button onclick="masterForm('customer')">+ Tambah Pelanggan</button>`)+
     `<div class="metrics"><div class="metric"><small>Pelanggan aktif</small><strong id="pl_total"></strong></div><div class="metric"><small>Nonaktif</small><strong id="pl_non"></strong></div></div>
     <div class="panel"><div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="plMuatUlang()">${IKON_MUAT}</button><button class="alt" id="pl_edit" onclick="plEdit()" disabled>Edit</button><button class="danger" id="pl_stat" onclick="plStatus()" disabled>Nonaktifkan</button><button class="alt" id="bb_reset" title="Hapus semua filter dan pilihan baris" onclick="plReset()">Reset</button><span class="muted" id="bb_info"></span><span class="kp-kanan"><span class="muted" id="bb_hit"></span></span></div>
-    <div class="tablewrap"><table><thead><tr><th>Nama</th><th>NPWP</th><th>Alamat</th><th>Kelurahan</th><th>Kecamatan</th><th>Kota</th><th>Provinsi</th><th>Kontak</th><th title="Nota yang belum lunas">Nota Belum Lunas</th><th>Sisa Piutang</th><th>Status</th></tr>
+    <div class="tablewrap"><table><thead><tr><th>Nama</th><th>NPWP</th><th>Alamat</th><th>Kelurahan</th><th>Kecamatan</th><th>Kota</th><th>Provinsi</th><th>Kontak</th><th title="Jumlah nota yang belum lunas">Belum Lunas</th><th>Sisa Piutang</th><th>Status</th></tr>
     <tr class="cf">${f('nama','Nama')}${f('npwp','NPWP')}${f('alamat','Alamat')}${f('kelurahan','Kelurahan')}${f('kecamatan','Kecamatan')}${f('kota','Kota')}${f('provinsi','Provinsi')}${f('kontak','Kontak')}<th></th>${f('sisa','Sisa Piutang')}<th><select class="cf-in" id="pl_f_status" aria-label="Filter Status" onchange="plSaring()"></select></th></tr></thead><tbody id="pl_rows"></tbody></table></div>
     <div class="dl-pager byr-pager" id="pl_pg"></div></div>`;
     [...PL_TEKS,'sisa'].forEach(k=>{$('pl_f_'+k).value=PL_FLT[k]||''});
