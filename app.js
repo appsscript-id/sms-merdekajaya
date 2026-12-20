@@ -1581,9 +1581,10 @@ const PL_KOL=['nama','alamat','kel_kec','kota','wilayah','status'];
 async function listPelanggan(){$('content').innerHTML='<div class="muted">Mengambil data...</div>';
   try{const rows=await api('webList',TOKEN,SHEETS.customers);if(store('mj_page')!=='customers')return;
     const f=(id,k,nama)=>`<th><input class="cf-in" id="pl_f_${k}" placeholder="Filter" autocomplete="off" aria-label="Filter ${nama}" oninput="plSaring()"></th>`;
-    $('content').innerHTML=`<i class="bayar-mark" hidden></i><style>#content table:has(#pl_rows) :is(th,td):not(.empty):nth-child(n+3){width:1%;white-space:nowrap}
-#content table:has(#pl_rows) :is(th,td):nth-child(1):not(.empty){min-width:180px;white-space:normal}
-#content table:has(#pl_rows) :is(th,td):nth-child(2):not(.empty){min-width:220px;white-space:normal}
+    $('content').innerHTML=`<i class="bayar-mark" hidden></i><style>#content table:has(#pl_rows){table-layout:fixed;min-width:900px}
+#content table:has(#pl_rows) th:nth-child(1){width:20%}#content table:has(#pl_rows) th:nth-child(2){width:24%}#content table:has(#pl_rows) th:nth-child(3){width:17%}
+#content table:has(#pl_rows) th:nth-child(4){width:15%}#content table:has(#pl_rows) th:nth-child(5){width:12%}#content table:has(#pl_rows) th:nth-child(6){width:12%}
+#content table:has(#pl_rows) tbody td{white-space:normal;overflow-wrap:anywhere}
 #pl_rows tr:hover td{background:#f6f9ff}</style>`+
     header('Data Pelanggan','<span id="pl_info"></span>',`<button onclick="masterForm('customer')">+ Tambah Pelanggan</button>`)+
     `<div class="metrics"><div class="metric"><small>Total pelanggan</small><strong id="pl_total"></strong></div><div class="metric"><small>Jumlah wilayah</small><strong id="pl_wilayah"></strong></div></div>
