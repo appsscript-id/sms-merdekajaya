@@ -1586,10 +1586,10 @@ function plPiutang(){const d=PT.data;if(!d)return null;const m=new Map();
 async function listPelanggan(){$('content').innerHTML='<div class="muted">Mengambil data...</div>';
   try{const rows=await api('webList',TOKEN,SHEETS.customers);if(store('mj_page')!=='customers')return;
     const f=(k,nama)=>`<th><input class="cf-in" id="pl_f_${k}" placeholder="Filter" autocomplete="off" aria-label="Filter ${nama}" oninput="plSaring()"></th>`;
-    $('content').innerHTML=`<i class="bayar-mark" hidden></i><style>#content table:has(#pl_rows){table-layout:fixed;min-width:1150px}
-#content table:has(#pl_rows) th:nth-child(1){width:16%}#content table:has(#pl_rows) th:nth-child(2){width:17%}#content table:has(#pl_rows) th:nth-child(3){width:11%}
-#content table:has(#pl_rows) th:nth-child(4){width:9%}#content table:has(#pl_rows) th:nth-child(5){width:8%}#content table:has(#pl_rows) th:nth-child(6){width:11%}
-#content table:has(#pl_rows) th:nth-child(7){width:8%;white-space:normal!important;line-height:1.3}#content table:has(#pl_rows) th:nth-child(8){width:12%}#content table:has(#pl_rows) th:nth-child(9){width:8%}
+    $('content').innerHTML=`<i class="bayar-mark" hidden></i><style>#content table:has(#pl_rows){table-layout:fixed;min-width:1250px}
+#content table:has(#pl_rows) th:nth-child(1){width:16%}#content table:has(#pl_rows) th:nth-child(2){width:14%}#content table:has(#pl_rows) th:nth-child(3){width:15%}
+#content table:has(#pl_rows) th:nth-child(4){width:10%}#content table:has(#pl_rows) th:nth-child(5){width:8%}#content table:has(#pl_rows) th:nth-child(6){width:8%}
+#content table:has(#pl_rows) th:nth-child(7){width:8%;white-space:normal!important;line-height:1.3}#content table:has(#pl_rows) th:nth-child(8){width:12%}#content table:has(#pl_rows) th:nth-child(9){width:9%}
 #content table:has(#pl_rows) tbody td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:46px}
 #content table:has(#pl_rows) tbody td:nth-child(7){text-align:center}#content table:has(#pl_rows) tbody td:nth-child(8){text-align:right}
 #pl_rows .pl-nol{color:var(--muted)}#pl_rows .pl-sisa{font-weight:700;color:var(--red)}
@@ -1597,8 +1597,8 @@ async function listPelanggan(){$('content').innerHTML='<div class="muted">Mengam
     header('Data Pelanggan','<span id="pl_info"></span>',`<button onclick="masterForm('customer')">+ Tambah Pelanggan</button>`)+
     `<div class="metrics"><div class="metric"><small>Total pelanggan</small><strong id="pl_total"></strong></div><div class="metric"><small>Jumlah wilayah</small><strong id="pl_wilayah"></strong></div></div>
     <div class="panel"><div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="plMuatUlang()">${IKON_MUAT}</button><button class="alt" id="bb_reset" title="Hapus semua filter" onclick="plReset()">Reset</button><span class="kp-kanan"><span class="muted" id="bb_hit"></span></span></div>
-    <div class="tablewrap"><table><thead><tr><th>Nama</th><th>Alamat</th><th>Kel/Kec</th><th>Kota</th><th>Wilayah</th><th>NPWP</th><th title="Nota yang belum lunas">Nota Belum Lunas</th><th>Sisa Piutang</th><th>Status</th></tr>
-    <tr class="cf">${f('nama','Nama')}${f('alamat','Alamat')}${f('kel_kec','Kel/Kec')}${f('kota','Kota')}${f('wilayah','Wilayah')}${f('npwp','NPWP')}<th></th>${f('sisa','Sisa Piutang')}<th><select class="cf-in" id="pl_f_status" aria-label="Filter Status" onchange="plSaring()"></select></th></tr></thead><tbody id="pl_rows"></tbody></table></div>
+    <div class="tablewrap"><table><thead><tr><th>Nama</th><th>NPWP</th><th>Alamat</th><th>Kel/Kec</th><th>Kota</th><th>Wilayah</th><th title="Nota yang belum lunas">Nota Belum Lunas</th><th>Sisa Piutang</th><th>Status</th></tr>
+    <tr class="cf">${f('nama','Nama')}${f('npwp','NPWP')}${f('alamat','Alamat')}${f('kel_kec','Kel/Kec')}${f('kota','Kota')}${f('wilayah','Wilayah')}<th></th>${f('sisa','Sisa Piutang')}<th><select class="cf-in" id="pl_f_status" aria-label="Filter Status" onchange="plSaring()"></select></th></tr></thead><tbody id="pl_rows"></tbody></table></div>
     <div class="dl-pager byr-pager" id="pl_pg"></div></div>`;
     [...PL_TEKS,'sisa'].forEach(k=>{$('pl_f_'+k).value=PL_FLT[k]||''});
     plIsi(rows);
@@ -1621,7 +1621,7 @@ function plSaring(tetap){if(!$('pl_rows'))return;
   const pages=Math.max(1,Math.ceil(n/s.size));s.page=Math.min(Math.max(1,s.page),pages);
   const awal=(s.page-1)*s.size,td=(v,t)=>`<td title="${esc(t??v??'')}">${v}</td>`;
   $('pl_rows').innerHTML=rows.slice(awal,awal+s.size).map(r=>{const i=info(r);
-    return '<tr>'+td(`<span class="dl-no">${esc(r.nama)}</span>`,r.nama)+td(esc(r.alamat),r.alamat)+td(esc(r.kel_kec),r.kel_kec)+td(esc(r.kota),r.kota)+td(esc(r.wilayah),r.wilayah)+td(esc(r.npwp),r.npwp)+
+    return '<tr>'+td(`<span class="dl-no">${esc(r.nama)}</span>`,r.nama)+td(esc(r.npwp),r.npwp)+td(esc(r.alamat),r.alamat)+td(esc(r.kel_kec),r.kel_kec)+td(esc(r.kota),r.kota)+td(esc(r.wilayah),r.wilayah)+
       (i?td(i.n?i.n:'<span class="pl-nol">-</span>',''):td('…',''))+(i?td(i.sisa>0.009?`<span class="pl-sisa">${money(i.sisa)}</span>`:'<span class="pl-nol">-</span>',''):td('…',''))+
       td(r.status?`<span class="bdg bdg-gray">${esc(r.status)}</span>`:'',r.status)+'</tr>'}).join('')||
     `<tr><td class="empty" colspan="9">${PELANGGAN.length?'Tidak ada pelanggan yang cocok dengan filter.':'Tidak ada data.'}</td></tr>`;
