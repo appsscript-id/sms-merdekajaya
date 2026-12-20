@@ -742,7 +742,7 @@ function paySize(v){pref('mj_size',v);PAY_PG.size=Number(v);PAY_PG.page=1;payHal
 /* Pemilih rentang tanggal dalam satu kotak: klik tanggal awal, lalu klik tanggal akhir. */
 const BLN_ID=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'],HARI_ID=['Sen','Sel','Rab','Kam','Jum','Sab','Min'];
 const isiTgl=(y,m,d)=>y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),tglId=t=>t?t.slice(8,10)+'/'+t.slice(5,7)+'/'+t.slice(0,4):'';
-const rgObj=()=>$('kd_rows')?KD_FLT:PAY_FLT,rgTerap=()=>$('kd_rows')?kdTerap():filterKolom();
+const rgObj=()=>$('kd_rows')?KD_FLT:$('pa_rows')?PA_FLT:PAY_FLT,rgTerap=()=>$('kd_rows')?kdTerap():$('pa_rows')?paFilter():filterKolom();
 function rgTampil(){const e=$('f_tg');if(!e)return;const a=rgObj().tga||'',z=rgObj().tgz||'';
   e.value=a?tglId(a)+(z&&z!==a?'\n'+tglId(z):z?'':'\ns/d ...'):'';const x=$('f_tgx');if(x)x.style.display=a?'':'none'}
 function rgGambar(){const p=$('rg_pop');if(!p)return;
@@ -751,7 +751,7 @@ function rgGambar(){const p=$('rg_pop');if(!p)return;
   for(let d=1;d<=hr;d++){const t=isiTgl(y,m,d),c=['rg-d'];if(t===a)c.push('mulai');if(t===z)c.push('akhir');if(a&&z&&t>a&&t<z)c.push('dalam');if(t===hariIni)c.push('hari');sel+=`<button type="button" class="${c.join(' ')}" data-t="${t}">${d}</button>`}
   p.innerHTML=`<div class="rg-atas"><button type="button" data-n="-1" title="Bulan sebelumnya">‹</button><select data-s="m" aria-label="Bulan">${BLN_ID.map((b,i)=>`<option value="${i}"${i===m?' selected':''}>${b}</option>`).join('')}</select><select data-s="y" aria-label="Tahun">${rgTahun().map(t=>`<option${t===y?' selected':''}>${t}</option>`).join('')}</select><button type="button" data-n="1" title="Bulan berikutnya">›</button></div>`+
     `<div class="rg-info">${a&&!z?'Pilih tanggal akhir':'Pilih tanggal awal'}</div><div class="rg-grid">${HARI_ID.map(h=>`<span>${h}</span>`).join('')}${sel}</div><div class="rg-kaki"><button type="button" class="alt" data-aksi="hapus">Hapus</button><button type="button" class="alt" data-aksi="tutup">Tutup</button></div>`}
-function rgTahun(){const n=new Date().getFullYear(),th=[...document.querySelectorAll('#rows tr[data-tgl],#kd_rows tr[data-tgl]')].map(t=>+String(t.dataset.tgl).slice(0,4)).filter(Boolean);
+function rgTahun(){const n=new Date().getFullYear(),th=[...document.querySelectorAll('#rows tr[data-tgl],#kd_rows tr[data-tgl]')].map(t=>+String(t.dataset.tgl).slice(0,4)).filter(Boolean).concat(($('pa_rows')?PA.rows:[]).map(x=>+String(x.tanggal).slice(0,4)).filter(Boolean));
   const a=Math.min(n,RG.y,...th),z=Math.max(n+1,RG.y,...th);return Array.from({length:z-a+1},(_,i)=>a+i)}
 function rgPilih(e){const x=e.target.closest('select[data-s]');if(!x)return;RG[x.dataset.s]=Number(x.value);rgGambar()}
 function rgPosisi(){const p=$('rg_pop'),e=$('f_tg');if(!p||!e)return;const r=e.getBoundingClientRect(),h=p.offsetHeight,w=p.offsetWidth;
@@ -917,16 +917,28 @@ async function batalBayar(btn){
 }
 function pelunasanAwal(){if(PA.jalan){kabar('Pelunasan awal masih disimpan. Tunggu sampai selesai.',null,6000);return}
   PA={rows:paBelumLunas(PT.data),lepas:new Set(),jalan:false,siap:piutangSegar(),ada:!!PT.data};
+  PA_FLT={};PA_PG.page=1;rgTutup();
   const kemarin=new Date();kemarin.setDate(kemarin.getDate()-1);
-  $('content').innerHTML=header('Pelunasan Awal','Tandai nota lama yang sudah dibayar sebelum memakai aplikasi.')+`<div class="panel"><div class="fm-kop"><b>Daftar nota lama</b><span>Pilih nota yang sudah dibayar</span></div>
-      <div class="note"><b>1.</b> Pilih batas tanggal nota. <b>2.</b> Hilangkan centang pada nota yang <b>belum</b> dibayar. <b>3.</b> Klik Simpan. Nota yang tidak dicentang tetap menjadi piutang.</div>
-      <div class="toolbar"><label class="muted" style="align-self:center">Nota sampai tanggal</label><div style="width:170px"><input type="date" id="pa_sampai" value="${dISO(kemarin)}" onchange="paTampil()"></div><input id="pa_q" placeholder="Cari pelanggan / no. nota..." oninput="paTampil()">
-      <button class="alt" onclick="paCentang(true)">Centang yang tampil</button><button class="alt" onclick="paCentang(false)">Hilangkan centang</button></div>
-      <div class="muted" id="pa_status" style="margin-bottom:8px"></div>
-      <div class="tablewrap" style="max-height:55vh"><table><thead><tr><th>Lunas</th><th>No. Nota</th><th>Tanggal</th><th>Pelanggan</th><th>Sisa Tagihan</th></tr></thead><tbody id="pa_rows"></tbody></table></div>
+  $('content').innerHTML=`<style>#content table:has(#pa_rows) :is(th,td):not(.empty):not(:nth-child(4)){width:1%;white-space:nowrap}
+#content table:has(#pa_rows) :is(th,td):nth-child(4):not(.empty){width:100%;min-width:180px;white-space:normal}
+#content table:has(#pa_rows) tbody td:first-child,#content table:has(#pa_rows) tbody td:nth-child(2),#content table:has(#pa_rows) tbody td:nth-child(3){text-align:center}
+#content table:has(#pa_rows) tbody td:nth-child(5){text-align:right}
+#pa_rows tr:hover td{background:#f6f9ff}</style>`+header('Pelunasan Awal','Tandai nota lama yang sudah dibayar sebelum memakai aplikasi.')+`<div class="panel"><div class="fm-kop"><b>Daftar nota lama</b><span>Pilih nota yang sudah dibayar</span></div>
+      <div class="note"><b>1.</b> Pilih batas tanggal nota. <b>2.</b> Hilangkan centang pada nota yang <b>belum</b> dibayar (filter di bawah judul kolom membantu mencari). <b>3.</b> Klik Simpan. Nota yang tidak dicentang tetap menjadi piutang.</div>
+      <div class="toolbar byr-bar"><label class="muted" style="align-self:center;white-space:nowrap">Nota sampai tanggal</label><div style="width:170px;height:40px"><input type="date" id="pa_sampai" value="${dISO(kemarin)}" onchange="PA_PG.page=1;paTampil()"></div>
+        <button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="paMuatUlang()">${IKON_MUAT}</button>
+        <button class="alt" onclick="paCentang(true)">Centang yang tampil</button><button class="alt" onclick="paCentang(false)">Hilangkan centang</button>
+        <button class="alt" id="bb_reset" title="Hapus semua filter" onclick="paReset()">Reset</button>
+        <span class="kp-kanan"><span class="muted" id="pa_status"></span><span class="muted" id="bb_hit"></span></span></div>
+      <div class="tablewrap"><table><thead><tr><th>Lunas</th><th>No. Nota</th><th>Tanggal</th><th>Pelanggan</th><th>Sisa Tagihan</th></tr>
+        <tr class="cf"><th></th><th><input class="cf-in" id="pf_no" placeholder="Filter" autocomplete="off" aria-label="Filter No. Nota" oninput="paFilter()"></th>
+        <th class="cf-tg"><div class="rg"><textarea class="cf-in" id="f_tg" rows="2" readonly placeholder="Semua tanggal" aria-label="Filter Tanggal" onclick="rgBuka()"></textarea><button type="button" class="rg-x" id="f_tgx" title="Hapus filter tanggal" aria-label="Hapus filter tanggal" onclick="rgHapus()">×</button></div></th>
+        <th><input class="cf-in" id="pf_pel" placeholder="Filter" autocomplete="off" aria-label="Filter Pelanggan" oninput="paFilter()"></th>
+        <th><input class="cf-in" id="pf_sisa" placeholder="Filter" autocomplete="off" aria-label="Filter Sisa Tagihan" oninput="paFilter()"></th></tr></thead><tbody id="pa_rows"></tbody></table></div>
+      <div class="dl-pager byr-pager" id="pa_pg"></div>
       <div class="paytotal" id="pa_total"></div>
       <div class="actions"><button class="alt" onclick="listPage('payments')">Batal</button><button id="pa_simpan" onclick="paSimpan()">Simpan</button></div></div>`;
-  paTampil();if(!PA.siap)paSegarkan()}
+  rgTampil();paTampil();if(!PA.siap)paSegarkan()}
 const paBelumLunas=d=>((d&&d.invoices)||[]).filter(x=>x.balance>0.009).sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal)));
 // Form sudah tampil; data terbaru menyusul. Simpan baru aktif setelah data terbaru diterima.
 function paSegarkan(){const sesi=PA,masihDibuka=()=>PA===sesi&&store('mj_page')==='payments'&&$('pa_rows');
@@ -934,8 +946,28 @@ function paSegarkan(){const sesi=PA,masihDibuka=()=>PA===sesi&&store('mj_page')=
   piutangAmbil().then(d=>{if(!masihDibuka())return;sesi.rows=paBelumLunas(d);sesi.siap=sesi.ada=true;$('pa_status').textContent='';paTampil()})
     .catch(e=>{if(masihDibuka())$('pa_status').innerHTML=`Gagal mengambil data: ${esc(e.message)} <button class="alt dl-btn" onclick="paSegarkan()">Coba lagi</button>`})}
 function paDalam(){const s=$('pa_sampai').value;return PA.rows.filter(x=>String(x.tanggal||'').slice(0,10)<=s)}
-function paTerlihat(){const q=$('pa_q').value.trim().toLowerCase();return paDalam().filter(x=>!q||(x.customer_name+' '+x.invoice_no).toLowerCase().includes(q))}
-function paTampil(){$('pa_rows').innerHTML=paTerlihat().map(x=>`<tr><td style="text-align:center"><input type="checkbox" style="width:auto" data-id="${esc(x.invoice_id)}" ${PA.lepas.has(String(x.invoice_id))?'':'checked'} onchange="paUbah(this)"></td><td>${esc(x.invoice_no)}</td><td>${esc(pTgl(x.tanggal))}</td><td>${esc(x.customer_name)}</td><td style="text-align:right">${money(x.balance)}</td></tr>`).join('')||`<tr><td class="empty" colspan="5">${PA.ada?'Tidak ada nota yang belum lunas.':'Sedang mengambil data...'}</td></tr>`;paHitung()}
+// Filter kolom (No. Nota, Tanggal, Pelanggan, Sisa) bekerja di atas daftar nota sampai batas tanggal.
+let PA_FLT={},PA_PG={page:1,size:0};
+function paTerlihat(){const F=PA_FLT,polos=t=>String(t).toLowerCase().replace(/[^0-9a-z]/g,''),has=(a,b)=>String(a??'').toLowerCase().includes(b.toLowerCase());
+  return paDalam().filter(x=>{const t=String(x.tanggal||'').slice(0,10);
+    return (!F.no||has(x.invoice_no,F.no))&&(!F.pel||has(x.customer_name,F.pel))&&(!F.sisa||polos(money(x.balance)).includes(polos(F.sisa)))&&(!F.tga||(!!t&&t>=F.tga))&&(!F.tgz||(!!t&&t<=F.tgz))})}
+function paFilter(tetap){const g=id=>{const e=$(id);return e?e.value.trim():''};
+  Object.assign(PA_FLT,{no:g('pf_no'),pel:g('pf_pel'),sisa:g('pf_sisa')});if(tetap!==true)PA_PG.page=1;paTampil()}
+function paReset(){rgTutup();PA_FLT={};PA_PG.page=1;['pf_no','pf_pel','pf_sisa'].forEach(id=>{const e=$(id);if(e)e.value=''});rgTampil();paTampil()}
+function paMuatUlang(){segarkan();PA.siap=false;paHitung();paSegarkan()}
+function paGo(n){PA_PG.page+=n;paTampil()}
+function paSize(v){pref('mj_size',v);PA_PG.size=Number(v);PA_PG.page=1;paTampil()}
+function paTampil(){if(!$('pa_rows'))return;
+  const s=PA_PG,semua=paTerlihat(),n=semua.length,f=v=>v.toLocaleString('id-ID');
+  s.size=s.size||Number(pref('mj_size'))||10;
+  const pages=Math.max(1,Math.ceil(n/s.size));s.page=Math.min(Math.max(1,s.page),pages);
+  const awal=(s.page-1)*s.size,bagian=semua.slice(awal,awal+s.size);
+  $('pa_rows').innerHTML=bagian.map(x=>`<tr><td><input type="checkbox" style="width:auto" data-id="${esc(x.invoice_id)}" ${PA.lepas.has(String(x.invoice_id))?'':'checked'} onchange="paUbah(this)"></td><td>${esc(x.invoice_no)}</td><td>${esc(pTgl(x.tanggal))}</td><td>${esc(x.customer_name)}</td><td>${money(x.balance)}</td></tr>`).join('')||
+    `<tr><td class="empty" colspan="5">${!PA.ada?'Sedang mengambil data...':!PA.rows.length?'Tidak ada nota yang belum lunas.':'Tidak ada nota yang cocok dengan filter.'}</td></tr>`;
+  $('pa_pg').innerHTML=`<span>Menampilkan ${n?f(awal+1):0}–${f(Math.min(awal+s.size,n))} dari ${f(n)}</span><div>Baris <select onchange="paSize(this.value)">${[10,25,50,100].map(v=>`<option${v===s.size?' selected':''}>${v}</option>`).join('')}</select><button class="alt" ${s.page<=1?'disabled':''} onclick="paGo(-1)">‹ Sebelumnya</button><span>Hal. ${s.page} / ${pages}</span><button class="alt" ${s.page>=pages?'disabled':''} onclick="paGo(1)">Berikutnya ›</button></div>`;
+  const hit=$('bb_hit'),dalam=paDalam().length,F=PA_FLT;
+  if(hit)hit.textContent=[F.no,F.pel,F.sisa,F.tga].some(Boolean)?n+' dari '+dalam+' baris':'';
+  paHitung()}
 function paUbah(c){c.checked?PA.lepas.delete(c.dataset.id):PA.lepas.add(c.dataset.id);paHitung()}
 function paCentang(ya){paTerlihat().forEach(x=>ya?PA.lepas.delete(String(x.invoice_id)):PA.lepas.add(String(x.invoice_id)));paTampil()}
 function paPilih(){return paDalam().filter(x=>!PA.lepas.has(String(x.invoice_id)))}
@@ -1062,12 +1094,12 @@ function kpTabel(kelas){const d=kdDari(),m=kpMutasi(KP.pilih,d,kdKe()),r='class=
   <tr><td colspan="3" style="text-align:center"><b>Jumlah / Saldo akhir</b></td><td ${r}><b>${money(m.debit)}</b></td><td ${r}><b>${money(m.kredit)}</b></td><td ${r}><b>${money(m.akhir)}</b></td></tr></tbody></table>`}
 /* ===== Kartu Piutang per pelanggan: tampilan sama seperti Riwayat Pembayaran ===== */
 let KD_FLT={},KD_PG={page:1,size:0};
-const kdDari=()=>KD_FLT.tga||'',kdKe=()=>KD_FLT.tgz||'',kdAwal=()=>{const t=new Date();return {tga:t.getFullYear()+'-01-01',tgz:dISO(t)}};
+const kdDari=()=>KD_FLT.tga||'',kdKe=()=>KD_FLT.tgz||'',kdAwal=()=>({tga:'',tgz:''});
 function kpBuka(i){KP.pilih=KP.data[i];KD_FLT=kdAwal();KD_PG.page=1;kdGambar()}
 function kdGambar(){rgTutup();
   const f=(id,nama)=>`<th><input class="cf-in" id="${id}" placeholder="Filter" autocomplete="off" aria-label="Filter ${nama}" oninput="kdFilter()"></th>`;
   $('content').innerHTML=header('Kartu Piutang',esc(KP.pilih.nama),'<div style="display:flex;gap:8px"><button class="alt" onclick="kpDaftar()">← Kembali</button><button onclick="kpCetak()">Cetak</button></div>')+
-  `<div class="panel"><div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="kdMuatUlang()">${IKON_MUAT}</button><button class="alt" id="bb_reset" title="Kembalikan periode dan hapus semua filter" onclick="kdReset()">Reset</button><span class="kp-kanan"><span class="muted" id="kp_status"></span><span class="muted" id="bb_hit"></span></span></div>
+  `<div class="panel"><div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="kdMuatUlang()">${IKON_MUAT}</button><button class="alt" id="bb_reset" title="Kosongkan periode dan hapus semua filter" onclick="kdReset()">Reset</button><span class="kp-kanan"><span class="muted" id="kp_status"></span><span class="muted" id="bb_hit"></span></span></div>
   <div id="kp_kartu"><div class="tablewrap"><table><thead><tr><th>Tanggal</th><th>No. Bukti</th><th>Keterangan</th><th>Debit (Nota)</th><th>Kredit (Bayar)</th><th>Saldo</th></tr>
   <tr class="cf"><th class="cf-tg"><div class="rg"><textarea class="cf-in" id="f_tg" rows="2" readonly placeholder="Semua tanggal" aria-label="Periode tanggal" onclick="rgBuka()"></textarea><button type="button" class="rg-x" id="f_tgx" title="Hapus periode" aria-label="Hapus periode" onclick="rgHapus()">×</button></div></th>${f('kd_bkt','No. Bukti')}${f('kd_ket','Keterangan')}${f('kd_deb','Debit')}${f('kd_kre','Kredit')}<th></th></tr></thead><tbody id="kd_rows"></tbody><tfoot id="kd_foot"></tfoot></table></div><div class="dl-pager byr-pager" id="kd_pg"></div></div></div>`;
   [['kd_bkt','bkt'],['kd_ket','ket'],['kd_deb','deb'],['kd_kre','kre']].forEach(([id,k])=>{$(id).value=KD_FLT[k]||''});
@@ -1099,7 +1131,7 @@ function kdHalaman(){
   const pg=$('kd_pg');if(pg)pg.innerHTML=semua.length?`<span>Menampilkan ${n?f(awal+1):0}–${f(Math.min(awal+s.size,n))} dari ${f(n)}</span><div>Baris <select onchange="kdSize(this.value)">${[10,25,50,100].map(v=>`<option${v===s.size?' selected':''}>${v}</option>`).join('')}</select><button class="alt" ${s.page<=1?'disabled':''} onclick="kdGo(-1)">‹ Sebelumnya</button><span>Hal. ${s.page} / ${pages}</span><button class="alt" ${s.page>=pages?'disabled':''} onclick="kdGo(1)">Berikutnya ›</button></div>`:''}
 function kdGo(n){KD_PG.page+=n;kdHalaman()}
 function kdSize(v){pref('mj_size',v);KD_PG.size=Number(v);KD_PG.page=1;kdHalaman()}
-// Reset: periode kembali 1 Januari - hari ini dan semua filter kosong. Muat ulang: ambil data terbaru, periode dan filter tetap.
+// Reset: periode dan semua filter dikosongkan (tanpa tanggal bawaan). Muat ulang: ambil data terbaru, periode dan filter tetap.
 function kdReset(){KD_FLT=kdAwal();KD_PG.page=1;['kd_bkt','kd_ket','kd_deb','kd_kre'].forEach(id=>{const e=$(id);if(e)e.value=''});rgTutup();kpIsiKartu()}
 function kdMuatUlang(){segarkan();const st=t=>{if($('kp_status'))$('kp_status').textContent=t};st('Memperbarui data...');
   piutangAmbil().then(d=>{if(!$('kd_rows'))return;const k=KP.pilih&&KP.pilih.k;KP.data=kpSusun(d,d.riwayat);KP.pilih=KP.data.find(c=>c.k===k)||KP.pilih;st('');kpIsiKartu()}).catch(e=>st('Gagal memperbarui: '+e.message))}
