@@ -902,7 +902,7 @@ function simpanEditBayar(data){
 }
 
 /* ===== Pelunasan Awal: tandai nota lama yang sudah dibayar sebelum memakai aplikasi ===== */
-let PA={rows:[],lepas:new Set(),jalan:false};
+let PA={rows:[],pilih:new Set(),jalan:false};
 addEventListener('beforeunload',e=>{if(PA.jalan){e.preventDefault();e.returnValue=''}});
 async function batalBayar(btn){
   const id=btn.dataset.id,row=PAY_ROWS.find(x=>String(x.payment_id)===id);if(!row)return;
@@ -916,22 +916,22 @@ async function batalBayar(btn){
    buka:()=>listPage('payments')});
 }
 function pelunasanAwal(){if(PA.jalan){kabar('Pelunasan awal masih disimpan. Tunggu sampai selesai.',null,6000);return}
-  PA={rows:paBelumLunas(PT.data),lepas:new Set(),jalan:false,siap:piutangSegar(),ada:!!PT.data};
+  PA={rows:paBelumLunas(PT.data),pilih:new Set(),jalan:false,siap:piutangSegar(),ada:!!PT.data};
   PA_FLT={};PA_PG.page=1;rgTutup();
-  const kemarin=new Date();kemarin.setDate(kemarin.getDate()-1);
-  $('content').innerHTML=`<style>#content table:has(#pa_rows) :is(th,td):not(.empty):not(:nth-child(4)){width:1%;white-space:nowrap}
-#content table:has(#pa_rows) :is(th,td):nth-child(4):not(.empty){width:100%;min-width:180px;white-space:normal}
-#content table:has(#pa_rows) tbody td:first-child,#content table:has(#pa_rows) tbody td:nth-child(2),#content table:has(#pa_rows) tbody td:nth-child(3){text-align:center}
+  $('content').innerHTML=`<style>#content table:has(#pa_rows){table-layout:fixed;min-width:680px}
+#content table:has(#pa_rows) th:nth-child(1){width:9%}#content table:has(#pa_rows) th:nth-child(2){width:12%}
+#content table:has(#pa_rows) th:nth-child(3){width:18%}#content table:has(#pa_rows) th:nth-child(4){width:35%}#content table:has(#pa_rows) th:nth-child(5){width:26%}
+#content table:has(#pa_rows) tbody td{white-space:nowrap}#content table:has(#pa_rows) tbody td:nth-child(4){white-space:normal;overflow-wrap:anywhere}
+#content table:has(#pa_rows) tbody td:nth-child(1),#content table:has(#pa_rows) tbody td:nth-child(2),#content table:has(#pa_rows) tbody td:nth-child(3){text-align:center}
 #content table:has(#pa_rows) tbody td:nth-child(5){text-align:right}
+#content table:has(#pa_rows) tr.cf th:first-child{text-align:center}
 #pa_rows tr:hover td{background:#f6f9ff}</style>`+header('Pelunasan Awal','Tandai nota lama yang sudah dibayar sebelum memakai aplikasi.')+`<div class="panel"><div class="fm-kop"><b>Daftar nota lama</b><span>Pilih nota yang sudah dibayar</span></div>
-      <div class="note"><b>1.</b> Pilih batas tanggal nota. <b>2.</b> Hilangkan centang pada nota yang <b>belum</b> dibayar (filter di bawah judul kolom membantu mencari). <b>3.</b> Klik Simpan. Nota yang tidak dicentang tetap menjadi piutang.</div>
-      <div class="toolbar byr-bar"><label class="muted" style="align-self:center;white-space:nowrap">Nota sampai tanggal</label><div style="width:170px;height:40px"><input type="date" id="pa_sampai" value="${dISO(kemarin)}" onchange="PA_PG.page=1;paTampil()"></div>
-        <button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="paMuatUlang()">${IKON_MUAT}</button>
-        <button class="alt" onclick="paCentang(true)">Centang yang tampil</button><button class="alt" onclick="paCentang(false)">Hilangkan centang</button>
-        <button class="alt" id="bb_reset" title="Hapus semua filter" onclick="paReset()">Reset</button>
+      <div class="note"><b>1.</b> Atur periode dengan filter Tanggal. <b>2.</b> Gunakan filter di bawah judul kolom, lalu centang nota yang <b>sudah</b> dibayar (kotak di bawah "Lunas" memilih semua nota yang tampil sesuai filter). <b>3.</b> Klik Simpan. Nota yang tidak dicentang tetap menjadi piutang.</div>
+      <div class="toolbar byr-bar">        <button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="paMuatUlang()">${IKON_MUAT}</button>
+                <button class="alt" id="bb_reset" title="Hapus semua filter" onclick="paReset()">Reset</button>
         <span class="kp-kanan"><span class="muted" id="pa_status"></span><span class="muted" id="bb_hit"></span></span></div>
       <div class="tablewrap"><table><thead><tr><th>Lunas</th><th>No. Nota</th><th>Tanggal</th><th>Pelanggan</th><th>Sisa Tagihan</th></tr>
-        <tr class="cf"><th></th><th><input class="cf-in" id="pf_no" placeholder="Filter" autocomplete="off" aria-label="Filter No. Nota" oninput="paFilter()"></th>
+        <tr class="cf"><th><input type="checkbox" class="pil" id="pa_all" style="margin:0!important" title="Pilih / kosongkan semua nota yang tampil sesuai filter" aria-label="Pilih semua nota yang tampil" onchange="paSemua(this.checked)"></th><th><input class="cf-in" id="pf_no" placeholder="Filter" autocomplete="off" aria-label="Filter No. Nota" oninput="paFilter()"></th>
         <th class="cf-tg"><div class="rg"><textarea class="cf-in" id="f_tg" rows="2" readonly placeholder="Semua tanggal" aria-label="Filter Tanggal" onclick="rgBuka()"></textarea><button type="button" class="rg-x" id="f_tgx" title="Hapus filter tanggal" aria-label="Hapus filter tanggal" onclick="rgHapus()">×</button></div></th>
         <th><input class="cf-in" id="pf_pel" placeholder="Filter" autocomplete="off" aria-label="Filter Pelanggan" oninput="paFilter()"></th>
         <th><input class="cf-in" id="pf_sisa" placeholder="Filter" autocomplete="off" aria-label="Filter Sisa Tagihan" oninput="paFilter()"></th></tr></thead><tbody id="pa_rows"></tbody></table></div>
@@ -945,7 +945,7 @@ function paSegarkan(){const sesi=PA,masihDibuka=()=>PA===sesi&&store('mj_page')=
   $('pa_status').textContent=sesi.ada?'Memeriksa data terbaru... tombol Simpan aktif setelah selesai.':'Mengambil nota yang belum lunas...';
   piutangAmbil().then(d=>{if(!masihDibuka())return;sesi.rows=paBelumLunas(d);sesi.siap=sesi.ada=true;$('pa_status').textContent='';paTampil()})
     .catch(e=>{if(masihDibuka())$('pa_status').innerHTML=`Gagal mengambil data: ${esc(e.message)} <button class="alt dl-btn" onclick="paSegarkan()">Coba lagi</button>`})}
-function paDalam(){const s=$('pa_sampai').value;return PA.rows.filter(x=>String(x.tanggal||'').slice(0,10)<=s)}
+function paDalam(){return PA.rows}
 // Filter kolom (No. Nota, Tanggal, Pelanggan, Sisa) bekerja di atas daftar nota sampai batas tanggal.
 let PA_FLT={},PA_PG={page:1,size:0};
 function paTerlihat(){const F=PA_FLT,polos=t=>String(t).toLowerCase().replace(/[^0-9a-z]/g,''),has=(a,b)=>String(a??'').toLowerCase().includes(b.toLowerCase());
@@ -962,15 +962,18 @@ function paTampil(){if(!$('pa_rows'))return;
   s.size=s.size||Number(pref('mj_size'))||10;
   const pages=Math.max(1,Math.ceil(n/s.size));s.page=Math.min(Math.max(1,s.page),pages);
   const awal=(s.page-1)*s.size,bagian=semua.slice(awal,awal+s.size);
-  $('pa_rows').innerHTML=bagian.map(x=>`<tr><td><input type="checkbox" style="width:auto" data-id="${esc(x.invoice_id)}" ${PA.lepas.has(String(x.invoice_id))?'':'checked'} onchange="paUbah(this)"></td><td>${esc(x.invoice_no)}</td><td>${esc(pTgl(x.tanggal))}</td><td>${esc(x.customer_name)}</td><td>${money(x.balance)}</td></tr>`).join('')||
+  $('pa_rows').innerHTML=bagian.map(x=>`<tr><td><input type="checkbox" style="width:auto" data-id="${esc(x.invoice_id)}" ${PA.pilih.has(String(x.invoice_id))?'checked':''} onchange="paUbah(this)"></td><td>${esc(x.invoice_no)}</td><td>${esc(pTgl(x.tanggal))}</td><td>${esc(x.customer_name)}</td><td>${money(x.balance)}</td></tr>`).join('')||
     `<tr><td class="empty" colspan="5">${!PA.ada?'Sedang mengambil data...':!PA.rows.length?'Tidak ada nota yang belum lunas.':'Tidak ada nota yang cocok dengan filter.'}</td></tr>`;
   $('pa_pg').innerHTML=`<span>Menampilkan ${n?f(awal+1):0}–${f(Math.min(awal+s.size,n))} dari ${f(n)}</span><div>Baris <select onchange="paSize(this.value)">${[10,25,50,100].map(v=>`<option${v===s.size?' selected':''}>${v}</option>`).join('')}</select><button class="alt" ${s.page<=1?'disabled':''} onclick="paGo(-1)">‹ Sebelumnya</button><span>Hal. ${s.page} / ${pages}</span><button class="alt" ${s.page>=pages?'disabled':''} onclick="paGo(1)">Berikutnya ›</button></div>`;
   const hit=$('bb_hit'),dalam=paDalam().length,F=PA_FLT;
   if(hit)hit.textContent=[F.no,F.pel,F.sisa,F.tga].some(Boolean)?n+' dari '+dalam+' baris':'';
-  paHitung()}
-function paUbah(c){c.checked?PA.lepas.delete(c.dataset.id):PA.lepas.add(c.dataset.id);paHitung()}
-function paCentang(ya){paTerlihat().forEach(x=>ya?PA.lepas.delete(String(x.invoice_id)):PA.lepas.add(String(x.invoice_id)));paTampil()}
-function paPilih(){return paDalam().filter(x=>!PA.lepas.has(String(x.invoice_id)))}
+  paSemuaCek();paHitung()}
+function paUbah(c){c.checked?PA.pilih.add(c.dataset.id):PA.pilih.delete(c.dataset.id);paSemuaCek();paHitung()}
+// Kotak di bawah judul "Lunas": pilih / kosongkan semua nota yang sesuai filter (semua halaman).
+function paSemua(ya){paTerlihat().forEach(x=>ya?PA.pilih.add(String(x.invoice_id)):PA.pilih.delete(String(x.invoice_id)));paTampil()}
+function paSemuaCek(){const c=$('pa_all');if(!c)return;const t=paTerlihat(),n=t.filter(x=>PA.pilih.has(String(x.invoice_id))).length;
+  c.checked=!!t.length&&n===t.length;c.indeterminate=n>0&&n<t.length;c.disabled=!t.length}
+function paPilih(){return PA.rows.filter(x=>PA.pilih.has(String(x.invoice_id)))}
 function paHitung(){const p=paPilih(),jumlah=a=>a.reduce((s,x)=>s+x.balance,0);
   if(!PA.ada){$('pa_total').textContent='Menghitung...';$('pa_simpan').disabled=true;return}
   $('pa_total').textContent='Ditandai lunas: '+p.length+' nota ('+money(jumlah(p))+') · Tetap piutang: '+(PA.rows.length-p.length)+' nota ('+money(jumlah(PA.rows)-jumlah(p))+')';$('pa_simpan').disabled=!PA.siap||!p.length}
