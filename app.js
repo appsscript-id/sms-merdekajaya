@@ -105,7 +105,7 @@ function tampilUlang(fn,args,v){if(!TOKEN)return;const page=store('mj_page'),fok
     if(args[1]==='getNomor'&&$('no_tahun')&&+$('no_tahun').value===v.tahun)tampilNomor(v);
     else if(args[1]==='backupStatus'&&$('bkPanel'))tampilBackup(v)}
   else if(fn==='webInvoiceHarga'&&args[1].invoice_id==='#'&&page==='invoices'&&$('dRows')&&DOCSTATE.invoices)dRender(page);
-  else if(fn==='webList'&&page==='customers'&&args[1]===SHEETS.customers){if($('pl_q'))plIsi(v)}
+  else if(fn==='webList'&&page==='customers'&&args[1]===SHEETS.customers){if($('pl_rows'))plIsi(v)}
   else if(fn==='webList'&&SHEETS[page]===args[1]){
     if(DOCS[page]){if($('dRows')&&DOCSTATE[page]){DOCSTATE[page].rows=dSort(v);dRender(page)}}
     else if($('rows')&&$('q')&&!$('q').value&&!document.querySelector('.cf-in:focus,#rg_pop'))listPage(page)}
@@ -151,7 +151,7 @@ async function login(){ $('loginError').textContent='';$('loginBtn').disabled=tr
 async function restoreSession(){const t=store('mj_token');if(!t)return;TOKEN=t;$('loginBtn').disabled=true;$('loginError').textContent='Memulihkan sesi...';try{await enterApp(store('mj_page')||'dashboard');$('loginError').textContent=''}catch(e){if(/sesi/i.test(e.message))showLogin(e.message);else $('loginError').textContent=e.message+' Refresh halaman untuk mencoba lagi.'}finally{$('loginBtn').disabled=false;document.documentElement.classList.remove('memulihkan')}}
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 async function logout(){try{await api('webLogout',TOKEN)}catch(e){}showLogin()}
-async function go(page,btn){rgTutup();if(page==='payments'){PAY_FLT={};PAY_SEL='';PAY_PG.page=1;KP_FLT={};KP_SEL='';KP_SEMUA=false;KP_PG.page=1}document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');$('title').textContent=TITLES[page];$('sidebar').classList.remove('open');store('mj_page',page);if(window.resetLaporan)resetLaporan();window.scrollTo(0,0);if(page==='settings')return settings();if(page==='dashboard')return dashboard();if(page==='reports')return reports();return listPage(page)}
+async function go(page,btn){rgTutup();if(page==='customers'){PL_FLT={};PL_PG.page=1}if(page==='payments'){PAY_FLT={};PAY_SEL='';PAY_PG.page=1;KP_FLT={};KP_SEL='';KP_SEMUA=false;KP_PG.page=1}document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');$('title').textContent=TITLES[page];$('sidebar').classList.remove('open');store('mj_page',page);if(window.resetLaporan)resetLaporan();window.scrollTo(0,0);if(page==='settings')return settings();if(page==='dashboard')return dashboard();if(page==='reports')return reports();return listPage(page)}
 function header(title,desc,button=''){return `<div class="head"><div><h1>${title}</h1><p>${desc}</p></div>${button}</div>`}
 /* ===== Dashboard ===== */
 // Grafik dan daftar memakai data Laporan 6 bulan terakhir (bulan berjalan + 5 bulan sebelumnya).
@@ -1575,25 +1575,47 @@ const semuaBaris=semua=>Object.keys(HAL).forEach(id=>halRender(id,semua));
 addEventListener('beforeprint',()=>semuaBaris(true));addEventListener('afterprint',()=>semuaBaris(false));
 
 /* ===== Data Pelanggan ===== */
-let PELANGGAN=[];
+let PELANGGAN=[],PL_FLT={},PL_PG={page:1,size:0};
+const PL_KOL=['nama','alamat','kel_kec','kota','wilayah','status'];
+// Tampilan sama seperti Riwayat Pembayaran: tombol di bar atas, filter di bawah judul kolom, halaman di bawah tabel.
 async function listPelanggan(){$('content').innerHTML='<div class="muted">Mengambil data...</div>';
   try{const rows=await api('webList',TOKEN,SHEETS.customers);if(store('mj_page')!=='customers')return;
-    $('content').innerHTML=header('Data Pelanggan','<span id="pl_info"></span>',`<button onclick="masterForm('customer')">+ Tambah Pelanggan</button>`)+
-    `<div class="panel"><div class="dl-filters" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))"><label>Cari<input id="pl_q" placeholder="Nama, alamat, kota..." oninput="plSaring()"></label><label>Wilayah<select id="pl_w" onchange="plSaring()"></select></label><label>Kota<select id="pl_k" onchange="plSaring()"></select></label></div>
-    <div class="dl-chips" style="justify-content:flex-end"><button class="alt" onclick="$('pl_q').value=$('pl_w').value=$('pl_k').value='';plSaring()">Reset filter</button><button class="alt" onclick="segarkan();listPelanggan()">Muat ulang</button></div>`+
-    halTabel('pel',['Nama','Alamat','Kel/Kec','Kota','Wilayah','Status'])+'</div>';
-    delete HAL.pel;plIsi(rows)}catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
+    const f=(id,k,nama)=>`<th><input class="cf-in" id="pl_f_${k}" placeholder="Filter" autocomplete="off" aria-label="Filter ${nama}" oninput="plSaring()"></th>`;
+    $('content').innerHTML=`<i class="bayar-mark" hidden></i><style>#content table:has(#pl_rows) :is(th,td):not(.empty):nth-child(n+3){width:1%;white-space:nowrap}
+#content table:has(#pl_rows) :is(th,td):nth-child(1):not(.empty){min-width:180px;white-space:normal}
+#content table:has(#pl_rows) :is(th,td):nth-child(2):not(.empty){min-width:220px;white-space:normal}
+#pl_rows tr:hover td{background:#f6f9ff}</style>`+
+    header('Data Pelanggan','<span id="pl_info"></span>',`<button onclick="masterForm('customer')">+ Tambah Pelanggan</button>`)+
+    `<div class="metrics"><div class="metric"><small>Total pelanggan</small><strong id="pl_total"></strong></div><div class="metric"><small>Jumlah wilayah</small><strong id="pl_wilayah"></strong></div></div>
+    <div class="panel"><div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="plMuatUlang()">${IKON_MUAT}</button><button class="alt" id="bb_reset" title="Hapus semua filter" onclick="plReset()">Reset</button><span class="kp-kanan"><span class="muted" id="bb_hit"></span></span></div>
+    <div class="tablewrap"><table><thead><tr><th>Nama</th><th>Alamat</th><th>Kel/Kec</th><th>Kota</th><th>Wilayah</th><th>Status</th></tr>
+    <tr class="cf">${f('','nama','Nama')}${f('','alamat','Alamat')}${f('','kel_kec','Kel/Kec')}${f('','kota','Kota')}${f('','wilayah','Wilayah')}<th><select class="cf-in" id="pl_f_status" aria-label="Filter Status" onchange="plSaring()"></select></th></tr></thead><tbody id="pl_rows"></tbody></table></div>
+    <div class="dl-pager byr-pager" id="pl_pg"></div></div>`;
+    ['nama','alamat','kel_kec','kota','wilayah'].forEach(k=>{$('pl_f_'+k).value=PL_FLT[k]||''});
+    plIsi(rows)}catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
 function plIsi(rows){PELANGGAN=[...rows].sort((a,b)=>String(a.nama||'').localeCompare(String(b.nama||''),'id'));
-  [['pl_w','wilayah','Semua wilayah'],['pl_k','kota','Semua kota']].forEach(([id,k,semua])=>{const pilih=$(id).value;
-    const nilai=[...new Set(PELANGGAN.map(r=>String(r[k]||'').trim()).filter(Boolean))].sort();
-    $(id).innerHTML=`<option value="">${semua}</option>`+nilai.map(v=>`<option${v===pilih?' selected':''}>${esc(v)}</option>`).join('')});
+  const st=$('pl_f_status');if(st){const pilih=PL_FLT.status||'',nilai=[...new Set(PELANGGAN.map(r=>String(r.status||'').trim()).filter(Boolean))].sort();
+    st.innerHTML='<option value="">Semua</option>'+nilai.map(v=>`<option${v===pilih?' selected':''}>${esc(v)}</option>`).join('')}
+  $('pl_total').textContent=PELANGGAN.length.toLocaleString('id-ID');
+  $('pl_wilayah').textContent=new Set(PELANGGAN.map(r=>String(r.wilayah||'').trim()).filter(Boolean)).size.toLocaleString('id-ID');
   plSaring(true)}
-function plSaring(tetap){const q=$('pl_q').value.toLowerCase(),w=$('pl_w').value,k=$('pl_k').value,kol=['nama','alamat','kel_kec','kota','wilayah','status'];
-  const rows=PELANGGAN.filter(r=>(!w||String(r.wilayah||'').trim()===w)&&(!k||String(r.kota||'').trim()===k)&&(!q||kol.some(c=>String(r[c]||'').toLowerCase().includes(q))));
-  const halaman=tetap===true&&HAL.pel?HAL.pel.page:1,f=v=>v.toLocaleString('id-ID');
-  $('pl_info').textContent=f(PELANGGAN.length)+' data · '+f(rows.length)+' sesuai filter';
-  halBuat('pel',rows.map(r=>'<tr>'+kol.map(c=>`<td${c==='nama'||c==='alamat'?' class="dl-cust"':''}>${c==='nama'?`<span class="dl-no">${esc(r[c])}</span>`:c==='status'?(r[c]?`<span class="bdg bdg-gray">${esc(r[c])}</span>`:''):esc(r[c])}</td>`).join('')+'</tr>'),'Tidak ada data.',kol.length);
-  HAL.pel.page=halaman;halRender('pel')}
+function plSaring(tetap){if(!$('pl_rows'))return;
+  PL_KOL.forEach(c=>{const e=$('pl_f_'+c);if(e)PL_FLT[c]=e.value.trim()});
+  if(tetap!==true)PL_PG.page=1;
+  const F=PL_FLT,has=(a,b)=>String(a??'').toLowerCase().includes(b.toLowerCase()),f=v=>v.toLocaleString('id-ID');
+  const rows=PELANGGAN.filter(r=>PL_KOL.every(c=>c==='status'?(!F.status||String(r.status||'').trim()===F.status):(!F[c]||has(r[c],F[c]))));
+  const s=PL_PG,n=rows.length;s.size=s.size||Number(pref('mj_size'))||10;
+  const pages=Math.max(1,Math.ceil(n/s.size));s.page=Math.min(Math.max(1,s.page),pages);
+  const awal=(s.page-1)*s.size;
+  $('pl_rows').innerHTML=rows.slice(awal,awal+s.size).map(r=>'<tr>'+PL_KOL.map(c=>`<td>${c==='nama'?`<span class="dl-no">${esc(r[c])}</span>`:c==='status'?(r[c]?`<span class="bdg bdg-gray">${esc(r[c])}</span>`:''):esc(r[c])}</td>`).join('')+'</tr>').join('')||
+    `<tr><td class="empty" colspan="6">${PELANGGAN.length?'Tidak ada pelanggan yang cocok dengan filter.':'Tidak ada data.'}</td></tr>`;
+  $('pl_pg').innerHTML=`<span>Menampilkan ${n?f(awal+1):0}–${f(Math.min(awal+s.size,n))} dari ${f(n)}</span><div>Baris <select onchange="plSize(this.value)">${[10,25,50,100].map(v=>`<option${v===s.size?' selected':''}>${v}</option>`).join('')}</select><button class="alt" ${s.page<=1?'disabled':''} onclick="plGo(-1)">‹ Sebelumnya</button><span>Hal. ${s.page} / ${pages}</span><button class="alt" ${s.page>=pages?'disabled':''} onclick="plGo(1)">Berikutnya ›</button></div>`;
+  const hit=$('bb_hit');if(hit)hit.textContent=PL_KOL.some(c=>F[c])?n+' dari '+PELANGGAN.length+' baris':'';
+  if($('pl_info'))$('pl_info').textContent=f(PELANGGAN.length)+' data · '+f(n)+' sesuai filter'}
+function plGo(n){PL_PG.page+=n;plSaring(true)}
+function plSize(v){pref('mj_size',v);PL_PG.size=Number(v);PL_PG.page=1;plSaring(true)}
+function plReset(){PL_FLT={};PL_PG.page=1;PL_KOL.forEach(c=>{const e=$('pl_f_'+c);if(e)e.value=''});plSaring()}
+function plMuatUlang(){segarkan();listPelanggan()}
 
 restoreSession();
 
