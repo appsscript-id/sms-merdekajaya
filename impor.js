@@ -89,7 +89,7 @@ function bagi(rows){
 }
 function jumlahkan(daftar){
   const h={};
-  ['sj_baru','nota_baru','sj_diganti','beda','masalah'].forEach(k=>h[k]=daftar.flatMap(x=>x[k]||[]));
+  ['sj_baru','nota_baru','sj_diganti','beda','masalah','harga_diisi'].forEach(k=>h[k]=daftar.flatMap(x=>x[k]||[]));
   ['barang_baru','sj_sudah_ada','nota_sudah_ada'].forEach(k=>h[k]=daftar.reduce((n,x)=>n+Number(x[k]||0),0));
   h.masalah=[...new Set(h.masalah)];
   return h;
@@ -269,7 +269,7 @@ function banding(lama,baru,adaNota){
 }
 function tampil(h,rows,bagian){
   const daftar=a=>a.length?esc(ringkas(a,50)):'-';
-  const beda=h.beda||[],ada=h.sj_baru.length||h.nota_baru.length||beda.length;
+  const beda=h.beda||[],isiHarga=h.harga_diisi||[],ada=h.sj_baru.length||h.nota_baru.length||beda.length||isiHarga.length;
   const tgl=t=>t.split('-').reverse().join('/');
   const warna=ya=>ya?' style="background:#ffe9a8;font-weight:bold"':'';
   const sisi=(judul,x,kepala,tanda)=>{const isi=(k,v)=>kepala.has(k)?`<mark style="background:#ffe9a8;color:inherit;font-weight:bold">${esc(v)}</mark>`:esc(v);
@@ -279,6 +279,7 @@ function tampil(h,rows,bagian){
   const konflik=beda.map((b,n)=>{const d=banding(b.lama,b.baru,rows.some(r=>r.faktur&&String(r.sj).toUpperCase()===b.sj));
     return `<div class="panel"><b>Surat Jalan ${esc(b.sj)} berubah di Excel</b><div style="background:#fff4d6;border-radius:8px;padding:10px 12px;margin:10px 0;line-height:1.7;overflow-wrap:anywhere"><b>Yang berubah (${d.ubah.length}):</b><br>${d.ubah.map(u=>'• '+esc(u)).join('<br>')||'Tidak terlihat bedanya. Bandingkan kedua tabel di bawah.'}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:10px 0">${sisi('Di aplikasi sekarang',b.lama,d.kepala,d.tandaLama)}${sisi('Di Excel',b.baru,d.kepala,d.tandaBaru)}</div><label style="display:flex;gap:8px;align-items:center;font-weight:bold"><input type="checkbox" data-ganti="${n}" style="width:auto"> Ganti dengan data Excel</label></div>`}).join('');
   $('im_hasil').innerHTML=`<div class="note"><b>Belum disimpan.</b><br>Surat Jalan baru (${h.sj_baru.length}): ${daftar(h.sj_baru)}<br>Nota baru (${h.nota_baru.length}): ${daftar(h.nota_baru)}<br>Barang baru: ${h.barang_baru}<br>Sudah ada di aplikasi, dilewati: ${h.sj_sudah_ada} Surat Jalan, ${h.nota_sudah_ada} Nota</div>`+
+  (isiHarga.length?`<div class="panel"><b>Harga kosong akan diisi dari Excel (${isiHarga.length} baris)</b><div class="muted">Hanya harga yang masih kosong di aplikasi. Harga yang sudah terisi tidak diubah.</div><div class="tablewrap"><table><thead><tr><th>Nota</th><th>SJ</th><th>Uraian</th><th>Qty</th><th>Harga</th></tr></thead><tbody>${isiHarga.slice(0,100).map(x=>`<tr><td>${esc(x.nota)}</td><td>${esc(x.sj)}</td><td>${esc(x.uraian)} ${esc(x.ukuran)}</td><td>${esc(angkaTeks(x.qty))}</td><td>${esc(angkaTeks(x.harga))}</td></tr>`).join('')}</tbody></table></div></div>`:'')+
   (h.masalah.length?`<p class="error"><b>Perlu diperhatikan (${h.masalah.length}):</b><br>${h.masalah.slice(0,100).map(esc).join('<br>')+(h.masalah.length>100?'<br>dan '+(h.masalah.length-100)+' lainnya':'')}</p>`:'')+
   konflik+`<p class="muted">Contoh ${Math.min(rows.length,10)} baris terakhir:</p><div class="tablewrap"><table><thead><tr><th>SJ</th><th>Tanggal</th><th>Pelanggan</th><th>Uraian</th><th>Qty</th><th>Harga</th><th>Nota</th></tr></thead><tbody>`+
   rows.slice(-10).map(r=>`<tr><td>${esc(r.sj)}</td><td>${esc(r.tanggal==='SALAH'?'tidak terbaca':r.tanggal.split('-').reverse().join('/'))}</td><td>${esc(r.nama)}</td><td>${esc(r.uraian)}</td><td>${esc(angkaTeks(r.qty))}</td><td>${esc(angkaTeks(r.harga))}</td><td>${esc(r.faktur)}</td></tr>`).join('')+
@@ -293,7 +294,7 @@ async function simpan(bagian){
   bagian.forEach(({rows:isi,h})=>{
     const ganti={};
     (h.beda||[]).forEach(b=>{if(dicentang.has(n++)){ganti[b.kunci]=b.tanda;nomor.push(b.sj)}});
-    if(Object.keys(ganti).length||h.sj_baru.length||h.nota_baru.length)kirim.push({isi,ganti});
+    if(Object.keys(ganti).length||h.sj_baru.length||h.nota_baru.length||(h.harga_diisi||[]).length)kirim.push({isi,ganti});
   });
   if(!kirim.length)return alert('Centang dulu "Ganti dengan data Excel".');
   if(!await konfirmasi((nomor.length?'Isi Surat Jalan '+ringkas(nomor,30)+' akan DIGANTI dengan data Excel.\n':'')+'Simpan ke aplikasi?')||SIAP!==rows||JALAN)return;
