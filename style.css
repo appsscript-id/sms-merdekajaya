@@ -356,3 +356,5 @@ html body #content table:has(#kp_rows) thead th{background:var(--navy)!important
 #pl_rows tr[data-id]{cursor:pointer}#pl_rows tr.sel td{background:#e6eeff!important}#pl_rows tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
 #pl_rows tr.pl-non td,#pl_rows tr.pl-non .dl-no{color:#8a97aa}
 .pl-tel{font-size:11px;color:var(--muted);line-height:1.3}
+/* Kunci scroll halaman saat memeriksa akun / memuat dashboard setelah login */
+html.masuk,html.masuk body,html.memulihkan,html.memulihkan body{overflow:hidden!important}
