@@ -46,7 +46,7 @@ function nilaiAngka(s){
   s=koma>titik?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');
   const n=Number(s);return isNaN(n)?-1:n; // -1 = tidak valid, ditolak server
 }
-function susun(mulai){
+function susun(mulai,sampai){
   const semua=[];
   TABEL.slice(1).forEach((sel,i)=>{
     const isi=k=>PETA[k]>=0?sel[PETA[k]]??'':'';
@@ -59,12 +59,13 @@ function susun(mulai){
     if(r.faktur==='-'||r.faktur==='0')r.faktur='';
     semua.push(r);
   });
-  // Ambil mulai tanggal terpilih, berikut baris lain yang satu Nota atau satu Surat Jalan.
+  // Ambil baris yang tanggalnya di antara 'mulai' dan 'sampai', berikut baris lain yang satu Nota atau satu Surat Jalan.
+  const dalam=r=>r.tanggal!=='SALAH'&&r.tanggal>=mulai&&r.tanggal<=sampai;
   const kunci=(r,k)=>r[k]?k+r.tanggal.slice(0,4)+'|'+r[k].toUpperCase():'';
   const ikut=new Set();
-  semua.forEach(r=>{if(r.tanggal>=mulai&&r.tanggal!=='SALAH')['faktur','sj'].forEach(k=>ikut.add(kunci(r,k)))});
+  semua.forEach(r=>{if(dalam(r))['faktur','sj'].forEach(k=>ikut.add(kunci(r,k)))});
   ikut.delete('');
-  return semua.filter(r=>(r.tanggal>=mulai&&r.tanggal!=='SALAH')||ikut.has(kunci(r,'faktur'))||ikut.has(kunci(r,'sj')));
+  return semua.filter(r=>dalam(r)||ikut.has(kunci(r,'faktur'))||ikut.has(kunci(r,'sj')));
 }
 // Pecah menjadi beberapa kiriman. Baris yang satu Nota atau satu Surat Jalan tidak pernah dipisah.
 function bagi(rows){
@@ -146,7 +147,7 @@ const IMP_CSS=`
 function halaman(){
   TABEL=[];PETA={};SIAP=null;VERSI++;
   if(!document.getElementById('impCss')){const c=document.createElement('style');c.id='impCss';c.textContent=IMP_CSS;document.head.appendChild(c)}
-  const d=new Date(),awalBulan=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';
+  const d=new Date(),p2=n=>String(n).padStart(2,'0'),awalBulan=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-01',hariIni=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
   $('content').innerHTML=`<div class="imp">
   <div class="imp-hero"><div class="imp-ikon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6M9 9h2"/></svg></div>
     <h1>Impor dari Excel</h1><p>Masukkan Surat Jalan dan Nota dari file Excel ke aplikasi. Data dibaca dari sheet <b>"Data"</b>. Simpan dulu file di Excel sebelum dipilih.</p>
@@ -155,13 +156,14 @@ function halaman(){
     <div class="imp-k"><h3><i>1</i>File Excel</h3><small>Tarik file ke kotak ini, atau klik untuk memilih. Format .xlsx, .xlsm, .xlsb, atau .xls.</small>
       <div class="field" style="position:relative;margin:0"><input id="im_file" type="file" accept=".xlsx,.xlsm,.xlsb,.xls">
       <label for="im_file" class="imp-drop" id="im_drop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg><b id="im_nama">Pilih atau tarik file ke sini</b><span id="im_info">Belum ada file dipilih</span></label></div></div>
-    <div class="imp-k"><h3><i>2</i>Periode data</h3><small>Hanya baris dengan tanggal pada atau setelah tanggal ini yang diambil.</small>
-      <div class="field" style="margin:0"><label>Ambil data mulai tanggal</label><input id="im_mulai" type="date" value="${awalBulan}"></div></div></div>
+    <div class="imp-k"><h3><i>2</i>Periode data</h3><small>Hanya baris dengan tanggal di antara dua tanggal ini (termasuk keduanya) yang diambil.</small>
+      <div class="field" style="margin:0 0 10px"><label>Dari tanggal</label><input id="im_mulai" type="date" value="${awalBulan}"></div>
+      <div class="field" style="margin:0"><label>Sampai tanggal</label><input id="im_sampai" type="date" value="${hariIni}"></div></div></div>
   <div id="im_peta"></div>
   <div class="imp-aksi"><button id="im_periksa">Periksa Data</button></div>
   <div class="imp-hasil" id="im_hasil"></div>
   <div class="imp-tips">Data baru tidak langsung disimpan. Anda bisa memeriksa hasilnya dulu sebelum menyimpan.</div></div>`;
-  $('im_file').onchange=function(){tampilFile();baca()};$('im_mulai').onchange=batal;$('im_periksa').onclick=periksa;
+  $('im_file').onchange=function(){tampilFile();baca()};$('im_mulai').onchange=batal;$('im_sampai').onchange=batal;$('im_periksa').onclick=periksa;
   const drop=$('im_drop');
   ['dragenter','dragover'].forEach(e=>drop.addEventListener(e,x=>{x.preventDefault();drop.classList.add('tarik')}));
   ['dragleave','drop'].forEach(e=>drop.addEventListener(e,x=>{x.preventDefault();drop.classList.remove('tarik')}));
@@ -220,10 +222,14 @@ async function periksa(){
   if(!TABEL.length)return alert('Pilih file Excel dulu.');
   const kurang=KOLOM.filter(([k,,w])=>w&&!(PETA[k]>=0)).map(x=>x[1]);
   if(kurang.length)return alert('Pilih dulu kolom di "Pengaturan kolom": '+kurang.join(', '));
-  const mulai=$('im_mulai').value;
+  const mulai=$('im_mulai').value,sampai=$('im_sampai').value;
   if(!mulai)return alert('Isi tanggal mulai.');
-  const rows=susun(mulai);
-  if(!rows.length)return alert('Tidak ada data mulai tanggal tersebut.');
+  if(!sampai)return alert('Isi tanggal sampai.');
+  if(sampai<mulai)return alert('Tanggal sampai tidak boleh lebih kecil dari tanggal mulai.');
+  const rows=susun(mulai,sampai);
+  if(!rows.length)return alert('Tidak ada data pada periode tersebut.');
+  // Baris di luar periode yang ikut diambil karena satu Nota / satu Surat Jalan dengan baris di dalam periode.
+  const ikutLuar=rows.filter(r=>!(r.tanggal!=='SALAH'&&r.tanggal>=mulai&&r.tanggal<=sampai)).length;
   let bagian;try{bagian=bagi(rows)}catch(e){return alert(e.message)}
   const ingat={};KOLOM.forEach(([k])=>{if(PETA[k]>=0)ingat[k]=bersih(TABEL[0][PETA[k]])});pref('mj_impor',JSON.stringify(ingat));
   if(JALAN)return alert('Impor sebelumnya masih berjalan. Tunggu sampai selesai.');
@@ -236,6 +242,7 @@ async function periksa(){
       if(!masih())return;
     }
     SIAP=rows;tampil(jumlahkan(hasil),rows,bagian.map((b,n)=>({rows:b,h:hasil[n]})));
+    if(ikutLuar&&masih())$('im_hasil').insertAdjacentHTML('afterbegin',`<p class="muted">Periode ${mulai.split('-').reverse().join('/')} s/d ${sampai.split('-').reverse().join('/')}. ${ikutLuar} baris bertanggal di luar periode ikut diambil karena satu Nota atau satu Surat Jalan dengan baris di dalam periode.</p>`);
   }catch(e){if(masih())$('im_hasil').innerHTML=`<p class="error">${esc(e.message)}</p>`}
   finally{tombol.disabled=false}
 }
