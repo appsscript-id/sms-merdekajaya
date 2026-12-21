@@ -90,7 +90,7 @@ function bagi(rows){
 function jumlahkan(daftar){
   const h={};
   ['sj_baru','nota_baru','sj_diganti','beda','masalah','harga_diisi'].forEach(k=>h[k]=daftar.flatMap(x=>x[k]||[]));
-  ['barang_baru','sj_sudah_ada','nota_sudah_ada'].forEach(k=>h[k]=daftar.reduce((n,x)=>n+Number(x[k]||0),0));
+  ['barang_baru','sj_sudah_ada','nota_sudah_ada','harga_diubah'].forEach(k=>h[k]=daftar.reduce((n,x)=>n+Number(x[k]||0),0));
   h.masalah=[...new Set(h.masalah)];
   return h;
 }
@@ -306,7 +306,7 @@ async function simpan(bagian){
   if(!await konfirmasi((nomor.length?'Isi Surat Jalan '+ringkas(nomor,30)+' akan DIGANTI dengan data Excel.\n':'')+(nHarga?nHarga+' harga akan diubah sesuai Excel (total Nota ikut berubah).\n':'')+'Simpan ke aplikasi?')||SIAP!==rows||JALAN)return;
   const tombol=$('im_simpan'),hasil=[],tahan=e=>{e.preventDefault();e.returnValue=''};
   JALAN=true;tombol.disabled=true;addEventListener('beforeunload',tahan);
-  const total=()=>{const h=jumlahkan(hasil);return `${h.sj_baru.length} Surat Jalan baru, ${h.sj_diganti.length} diganti, ${h.nota_baru.length} Nota`};
+  const total=()=>{const h=jumlahkan(hasil);return `${h.sj_baru.length} Surat Jalan baru, ${h.sj_diganti.length} diganti, ${h.nota_baru.length} Nota baru`+(h.harga_diubah?`, ${h.harga_diubah} harga diubah`:'')};
   try{
     for(let i=0;i<kirim.length;i++){
       const teks=`Menyimpan bagian ${i+1} dari ${kirim.length}`;tombol.textContent=teks+'...';kabar(teks+'... jangan tutup halaman ini.',null,600000);
