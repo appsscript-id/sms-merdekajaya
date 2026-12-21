@@ -89,8 +89,8 @@ function bagi(rows){
 }
 function jumlahkan(daftar){
   const h={};
-  ['sj_baru','nota_baru','sj_diganti','beda','masalah','harga_diisi'].forEach(k=>h[k]=daftar.flatMap(x=>x[k]||[]));
-  ['barang_baru','sj_sudah_ada','nota_sudah_ada','harga_diubah'].forEach(k=>h[k]=daftar.reduce((n,x)=>n+Number(x[k]||0),0));
+  ['sj_baru','nota_baru','sj_diganti','beda','masalah','harga_diisi','header_beda'].forEach(k=>h[k]=daftar.flatMap(x=>x[k]||[]));
+  ['barang_baru','sj_sudah_ada','nota_sudah_ada','harga_diubah','header_diubah'].forEach(k=>h[k]=daftar.reduce((n,x)=>n+Number(x[k]||0),0));
   h.masalah=[...new Set(h.masalah)];
   return h;
 }
@@ -269,7 +269,7 @@ function banding(lama,baru,adaNota){
 }
 function tampil(h,rows,bagian){
   const daftar=a=>a.length?esc(ringkas(a,50)):'-';
-  const beda=h.beda||[],isiHarga=h.harga_diisi||[],ada=h.sj_baru.length||h.nota_baru.length||beda.length||isiHarga.length;
+  const beda=h.beda||[],isiHarga=h.harga_diisi||[],isiHead=h.header_beda||[],ada=h.sj_baru.length||h.nota_baru.length||beda.length||isiHarga.length||isiHead.length;
   const tgl=t=>t.split('-').reverse().join('/');
   const warna=ya=>ya?' style="background:#ffe9a8;font-weight:bold"':'';
   const sisi=(judul,x,kepala,tanda)=>{const isi=(k,v)=>kepala.has(k)?`<mark style="background:#ffe9a8;color:inherit;font-weight:bold">${esc(v)}</mark>`:esc(v);
@@ -283,6 +283,9 @@ function tampil(h,rows,bagian){
     x.baris.forEach(b=>{if(tL[b.il])tL[b.il].add('harga');if(tB[b.ib])tB[b.ib].add('harga')});
     const ubah=x.baris.map(b=>`Harga ${esc(b.uraian)} ${esc(b.ukuran)}: ${b.lama?esc(angkaTeks(b.lama)):'-'} → ${esc(angkaTeks(b.harga))}`);
     return `<div class="panel"><b>Nota ${esc(x.nota)} · Surat Jalan ${esc(x.sj)}: harga berbeda antara aplikasi dan Excel</b><div style="background:#fff4d6;border-radius:8px;padding:10px 12px;margin:10px 0;line-height:1.7;overflow-wrap:anywhere"><b>Yang berubah (${x.baris.length}):</b><br>${ubah.map(u=>'• '+u).join('<br>')}<br><span class="muted">Hanya yang dicentang yang diubah. Total Nota ikut berubah.</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:10px 0">${sisi('Di aplikasi sekarang',x.lama,new Set(),tL)}${sisi('Di Excel',x.baru,new Set(),tB)}</div><label style="display:flex;gap:8px;align-items:center;font-weight:bold"><input type="checkbox" data-hganti="${n}" style="width:auto"> Ubah harga dengan data Excel</label></div>`}).join('')+
+  isiHead.map((x,n)=>{const kosong=x.lama.items.map(()=>new Set()),kp=new Set(x.kepala),NM={po:'No. PO',sj_customer:'SJ Customer'};
+    const ubah=x.kepala.map(k=>`${NM[k]}: ${esc(x.lama[k]||'-')} → ${esc(x.baru[k]||'-')}`);
+    return `<div class="panel"><b>${x.nota?'Nota '+esc(x.nota)+' · ':''}Surat Jalan ${esc(x.sj)}: PO / SJ Customer berbeda antara aplikasi dan Excel</b><div style="background:#fff4d6;border-radius:8px;padding:10px 12px;margin:10px 0;line-height:1.7;overflow-wrap:anywhere"><b>Yang berubah (${x.kepala.length}):</b><br>${ubah.map(u=>'• '+u).join('<br>')}<br><span class="muted">Kolom yang kosong di Excel tidak dianggap perubahan.</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:10px 0">${sisi('Di aplikasi sekarang',x.lama,kp,kosong)}${sisi('Di Excel',x.baru,kp,x.baru.items.map(()=>new Set()))}</div><label style="display:flex;gap:8px;align-items:center;font-weight:bold"><input type="checkbox" data-pganti="${n}" style="width:auto"> Ubah dengan data Excel</label></div>`}).join('')+
   (h.masalah.length?`<p class="error"><b>Perlu diperhatikan (${h.masalah.length}):</b><br>${h.masalah.slice(0,100).map(esc).join('<br>')+(h.masalah.length>100?'<br>dan '+(h.masalah.length-100)+' lainnya':'')}</p>`:'')+
   konflik+`<p class="muted">Contoh ${Math.min(rows.length,10)} baris terakhir:</p><div class="tablewrap"><table><thead><tr><th>SJ</th><th>Tanggal</th><th>Pelanggan</th><th>Uraian</th><th>Qty</th><th>Harga</th><th>Nota</th></tr></thead><tbody>`+
   rows.slice(-10).map(r=>`<tr><td>${esc(r.sj)}</td><td>${esc(r.tanggal==='SALAH'?'tidak terbaca':r.tanggal.split('-').reverse().join('/'))}</td><td>${esc(r.nama)}</td><td>${esc(r.uraian)}</td><td>${esc(angkaTeks(r.qty))}</td><td>${esc(angkaTeks(r.harga))}</td><td>${esc(r.faktur)}</td></tr>`).join('')+
@@ -293,20 +296,22 @@ function tampil(h,rows,bagian){
 async function simpan(bagian){
   const rows=SIAP;if(!rows||JALAN)return;
   const dicentang=new Set([...$('im_hasil').querySelectorAll('[data-ganti]:checked')].map(c=>+c.dataset.ganti));
-  const hCentang=new Set([...$('im_hasil').querySelectorAll('[data-hganti]:checked')].map(c=>c.dataset.hganti));let nHarga=0,hn=0;
+  const hCentang=new Set([...$('im_hasil').querySelectorAll('[data-hganti]:checked')].map(c=>c.dataset.hganti));let nHarga=0,hn=0,nHead=0,pn=0;
+  const pCentang=new Set([...$('im_hasil').querySelectorAll('[data-pganti]:checked')].map(c=>c.dataset.pganti));
   // Hanya kirim bagian yang memang ada isinya untuk disimpan.
   let n=0;const kirim=[],nomor=[];
   bagian.forEach(({rows:isi,h})=>{
     const ganti={};
     (h.beda||[]).forEach(b=>{if(dicentang.has(n++)){ganti[b.kunci]=b.tanda;nomor.push(b.sj)}});
+    (h.header_beda||[]).forEach(x=>{if(pCentang.has(String(pn++))){ganti[x.kunci]=x.tanda;nHead++}});
     (h.harga_diisi||[]).forEach(x=>{if(hCentang.has(String(hn++)))x.baris.forEach(b=>{ganti[b.kunci]=b.tanda;nHarga++})});
     if(Object.keys(ganti).length||h.sj_baru.length||h.nota_baru.length)kirim.push({isi,ganti});
   });
-  if(!kirim.length)return alert('Centang dulu "Ganti dengan data Excel" atau "Ubah harga dengan data Excel".');
-  if(!await konfirmasi((nomor.length?'Isi Surat Jalan '+ringkas(nomor,30)+' akan DIGANTI dengan data Excel.\n':'')+(nHarga?nHarga+' harga akan diubah sesuai Excel (total Nota ikut berubah).\n':'')+'Simpan ke aplikasi?')||SIAP!==rows||JALAN)return;
+  if(!kirim.length)return alert('Centang dulu "Ganti dengan data Excel" atau "Ubah dengan data Excel".');
+  if(!await konfirmasi((nomor.length?'Isi Surat Jalan '+ringkas(nomor,30)+' akan DIGANTI dengan data Excel.\n':'')+(nHarga?nHarga+' harga akan diubah sesuai Excel (total Nota ikut berubah).\n':'')+(nHead?nHead+' Surat Jalan akan diubah PO / SJ Customer-nya sesuai Excel.\n':'')+'Simpan ke aplikasi?')||SIAP!==rows||JALAN)return;
   const tombol=$('im_simpan'),hasil=[],tahan=e=>{e.preventDefault();e.returnValue=''};
   JALAN=true;tombol.disabled=true;addEventListener('beforeunload',tahan);
-  const total=()=>{const h=jumlahkan(hasil);return `${h.sj_baru.length} Surat Jalan baru, ${h.sj_diganti.length} diganti, ${h.nota_baru.length} Nota baru`+(h.harga_diubah?`, ${h.harga_diubah} harga diubah`:'')};
+  const total=()=>{const h=jumlahkan(hasil);return `${h.sj_baru.length} Surat Jalan baru, ${h.sj_diganti.length} diganti, ${h.nota_baru.length} Nota baru`+(h.harga_diubah?`, ${h.harga_diubah} harga diubah`:'')+(h.header_diubah?`, ${h.header_diubah} PO/SJ Customer diubah`:'')};
   try{
     for(let i=0;i<kirim.length;i++){
       const teks=`Menyimpan bagian ${i+1} dari ${kirim.length}`;tombol.textContent=teks+'...';kabar(teks+'... jangan tutup halaman ini.',null,600000);
