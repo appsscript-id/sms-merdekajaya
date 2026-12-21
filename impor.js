@@ -279,26 +279,27 @@ function tampil(h,rows,bagian){
   const konflik=beda.map((b,n)=>{const d=banding(b.lama,b.baru,rows.some(r=>r.faktur&&String(r.sj).toUpperCase()===b.sj));
     return `<div class="panel"><b>Surat Jalan ${esc(b.sj)} berubah di Excel</b><div style="background:#fff4d6;border-radius:8px;padding:10px 12px;margin:10px 0;line-height:1.7;overflow-wrap:anywhere"><b>Yang berubah (${d.ubah.length}):</b><br>${d.ubah.map(u=>'• '+esc(u)).join('<br>')||'Tidak terlihat bedanya. Bandingkan kedua tabel di bawah.'}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:10px 0">${sisi('Di aplikasi sekarang',b.lama,d.kepala,d.tandaLama)}${sisi('Di Excel',b.baru,d.kepala,d.tandaBaru)}</div><label style="display:flex;gap:8px;align-items:center;font-weight:bold"><input type="checkbox" data-ganti="${n}" style="width:auto"> Ganti dengan data Excel</label></div>`}).join('');
   $('im_hasil').innerHTML=`<div class="note"><b>Belum disimpan.</b><br>Surat Jalan baru (${h.sj_baru.length}): ${daftar(h.sj_baru)}<br>Nota baru (${h.nota_baru.length}): ${daftar(h.nota_baru)}<br>Barang baru: ${h.barang_baru}<br>Sudah ada di aplikasi, dilewati: ${h.sj_sudah_ada} Surat Jalan, ${h.nota_sudah_ada} Nota</div>`+
-  (isiHarga.length?`<div class="panel"><b>Harga kosong di aplikasi, sudah terisi di Excel (${isiHarga.length} baris)</b><div class="muted">Hanya harga yang masih kosong di aplikasi. Harga yang sudah terisi tidak pernah diubah. Total Nota akan ikut berubah.</div><div class="tablewrap"><table><thead><tr><th><input type="checkbox" id="im_hsemua" title="Centang semua" style="width:auto"></th><th>Nota</th><th>SJ</th><th>Uraian</th><th>Qty</th><th>Harga di aplikasi</th><th>Harga di Excel</th></tr></thead><tbody>${isiHarga.slice(0,200).map((x,n)=>`<tr><td><input type="checkbox" data-hganti="${esc(x.kunci)}" style="width:auto"></td><td>${esc(x.nota)}</td><td>${esc(x.sj)}</td><td>${esc(x.uraian)} ${esc(x.ukuran)}</td><td>${esc(angkaTeks(x.qty))}</td><td>-</td><td style="background:#ffe9a8;font-weight:bold">${esc(angkaTeks(x.harga))}</td></tr>`).join('')}</tbody></table></div><label style="display:flex;gap:8px;align-items:center;font-weight:bold;margin-top:8px"><input type="checkbox" class="im_hcek" style="width:auto"> Isi harga dengan data Excel</label></div>`:'')+
+  isiHarga.map((x,n)=>{const tL=x.lama.items.map(()=>new Set()),tB=x.baru.items.map(()=>new Set());
+    x.baris.forEach(b=>{if(tL[b.il])tL[b.il].add('harga');if(tB[b.ib])tB[b.ib].add('harga')});
+    const ubah=x.baris.map(b=>`Harga ${esc(b.uraian)} ${esc(b.ukuran)}: - → ${esc(angkaTeks(b.harga))}`);
+    return `<div class="panel"><b>Nota ${esc(x.nota)} · Surat Jalan ${esc(x.sj)}: harga kosong di aplikasi, sudah terisi di Excel</b><div style="background:#fff4d6;border-radius:8px;padding:10px 12px;margin:10px 0;line-height:1.7;overflow-wrap:anywhere"><b>Yang berubah (${x.baris.length}):</b><br>${ubah.map(u=>'• '+u).join('<br>')}<br><span class="muted">Harga yang sudah terisi tidak diubah. Total Nota ikut berubah.</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:10px 0">${sisi('Di aplikasi sekarang',x.lama,new Set(),tL)}${sisi('Di Excel',x.baru,new Set(),tB)}</div><label style="display:flex;gap:8px;align-items:center;font-weight:bold"><input type="checkbox" data-hganti="${n}" style="width:auto"> Isi harga dengan data Excel</label></div>`}).join('')+
   (h.masalah.length?`<p class="error"><b>Perlu diperhatikan (${h.masalah.length}):</b><br>${h.masalah.slice(0,100).map(esc).join('<br>')+(h.masalah.length>100?'<br>dan '+(h.masalah.length-100)+' lainnya':'')}</p>`:'')+
   konflik+`<p class="muted">Contoh ${Math.min(rows.length,10)} baris terakhir:</p><div class="tablewrap"><table><thead><tr><th>SJ</th><th>Tanggal</th><th>Pelanggan</th><th>Uraian</th><th>Qty</th><th>Harga</th><th>Nota</th></tr></thead><tbody>`+
   rows.slice(-10).map(r=>`<tr><td>${esc(r.sj)}</td><td>${esc(r.tanggal==='SALAH'?'tidak terbaca':r.tanggal.split('-').reverse().join('/'))}</td><td>${esc(r.nama)}</td><td>${esc(r.uraian)}</td><td>${esc(angkaTeks(r.qty))}</td><td>${esc(angkaTeks(r.harga))}</td><td>${esc(r.faktur)}</td></tr>`).join('')+
-  `</tbody></table></div>`+(ada?`<div class="actions"><button id="im_simpan">4. Simpan ke Aplikasi</button></div>`:'');
+  `</tbody></table></div>`+`<div class="actions"><button class="alt" id="im_batal" title="Batalkan impor dan kosongkan halaman ini">Batal</button>${ada?'<button id="im_simpan">4. Simpan ke Aplikasi</button>':''}</div>`;
   if(ada)$('im_simpan').onclick=()=>simpan(bagian);
-  const semua=$('im_hsemua'),cek=$('im_hasil').querySelector('.im_hcek'),kotak=()=>[...$('im_hasil').querySelectorAll('[data-hganti]')];
-  if(semua)semua.onchange=()=>kotak().forEach(c=>c.checked=semua.checked);
-  if(cek)cek.onchange=()=>kotak().forEach(c=>c.checked=cek.checked);
+  $('im_batal').onclick=()=>{if(JALAN)return alert('Penyimpanan sedang berjalan. Tunggu sampai selesai.');halaman()};
 }
 async function simpan(bagian){
   const rows=SIAP;if(!rows||JALAN)return;
   const dicentang=new Set([...$('im_hasil').querySelectorAll('[data-ganti]:checked')].map(c=>+c.dataset.ganti));
-  const hCentang=new Set([...$('im_hasil').querySelectorAll('[data-hganti]:checked')].map(c=>c.dataset.hganti));let nHarga=0;
+  const hCentang=new Set([...$('im_hasil').querySelectorAll('[data-hganti]:checked')].map(c=>c.dataset.hganti));let nHarga=0,hn=0;
   // Hanya kirim bagian yang memang ada isinya untuk disimpan.
   let n=0;const kirim=[],nomor=[];
   bagian.forEach(({rows:isi,h})=>{
     const ganti={};
     (h.beda||[]).forEach(b=>{if(dicentang.has(n++)){ganti[b.kunci]=b.tanda;nomor.push(b.sj)}});
-    (h.harga_diisi||[]).forEach(x=>{if(hCentang.has(x.kunci)){ganti[x.kunci]=x.tanda;nHarga++}});
+    (h.harga_diisi||[]).forEach(x=>{if(hCentang.has(String(hn++)))x.baris.forEach(b=>{ganti[b.kunci]=b.tanda;nHarga++})});
     if(Object.keys(ganti).length||h.sj_baru.length||h.nota_baru.length)kirim.push({isi,ganti});
   });
   if(!kirim.length)return alert('Centang dulu "Ganti dengan data Excel" atau "Isi harga dengan data Excel".');
