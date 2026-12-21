@@ -32,7 +32,7 @@ document.head.appendChild(css);
 
 let CO={},LAP=null,JENIS='omzet';
 const DEF={omzet:'ini',piutang:'semua',bayar:'ini',sj:'ini',nota:'ini'};   // periode awal tiap tab
-const TAMPIL={omzet:'pel',piutang:'umur',bayar:'rinci',sj:'rinci',nota:'rinci'};
+const TAMPIL={omzet:'pel',piutang:'umur',bayar:'rinci',sj:'rinci',nota:'rinci'},TAMPIL0={...TAMPIL};
 const PER={};   // periode terakhir tiap tab
 const PILIHAN={
   omzet:[['pel','Per Pelanggan'],['bln','Per Bulan'],['mx','Pelanggan × Bulan'],['nota','Rincian Nota']],
@@ -100,14 +100,15 @@ function susun(d){
   if(JENIS==='omzet'){
     const pel=perNama(inv,'customer_name').sort((a,c)=>jml(c[1],'total')-jml(a[1],'total')),bln=perBulan(inv,'tanggal');
     ringkas=kotak(['Jumlah Nota','DPP','PPN','Total Omzet'],[n(inv.length),n(jml(inv,'subtotal')),n(jml(inv,'ppn')),n(total)],[0]);
-    kartu=[{t:'Total Omzet',v:rp(total),s:'DPP '+rp(jml(inv,'subtotal')),w:'biru'},{t:'Jumlah Nota',v:n(inv.length),s:pel.length+' pelanggan'},
-      {t:'PPN',v:rp(jml(inv,'ppn'))},{t:'Rata-rata per Nota',v:rp(inv.length?total/inv.length:0)}];
+    const dpp=jml(inv,'subtotal');
+    kartu=[{t:'Total DPP',v:rp(dpp),s:'Omzet + PPN '+rp(total),w:'biru'},{t:'Jumlah Nota',v:n(inv.length),s:pel.length+' pelanggan'},
+      {t:'PPN',v:rp(jml(inv,'ppn'))},{t:'Rata-rata DPP per Nota',v:rp(inv.length?dpp/inv.length:0)}];
     grafik=t==='bln'?gBln(bln.map(([k,a])=>({k,v:jml(a,'total')})),'Omzet per Bulan'):gTop(pel.map(([k,a])=>({l:k,v:jml(a,'total')})),'Omzet Pelanggan Teratas');
     if(t==='nota'){judul='Laporan Omzet - Rincian Nota';b={judul:'Rincian Nota',kol:['No','No. Nota','Tanggal','Pelanggan','DPP','PPN','Total'],tengah:[0,1,2],angka:[4,5,6],
       baris:nomor(urutNota(inv).map(x=>[x.invoice_no,pTgl(x.tanggal),x.customer_name,n(x.subtotal),n(x.ppn),n(x.total)])),kaki:['','','','JUMLAH',...rpA(inv)]}}
     else if(t==='bln'){judul='Laporan Omzet per Bulan';b={judul:'Omzet per Bulan',kol:['No','Bulan','Jml Nota','DPP','PPN','Omzet','Naik/Turun'],tengah:[0,1,2,6],angka:[3,4,5],
       baris:nomor(bln.map(([k,a],i)=>[bl(k),a.length,...rpA(a),i?naik(jml(a,'total'),jml(bln[i-1][1],'total')):'-'])),kaki:['','JUMLAH',inv.length,...rpA(inv),'']}}
-    else if(t==='mx'){judul='Laporan Omzet Pelanggan per Bulan';b=matriks(inv,'tanggal','customer_name',a=>jml(a,'total'),'Omzet Pelanggan per Bulan');grafik=topMx(b)}
+    else if(t==='mx'){judul='Laporan Omzet Pelanggan per Bulan';b=matriks(inv,'tanggal','customer_name',a=>jml(a,'subtotal'),'DPP Pelanggan per Bulan');grafik=topMx(b)}
     else{judul='Laporan Omzet per Pelanggan';b={judul:'Omzet per Pelanggan',kol:['No','Pelanggan','Jml Nota','DPP','PPN','Omzet','Porsi'],tengah:[0,2,6],angka:[3,4,5],
       baris:nomor(pel.map(([k,a])=>[k,a.length,...rpA(a),pct(jml(a,'total'),total)])),kaki:['','JUMLAH',inv.length,...rpA(inv),total?'100%':'-']}}
 
@@ -278,7 +279,7 @@ reports=()=>{
     <label style="flex-basis:220px">Pelanggan<select id="r_customer"><option value="">Semua Pelanggan</option>${(BOOT.customers||[]).map(c=>`<option value="${esc(c.customer_id)}">${esc(c.nama)}</option>`).join('')}</select></label>
     <label id="r_statusbox" style="flex-basis:160px">Status<select id="r_status"></select></label>
     <label style="flex-basis:200px">Cari<input id="r_cari" type="search" placeholder="Nota / pelanggan / sopir..." autocomplete="off"></label>
-    <div class="lf-aksi"><button class="alt" id="r_cetak">🖨 Cetak</button><button id="r_pdf">⬇ Simpan PDF</button></div></div><div id="reportResult"></div>`;
+    <div class="lf-aksi"><button class="alt" id="r_reset" title="Kembalikan semua filter tab ini ke awal">↺ Reset</button><button class="alt" id="r_cetak">🖨 Cetak</button><button id="r_pdf">⬇ Simpan PDF</button></div></div><div id="reportResult"></div>`;
   const atur=()=>{const p=$('r_periode').value;if(!p)return;const t=new Date(),y=t.getFullYear(),m=t.getMonth();
     $('r_start').value={ini:dISO(new Date(y,m,1)),lalu:dISO(new Date(y,m-1,1)),tahun:y+'-01-01',semua:''}[p];
     $('r_end').value={ini:dISO(t),lalu:dISO(new Date(y,m,0)),tahun:dISO(t),semua:''}[p]};
@@ -300,6 +301,8 @@ reports=()=>{
   tombol.forEach(b=>b.onclick=()=>pilih(b.dataset.jenis));
   $('reportResult').onclick=e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k,i=+th.dataset.i,u=SORT[k];
     SORT[k]={i,arah:u&&u.i===i?-u.arah:1};renderReports(REPORT_DATA)};
+  $('r_reset').onclick=()=>{$('r_cari').value='';$('r_customer').value='';$('r_status').value='';delete PER[JENIS];TAMPIL[JENIS]=TAMPIL0[JENIS];
+    Object.keys(SORT).forEach(k=>{if(k.startsWith(JENIS+'_'))delete SORT[k]});pilih(JENIS)};
   $('r_cetak').onclick=cetakLap;$('r_pdf').onclick=simpanPdf;
   api('webPengaturan',TOKEN,'getCompany').then(c=>{CO=c||{};if($('lp_kertas'))renderReports(REPORT_DATA)}).catch(()=>{});
   pilih(JENIS);
