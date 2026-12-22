@@ -1549,16 +1549,31 @@ const SET_MENU=[
 ['ppn','ppnPanel','Tarif PPN','Tarif PPN','Berlaku menurut tanggal Nota. Nota yang sudah ada tidak berubah.','<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>'],
 ['bk','bkPanel','Backup Data','Backup data','Salinan data untuk berjaga-jaga bila ada data yang hilang atau salah ubah.','<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'],
 ['user','userPanel','Kelola User','Kelola user','Tambah user, atur peran, dan nonaktifkan akun.','<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 5a3.5 3.5 0 0 1 0 6.5M18 15c1.9.7 3 2.4 3.5 5"/>'],
-['pw','pwPanel','Password','Ubah password','Gunakan minimal 8 karakter dan jangan dibagikan ke orang lain.','<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>']];
+['pw','pwPanel','Password','Ubah password','Gunakan minimal 8 karakter dan jangan dibagikan ke orang lain.','<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>'],
+['ins','insPanel','Install Aplikasi','Install aplikasi','Pasang aplikasi di perangkat ini agar bisa dibuka langsung dari layar utama atau desktop.','<path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>']];
+/* --- Install aplikasi (PWA) --- */
+let INS_EVT=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INS_EVT=e;insSegar()});
+window.addEventListener('appinstalled',()=>{INS_EVT=null;insSegar()});
+const insTerpasang=()=>{try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: window-controls-overlay)').matches||navigator.standalone===true}catch(e){return false}};
+function insHtml(){
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(insTerpasang())return '<p>Aplikasi sudah terpasang dan sedang dibuka sebagai aplikasi di perangkat ini.</p>';
+  if(INS_EVT)return '<p>Klik tombol di bawah untuk memasang aplikasi di perangkat ini.</p><button onclick="insPasang(this)">Install aplikasi</button>';
+  if(ios)return '<p>Di iPhone/iPad, pasang lewat Safari:</p><ol><li>Buka aplikasi ini di <b>Safari</b>.</li><li>Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas).</li><li>Pilih <b>Tambah ke Layar Utama</b>, lalu ketuk <b>Tambah</b>.</li></ol>';
+  return '<p>Tombol install otomatis belum tersedia di browser ini. Coba pasang secara manual:</p><ol><li><b>Chrome/Edge di komputer:</b> klik ikon install di kanan kolom alamat, atau menu ⋮ → <b>Install</b>.</li><li><b>Chrome di Android:</b> menu ⋮ → <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</li></ol><p class="muted">Jika aplikasi sudah pernah dipasang, buka lewat ikon aplikasinya. Install hanya bisa lewat alamat https.</p>';
+}
+function insSegar(){const el=$('insPanel');if(el)el.innerHTML=insHtml()}
+async function insPasang(btn){if(!INS_EVT)return;btn.disabled=true;try{INS_EVT.prompt();await INS_EVT.userChoice}catch(e){}INS_EVT=null;insSegar()}
 let SET_TAB='co';
 const setIkon=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 function setBuka(k){SET_TAB=k;document.querySelectorAll('.set-menu button').forEach(b=>{const on=b.dataset.k===k;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});document.querySelectorAll('.set-sec').forEach(s=>s.classList.toggle('hidden',s.dataset.k!==k))}
 function settings(){
-const admin=USER.role==='ADMIN',menu=SET_MENU.filter(m=>admin||m[0]==='pw');
+const admin=USER.role==='ADMIN',menu=SET_MENU.filter(m=>admin||m[0]==='pw'||m[0]==='ins');
 const pw=`<div class="formgrid">${setField('pw_old','Password lama','password').replace('class="field"','class="field full"')}${setField('pw_new','Password baru (minimal 8 karakter)','password')}${setField('pw_new2','Ulangi password baru','password')}</div>`+tombolKanan('pwMsg','<button onclick="changePassword(this)">Simpan password</button>');
 $('content').innerHTML=`<div class="set"><div class="set-hero"><div><h1>Pengaturan</h1><p>${admin?'Data perusahaan, dokumen, dan akun.':'Kelola akun Anda.'}</p></div></div>
 <div class="set-grid"><nav class="set-menu" aria-label="Bagian pengaturan">${menu.map(m=>`<button data-k="${m[0]}" onclick="setBuka('${m[0]}')"><i>${setIkon(m[5])}</i><span>${m[2]}</span></button>`).join('')}</nav>
-<div class="set-isi">${menu.map(m=>`<section class="panel set-sec" data-k="${m[0]}"><div class="set-kop"><i>${setIkon(m[5])}</i><div><h2>${m[3]}</h2><p>${m[4]}</p></div></div><div id="${m[1]}">${m[0]==='pw'?pw:'<span class="muted">Memuat...</span>'}</div></section>`).join('')}</div></div></div>`;
+<div class="set-isi">${menu.map(m=>`<section class="panel set-sec" data-k="${m[0]}"><div class="set-kop"><i>${setIkon(m[5])}</i><div><h2>${m[3]}</h2><p>${m[4]}</p></div></div><div id="${m[1]}">${m[0]==='pw'?pw:m[0]==='ins'?insHtml():'<span class="muted">Memuat...</span>'}</div></section>`).join('')}</div></div></div>`;
 setBuka(menu.some(m=>m[0]===SET_TAB)?SET_TAB:menu[0][0]);
 if(admin){loadCompany();loadUsers();loadNomor(new Date().getFullYear());loadPpn();loadBackup()}}
 
