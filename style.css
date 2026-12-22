@@ -333,7 +333,7 @@ select.cf-in{padding:4px 4px 4px 8px;min-width:92px}
 /* Kartu Piutang: hanya satu filter (Pelanggan) di kiri tombol muat ulang; pager lama disembunyikan agar tidak dobel */
 .byr-bar input.kp-cari{width:240px;max-width:100%;height:40px;min-height:40px;padding:0 12px;font-size:13.5px;margin:0}
 #content .panel:has(#kp_pg) .dl-pager:not(#kp_pg){display:none!important}
-html body #content table:has(#kp_rows) thead th{background:var(--navy)!important;color:#fff!important}
+html body #content table:has(#kp_rows) thead tr:not(.cf) th{background:var(--navy)!important;color:#fff!important}
 #content table:has(#kp_rows) :is(th,td){padding-left:8px!important;padding-right:8px!important}
 /* Kartu Piutang: toolbar tetap, kotak filter tidak bergeser/berubah ukuran */
 .byr-bar input.kp-cari{flex:0 0 240px;width:240px;box-sizing:border-box;-webkit-appearance:none;appearance:none}
