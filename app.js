@@ -228,7 +228,7 @@ drivers:{name:'Data Sopir',cols:[['Nama Sopir','nama_sopir'],['Status','status']
 deliveries:{name:'Surat Jalan',cols:[['No. Surat Jalan','delivery_no'],['Tanggal','tanggal'],['Pelanggan','customer_name'],['PO','customer_po'],['Sopir','driver_name'],['Wilayah','wilayah'],['Status','status']]},
 invoices:{name:'Invoice / Nota',cols:[['No. Invoice','invoice_no'],['Tanggal','tanggal'],['Pelanggan','customer_name'],['Jenis','jenis'],['Wilayah','wilayah'],['Status','status']]},
 payments:{name:'Pembayaran',cols:[['No. Bukti','no_bukti'],['Tanggal','tanggal_bayar'],['Pelanggan','nama_customer'],['Metode','metode'],['Uang Diterima','nominal'],['Potongan / Selisih','potongan'],['Referensi','referensi_bukti'],['Status','status']]}
-}[page];let btn=page==='deliveries'?`<button onclick="deliveryForm()">+ Buat Surat Jalan</button>`:page==='invoices'?`<button onclick="invoiceForm()">+ Buat Invoice / Nota</button>`:page==='payments'?`<div style="display:flex;gap:8px;flex-wrap:wrap">${USER&&USER.role==='ADMIN'?'<button class="alt" onclick="pelunasanAwal()">✓ Pelunasan Awal</button>':''}<button onclick="paymentForm()">+ Catat Pembayaran</button></div>`:cfg.add?`<button onclick="masterForm('${cfg.add}')">+ Tambah ${cfg.add==='customer'?'Pelanggan':'Sopir'}</button>`:'';let body=rows.slice(0,1000).map(r=>'<tr'+barisAttr(page,r)+'>'+cfg.cols.map(c=>`<td>${esc(c[1]==='nominal'?money(r[c[1]]):/^tanggal/.test(c[1])?pTgl(r[c[1]]):r[c[1]])}${c[1]==='delivery_no'?renumberButton('SURAT_JALAN',r.delivery_id,r.delivery_no)+printButton('SURAT_JALAN',r.delivery_id):c[1]==='invoice_no'?renumberButton('INVOICE',r.invoice_id,r.invoice_no)+printButton('INVOICE',r.invoice_id):c[1]==='aksi'?aksiBayar(r):''}</td>`).join('')+'</tr>').join('');$('content').innerHTML=header(cfg.name,`${rows.length.toLocaleString('id-ID')} data ditemukan.`,btn)+(page==='payments'?tabBayar():'')+`<div class="panel">${toolbarList(page)}<div class="tablewrap"><table><thead><tr>${cfg.cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr>${page==='payments'?barisFilter(cfg.cols.length):''}</thead><tbody id="rows">${body||`<tr><td class="empty" colspan="${cfg.cols.length}">Belum ada data.</td></tr>`}</tbody></table></div></div>`;if(page==='payments')bayarInit()}catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
+}[page];let btn=page==='deliveries'?`<button onclick="deliveryForm()">+ Buat Surat Jalan</button>`:page==='invoices'?`<button onclick="invoiceForm()">+ Buat Invoice / Nota</button>`:page==='payments'?`<div style="display:flex;gap:8px;flex-wrap:wrap">${USER&&USER.role==='ADMIN'?'<button class="alt" onclick="pelunasanAwal()">✓ Pelunasan Awal</button>':''}<button onclick="paymentForm()">+ Catat Pembayaran</button></div>`:cfg.add?`<button onclick="masterForm('${cfg.add}')">+ Tambah ${cfg.add==='customer'?'Pelanggan':'Sopir'}</button>`:'';let body=rows.slice(0,1000).map(r=>'<tr'+barisAttr(page,r)+'>'+cfg.cols.map(c=>`<td>${esc(c[1]==='nominal'?money(r[c[1]]):/^tanggal/.test(c[1])?pTgl(r[c[1]]):r[c[1]])}${c[1]==='delivery_no'?renumberButton('SURAT_JALAN',r.delivery_id,r.delivery_no)+printButton('SURAT_JALAN',r.delivery_id):c[1]==='invoice_no'?renumberButton('INVOICE',r.invoice_id,r.invoice_no)+printButton('INVOICE',r.invoice_id):c[1]==='aksi'?aksiBayar(r):''}</td>`).join('')+'</tr>').join('');$('content').innerHTML=header(cfg.name,`${rows.length.toLocaleString('id-ID')} data ditemukan.`,btn)+(page==='payments'?tabBayar():'')+`<div class="panel">${toolbarList(page)}<div class="tablewrap"><table><thead><tr>${cfg.cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr>${page==='payments'?barisFilter(cfg.cols.length):''}</thead><tbody id="rows">${body||`<tr><td class="empty" colspan="${cfg.cols.length}">Belum ada data.</td></tr>`}</tbody></table></div></div>`;if(page==='payments'){bayarInit();lebarTetap($('rows'))}}catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
 // Isian otomatis hanya dikirim bila user mengubahnya, agar server memilih nomor terbaru.
 // Nomor tampil seketika dari ingatan/daftar terakhir, lalu dicocokkan dengan server.
 let NOMOR={};
@@ -829,6 +829,29 @@ function pilihBayar(id){
   b.forEach(x=>{x.dataset.id=tr?tr.dataset.id:'';x.dataset.cust=tr?tr.dataset.cust:''});
   b[0].disabled=!tr||sedang;b[1].disabled=b[2].disabled=!admin;
   $('bb_info').textContent=!tr?'Centang kotak di kiri No. Bukti untuk memilih baris.':sedang?'Menyimpan...':tr.cells[0].textContent.trim()+(tr.dataset.st!=='POSTED'?' · sudah dibatalkan':admin?'':' · edit dan batalkan hanya untuk admin')}
+// Lebar kolom mengikuti isi terpanjang di SEMUA baris (termasuk yang disembunyikan filter/halaman),
+// dihitung sekali setelah data tampil. Jadi tabel tidak berubah ukuran saat filter diketik.
+// Bila lebih lebar dari layar, tabel bisa digeser ke kiri/kanan.
+function lebarTetap(body){
+  if(!body)return;const tbl=body.closest('table');if(!tbl)return;
+  const bar=[...body.querySelectorAll('tr')].filter(r=>r.cells.length>1&&!r.querySelector('td.empty')),
+    heads=[...tbl.querySelectorAll('thead tr:not(.cf) th')];
+  if(!bar.length||!heads.length)return;
+  const cv=lebarTetap.cv||(lebarTetap.cv=document.createElement('canvas').getContext('2d')),
+    font=el=>{const c=getComputedStyle(el);return c.fontStyle+' '+c.fontWeight+' '+c.fontSize+' '+c.fontFamily},
+    td0=bar[0].cells[0],cs=getComputedStyle(td0),fTd=font(td0),fTh=font(heads[0]),
+    pad=(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0),
+    ukur=(s,f)=>{cv.font=f;return cv.measureText(String(s??'')).width};
+  const lebar=heads.map(th=>Math.max(96,Math.ceil(ukur(th.textContent.trim().toUpperCase(),fTh)*1.12+28)));
+  bar.forEach(tr=>[...tr.cells].forEach((td,i)=>{if(i>=lebar.length)return;
+    let m=0;[...td.childNodes].forEach(n=>{if(n.nodeType===1&&/^(INPUT|BUTTON)$/.test(n.tagName))return;m=Math.max(m,ukur(String(n.textContent||'').trim(),fTd))});
+    m=m*1.05+(td.querySelector('.pil')?32:0)+(td.querySelector('.bdg')?22:0);
+    lebar[i]=Math.max(lebar[i],Math.ceil(m+pad+14))}));
+  tbl.querySelectorAll('colgroup').forEach(c=>c.remove());
+  const cg=document.createElement('colgroup');cg.innerHTML=lebar.map(w=>`<col style="width:${Math.min(w,900)}px">`).join('');
+  tbl.insertBefore(cg,tbl.firstChild);
+  tbl.style.tableLayout='fixed';tbl.style.minWidth='100%';
+  tbl.style.width=lebar.reduce((x,y)=>x+Math.min(y,900),0)+'px'}
 function bayarInit(){
   const r=$('rows');if(!r)return;rgTutup();
   const data=[...r.querySelectorAll('tr[data-id]')];
@@ -1099,7 +1122,7 @@ function kpIsi(){const semua=$('kp_semua').checked,n='style="text-align:right"';
   $('kp_jumlah').textContent=PT.data?KP.data.filter(c=>c.sisa>0.009).length:'...';
   const baris=KP.data.map((c,i)=>semua||c.sisa>0.009?`<tr data-i="${i}" data-k="${esc(c.k)}"><td><input type="checkbox" class="pil" title="Pilih baris" aria-label="Pilih baris"><span class="dl-no">${esc(c.nama)}</span></td><td ${n}>${money(c.total)}</td><td ${n}>${money(c.dibayar)}</td><td ${n}><b>${money(c.sisa)}</b></td><td style="text-align:center">${c.belum}</td><td style="text-align:center">${c.tertua?kpUmur(c.tertua)+' hari':'-'}</td></tr>`:'').join('');
   $('kp_rows').innerHTML=(baris?`<tr id="kp_kosong" style="display:none"><td class="empty" colspan="6">Tidak ada pelanggan yang cocok dengan filter.</td></tr>`+baris:`<tr><td class="empty" colspan="6">${PT.data?'Tidak ada piutang.':'Sedang mengambil data...'}</td></tr>`);
-  kpFilter(true);kpPilih(KP.data.some(c=>String(c.k)===KP_SEL)&&document.querySelector(`#kp_rows tr[data-k="${CSS.escape(KP_SEL)}"]`)?KP_SEL:'')}
+  kpFilter(true);kpPilih(KP.data.some(c=>String(c.k)===KP_SEL)&&document.querySelector(`#kp_rows tr[data-k="${CSS.escape(KP_SEL)}"]`)?KP_SEL:'');lebarTetap($('kp_rows'))}
 function kpFilter(tetap){
   const g=id=>{const e=$(id);return e?e.value.trim():''};
   const F=Object.assign(KP_FLT,{pel:g('kf_pel')});
