@@ -182,7 +182,7 @@ function susun(d){
       b={judul:'Surat Jalan per Status',kol:['No','Status','Jml SJ','Porsi'],tengah:[0,2,3],angka:[],baris:nomor(st.map(([k,x])=>[k,x.length,pct(x.length,a.length)])),kaki:['','JUMLAH',a.length,a.length?'100%':'-']};
       grafik=gTop(st.map(([k,x])=>({l:k,v:x.length})),'Surat Jalan per Status','SJ')}
     else if(t==='mx'){judul='Laporan Surat Jalan Pelanggan per Bulan';b=matriks(a,'tanggal','customer_name',x=>x.length,'Jumlah Surat Jalan Pelanggan per Bulan');grafik=gTop(b._baris.map(r=>({l:r.k,v:r.tot})),'Pelanggan Teratas','SJ')}
-    else{b={judul:'Rincian Surat Jalan',kol:['No','No. SJ','Tanggal','Pelanggan','No. SJ Pelanggan','PO','Sopir','Status'],tengah:[0,1,2,7],angka:[],
+    else{b={judul:'Rincian Surat Jalan',kol:['No','No. SJ','Tanggal','Pelanggan','No. SJ Pelanggan','PO','Sopir','Status'],tengah:[0,1,2,4,5,6,7],angka:[],
       baris:nomor([...a].sort((p,q)=>String(p.tanggal).slice(0,10).localeCompare(String(q.tanggal).slice(0,10))||String(p.delivery_no).localeCompare(String(q.delivery_no),'id',{numeric:true})).map(x=>[x.delivery_no,pTgl(x.tanggal),x.customer_name,x.sj_customer||'-',x.customer_po||'-',x.driver_name||'-',dLabel(x.status)]))}}
 
   }else{ // nota
