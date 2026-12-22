@@ -101,8 +101,13 @@ function geser(n){
   o[sel].scrollIntoView({block:'nearest'});
 }
 
+/* Halaman yang tetap memakai filter biasa (kotak ketik "Filter"), tanpa panel pilihan. */
+var HALAMAN_BIASA={deliveries:1,invoices:1};
+function halaman(){var b=document.querySelector('.nav button.active');return b?(b.getAttribute('data-page')||''):''}
+
 function pasang(inp){
   if(inp.dataset.kb||inp.tagName!=='INPUT'||inp.readOnly)return;
+  if(HALAMAN_BIASA[halaman()])return;
   var t=(inp.getAttribute('type')||'text').toLowerCase();if(t!=='text')return;
   inp.dataset.kb='1';inp.classList.add('kb-in');inp.placeholder='Pilih...';inp.autocomplete='off';
   inp.readOnly=true; // diketik lewat kotak pencarian di dalam panel
