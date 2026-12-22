@@ -758,7 +758,7 @@ const IKON_MATA='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" str
 let PAY_SEL=new Set(),PAY_FLT={},PAY_PG={page:1,size:0},RG={y:0,m:0};
 const IKON_MUAT='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
 function toolbarList(page){
-  if(page!=='payments')return `${page==='deliveries'?'<div id="sj_kartu" class="sj-kartu"></div>':''}<div class="toolbar"><input id="q" placeholder="Cari data..." oninput="filterRows()"><button class="alt" onclick="segarkan();listPage('${page}')">Muat ulang</button></div>`;
+  if(page!=='payments')return `<div class="toolbar"><input id="q" placeholder="Cari data..." oninput="filterRows()"><button class="alt" onclick="segarkan();listPage('${page}')">Muat ulang</button></div>`;
   return `<div class="toolbar byr-bar"><input id="q" type="hidden"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="muatUlangBayar()">${IKON_MUAT}</button>`+
     `<button class="alt" id="bb_lihat" title="Lihat rincian pembayaran" aria-label="Lihat rincian pembayaran" onclick="lihatBukti(this)" disabled>${IKON_MATA}</button>`+
     `<button class="alt" id="bb_edit" onclick="editBayar(this)" disabled>Edit</button><button class="danger" id="bb_batal" onclick="hapusBayar(this)" disabled>Hapus</button><button class="alt" id="bb_reset" title="Hapus semua filter dan pilihan baris" onclick="resetBayar()">Reset</button>`+
@@ -1393,7 +1393,7 @@ try{const rows=dSort(await api('webList',TOKEN,SHEETS[page]));DOC_TG={tga:'',tgz
 if(page==='deliveries')muatSJ(rows);
 const tgTh='<th class="cf-tg"><div class="rg"><textarea class="cf-in" id="f_tg" rows="2" readonly placeholder="Semua tanggal" aria-label="Filter Tanggal" onclick="rgBuka()"></textarea><button type="button" class="rg-x" id="f_tgx" title="Hapus filter tanggal" aria-label="Hapus filter tanggal" onclick="rgHapus()">×</button></div></th>';
 $('content').innerHTML=header(cfg.title,'<span id="dCount"></span>',cfg.add)+`<div class="panel dl">
-<div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="segarkan();listDocs('${page}')">${IKON_MUAT}</button>${aksiNota(page)}<button class="alt" id="bb_reset" title="Hapus semua filter" onclick="dReset('${page}')">Reset</button></div>
+${page==='deliveries'?'<div id="sj_kartu" class="sj-kartu"></div>':''}<div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="segarkan();listDocs('${page}')">${IKON_MUAT}</button>${aksiNota(page)}<button class="alt" id="bb_reset" title="Hapus semua filter" onclick="dReset('${page}')">Reset</button></div>
 <div class="tablewrap"><table class="dl-table dl-inv${page==='deliveries'?' dl-srt':''}">${page==='invoices'?'<colgroup><col style="width:42px"><col style="width:112px"><col style="width:136px"><col style="width:112px"><col><col style="width:140px"><col style="width:104px"></colgroup>':'<colgroup><col style="width:42px"><col style="width:116px"><col style="width:112px"><col><col style="width:110px"><col style="width:130px"><col style="width:120px"><col style="width:112px"></colgroup>'}<thead><tr><th class="ck"></th>${cfg.labels.map(l=>`<th>${l}</th>`).join('')}</tr>
 <tr class="cf"><th class="ck"><input type="checkbox" id="nt_all" aria-label="Pilih semua baris di halaman ini" onchange="notaSemua(this.checked)"></th>${cfg.cols.map((k,i)=>k==='tanggal'?tgTh:`<th><input class="cf-in" id="df_${k}" placeholder="Filter" autocomplete="off" aria-label="Filter ${cfg.labels[i]}" oninput="dChange('${page}')"></th>`).join('')}</tr></thead><tbody id="dRows"></tbody></table></div>
 <div class="dl-pager" id="dPager"></div></div>`;rgTampil();dChange(page);
@@ -1436,8 +1436,9 @@ function notaTombol(){const c=$('nt_cetak');if(!c)return;const e=$('nt_edit'),h=
 /* 4 kartu ringkasan Surat Jalan: dihitung dari semua data, tidak ikut filter. */
 function kartuSJ(){const k=$('sj_kartu');if(!k)return;
   const rows=(DOCSTATE.deliveries&&DOCSTATE.deliveries.rows)||[],bln=dISO(new Date()).slice(0,7),st=r=>String(r.status||'').toUpperCase().trim();
-  k.innerHTML=[['Total Surat Jalan',rows.length,'#2858c7'],['Bulan Ini',rows.filter(r=>dDate(r).slice(0,7)===bln).length,'#0f8a6a'],['Draft (belum diinvoice)',rows.filter(r=>st(r)==='DRAFT').length,'#b7791f'],['Sudah Diinvoice',rows.filter(r=>st(r)==='INVOICED').length,'#6b46c1']]
-  .map(x=>`<div style="border-left-color:${x[2]}"><small>${x[0]}</small><b style="color:${x[2]}">${x[1].toLocaleString('id-ID')}</b></div>`).join('')}
+  const n=f=>rows.filter(f).length;
+  k.innerHTML=[['Total Surat Jalan',rows.length,'tercatat'],['Bulan Ini',n(r=>dDate(r).slice(0,7)===bln),'bertanggal bulan ini'],['Draft',n(r=>st(r)==='DRAFT'),'belum diinvoice'],['Sudah Diinvoice',n(r=>st(r)==='INVOICED'),'sudah masuk Nota']]
+  .map(x=>`<div><small>${x[0]}</small><b>${x[1].toLocaleString('id-ID')}</b><span>${x[2]}</span></div>`).join('')}
 function notaPilih(id,on){on?NOTA_PILIH.add(id):NOTA_PILIH.delete(id);notaTombol()}
 function notaSemua(on){document.querySelectorAll('#dRows .nt-ck').forEach(x=>{x.checked=on;on?NOTA_PILIH.add(x.dataset.id):NOTA_PILIH.delete(x.dataset.id)});notaTombol()}
 function notaEditPilih(btn){const r=notaBaris()[0];if(!r)return;const why=dCan(r,PILIH_HAL);if(why){alert(why);return}editDoc(btn)}
