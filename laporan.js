@@ -241,7 +241,7 @@ renderReports=d0=>{
   $('reportResult').innerHTML=(nol?`<div class="lp-awas">⚠ <b>${nol} nota bernilai Rp 0</b>, kemungkinan harganya belum diisi. Periksa sebelum laporan diserahkan.</div>`:'')+
   htmlKartu(LAP.kartu)+
   `<div class="lp-gulir"><div class="lp" id="lp_kertas"><div class="lp-kop"><b>${esc(CO.nama||'CV. MERDEKA JAYA')}</b>${esc(CO.alamat||'')}${CO.telp?'<br>Telp. '+esc(CO.telp):''}</div>
-  <h2>${LAP.judul}</h2><div class="lp-per">${esc(LAP.periode)}</div>${tabel(LAP.ringkas)}${LAP.isi.map(b=>`<h3>${b.judul}</h3>${tabel(b)}`).join('')}</div></div>`;
+  <h2>${LAP.judul}</h2><div class="lp-per">${esc(LAP.periode)}</div>${LAP.isi.map(b=>`<h3>${b.judul}</h3>${tabel(b)}`).join('')}</div></div>`;
 };
 
 /* Semua data diambil sekali (di latar belakang), lalu disaring di browser: klik laporan langsung tampil. */
@@ -327,7 +327,6 @@ async function simpanPdf(){if(!$('lp_kertas'))return kabar('Laporan belum siap.'
     const tulis=b=>{pdf.autoTable({startY:y,head:[b.kol],body:b.baris.length?b.baris:[[{content:'Tidak ada data.',colSpan:b.kol.length}]],foot:b.kaki&&b.baris.length?[lebarJumlah(b.kaki)?[{content:'JUMLAH',colSpan:lebarJumlah(b.kaki),styles:{halign:'center'}},...b.kaki.slice(lebarJumlah(b.kaki))]:b.kaki]:undefined,showFoot:'lastPage',theme:'grid',margin:{left:12,right:12,bottom:14},
       styles:{fontSize:b.kol.length>9?6.5:b.kol.length>7?7:8,cellPadding:1.4,textColor:0,lineColor:80,lineWidth:.15},headStyles:{fillColor:255,halign:'center'},footStyles:{fillColor:255},
       didParseCell:c=>{if(c.section==='head'||c.cell.colSpan>1)return;if(b.besar){Object.assign(c.cell.styles,{halign:'center',fontStyle:'bold',fontSize:16});return}const i=c.column.index;if(b.angka.includes(i))c.cell.styles.halign='right';else if((b.tengah||[]).includes(i))c.cell.styles.halign='center'}});y=pdf.lastAutoTable.finalY};
-    tulis(L.ringkas);
     L.isi.forEach(b=>{if(y>260){pdf.addPage();y=10}pdf.setFont('helvetica','bold').setFontSize(10);pdf.text(b.judul,12,y+8);y+=10;tulis(b)});
     const hal=pdf.getNumberOfPages();for(let i=1;i<=hal;i++){pdf.setPage(i);pdf.setFontSize(8);pdf.text(`Dicetak ${pTgl(dISO(new Date()))} · Halaman ${i} dari ${hal}`,198,291,{align:'right'})}
     pdf.save(`${L.judul.replace(/ /g,'_')}_${dISO(new Date())}.pdf`);
