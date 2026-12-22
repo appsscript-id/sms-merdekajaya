@@ -131,9 +131,10 @@ window.addEventListener('resize',tutup);
 function mulai(){
   pindai(document.body);
   var tunggu=false;
-  new MutationObserver(function(ms){
+  new MutationObserver(function(){
     if(tunggu)return;tunggu=true;
-    requestAnimationFrame(function(){tunggu=false;ms.forEach(function(m){m.addedNodes.forEach(pindai)})});
+    // pindai seluruh halaman, supaya isi yang muncul saat menunggu tidak terlewat
+    requestAnimationFrame(function(){tunggu=false;pindai(document.body)});
   }).observe(document.body,{childList:true,subtree:true});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mulai);else mulai();
