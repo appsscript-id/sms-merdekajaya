@@ -49,9 +49,13 @@
 .dl-inv td:nth-child(6){text-align:right}
 .dl-inv .cf-in,.dl-inv select.cf-in{min-width:0}
 .dl-inv .ck,.dl-inv thead tr.cf th.ck{text-align:center}
+.dl-inv.dl-srt{min-width:1000px}
+.dl-inv.dl-srt td{white-space:normal;overflow-wrap:anywhere}
+.dl-inv.dl-srt td:nth-child(n+4):nth-child(-n+7){text-align:left}
+.dl-inv.dl-srt td:nth-child(8){text-align:center}
 .dl-inv .ck input{width:16px;height:16px;margin:0;padding:0;cursor:pointer;vertical-align:middle}
-#nt_cetak,#nt_edit,#nt_hapus{padding:9px 16px;font-size:13px;margin:0}
-#nt_cetak:disabled,#nt_edit:disabled,#nt_hapus:disabled{opacity:.4;cursor:not-allowed}
+#nt_cetak,#nt_edit,#nt_aktif,#nt_hapus{padding:9px 16px;font-size:13px;margin:0}
+#nt_cetak:disabled,#nt_edit:disabled,#nt_hapus:disabled,#nt_aktif:disabled{opacity:.4;cursor:not-allowed}
 .dl-sj{white-space:normal;min-width:110px}
 /* Judul kolom di tengah: daftar, form, laporan, dan cetakan */
 th,.dl-table th,#printBody table.pi th{text-align:center}
