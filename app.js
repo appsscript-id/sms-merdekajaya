@@ -261,7 +261,7 @@ function simpanCepat(o){
   tandaiLama();
   if(lama)isiCache(key,o.ubah(lama.map(r=>Object.assign({},r))));
   if(o.lain)o.lain();
-  listPage(o.page);kabar('Menyimpan '+o.nama+'... jangan tutup halaman ini.');
+  listPage(o.page);kabar((o.pesan&&o.pesan.proses)||'Menyimpan '+o.nama+'... jangan tutup halaman ini.');
   o.kirim(token).then(r=>{
     if(pend)MENYIMPAN.delete(pend);if(token!==TOKEN)return;
     if(o.tukar){const t=rows=>(rows||[]).forEach(x=>{if(String(x[o.idf])===o.tmp){x[o.idf]=r[o.idf]||r.id;if(o.noF&&r[o.noF])x[o.noF]=r[o.noF]}});
@@ -269,13 +269,13 @@ function simpanCepat(o){
       if(o.sukses)o.sukses(r);
       if(store('mj_page')===o.page&&DOCSTATE[o.page]&&$('dRows'))dRender(o.page)}
     else if(o.sukses)o.sukses(r);
-    tandaiLama();siapkanData();kabar(o.nama+' tersimpan.');
+    tandaiLama();siapkanData();kabar((o.pesan&&o.pesan.selesai)||o.nama+' tersimpan.');
   }).catch(e=>{
     if(pend)MENYIMPAN.delete(pend);if(token!==TOKEN)return;
     tandaiLama();if(lama)isiCache(key,lama);if(o.urung)o.urung();
     if(DOCSTATE[o.page]&&lama)DOCSTATE[o.page].rows=lama;
     if(store('mj_page')===o.page)listPage(o.page);
-    kabar('GAGAL menyimpan '+o.nama+': '+e.message+' ',o.buka);
+    kabar(((o.pesan&&o.pesan.gagal)||'GAGAL menyimpan '+o.nama+': ')+e.message+' ',o.buka);
   });
 }
 function pulihkanSJ(sn){
@@ -849,7 +849,7 @@ function payTandai(){
   const admin=!sedang&&!!USER&&USER.role==='ADMIN',bisa=pilih.filter(t=>t.dataset.st==='POSTED').length;
   b.forEach(x=>{x.dataset.id=tr?tr.dataset.id:'';x.dataset.cust=tr?tr.dataset.cust:''});
   b[0].disabled=!tr||sedang;b[1].disabled=!tr||!admin||!bisa;b[2].disabled=!admin||!bisa;
-  $('bb_info').textContent=!pilih.length?'Centang kotak di kiri No. Bukti untuk memilih baris.':sedang?'Menyimpan...':pilih.length>1?pilih.length+' baris dipilih':tr.cells[0].textContent.trim()+(tr.dataset.st!=='POSTED'?' · sudah dibatalkan':admin?'':' · edit dan hapus hanya untuk admin')}
+  $('bb_info').textContent=!pilih.length?'Centang kotak di kiri No. Bukti untuk memilih baris.':sedang?'Menyimpan...':pilih.length>1?pilih.length+' baris dipilih':tr.cells[0].textContent.trim()+(tr.dataset.st!=='POSTED'?' · sudah dihapus':admin?'':' · edit dan hapus hanya untuk admin')}
 // Lebar kolom mengikuti isi terpanjang di SEMUA baris (termasuk yang disembunyikan filter/halaman),
 // dihitung sekali setelah data tampil. Jadi tabel tidak berubah ukuran saat filter diketik.
 // Bila lebih lebar dari layar, tabel bisa digeser ke kiri/kanan.
@@ -933,9 +933,9 @@ function pBukti(p,co,memuat){
   .pr-bawah{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-start;margin-top:28px}.pr-ket{flex:1 1 220px;line-height:1.5}.pr-ket p{margin:0 0 10px}.pr-total{flex:0 1 340px;margin:0 1px 0 auto;font-size:12px;border:1px solid #000;break-inside:avoid}.pr-total div{display:flex;justify-content:space-between;gap:12px;padding:4px 10px}.pr-total div:first-child{padding-top:7px}.pr-total .tot{border-top:1px solid #000;margin-top:3px;padding:7px 10px;font-size:14px;font-weight:bold}.pr-akhir{break-inside:avoid}
   @media screen and (max-width:600px){.pr-kol{grid-template-columns:1fr!important}}</style>
   <div class="pr"><div class="pk"><b>${esc(c.nama)}</b>${esc(c.alamat||'')}<br>${c.telp?'Telp. '+esc(c.telp):''}${c.npwp?' &nbsp; NPWP: '+esc(c.npwp):''}</div>
-  <div class="pt">RINCIAN PEMBAYARAN${batal?' (DIBATALKAN)':''}</div>
+  <div class="pt">RINCIAN PEMBAYARAN${batal?' (DIHAPUS)':''}</div>
   <div class="pinfo"><table>${pRow('No. Bukti',p.no_bukti||p.payment_id)}${pRow('Tanggal',pTgl(p.tanggal_bayar))}${pRow('Metode',p.metode)}${pRow('Referensi',p.referensi_bukti)}</table><table><tr><td>Diterima dari</td></tr><tr><td><b>${esc(p.nama_customer)}</b></td></tr>${nota.length?`<tr><td>Jumlah nota: ${nota.length}</td></tr>`:''}</table></div>
-  ${nota.length?`<div class="pr-kol" style="grid-template-columns:repeat(${kolom},minmax(0,1fr))">${tabel}</div>`:`<p>${memuat?'Memuat daftar nota...':'Rincian nota sudah dilepas karena pembayaran dibatalkan.'}</p>`}
+  ${nota.length?`<div class="pr-kol" style="grid-template-columns:repeat(${kolom},minmax(0,1fr))">${tabel}</div>`:`<p>${memuat?'Memuat daftar nota...':'Rincian nota sudah dilepas karena pembayaran dihapus.'}</p>`}
   <div class="pr-akhir pr-bawah"><div class="pr-total" style="order:2">${nota.length?baris('Total nota dibayar',total):''}${pot.map(x=>baris(esc(x[0]),x[1])).join('')}${baris('UANG DITERIMA',p.nominal,'tot')}</div>
   <div class="pr-ket" style="order:1"><p>Terbilang: <i>${esc(pTerbilang(p.nominal))}</i></p>
   ${p.keterangan_potongan?`<p>Keterangan potongan: ${esc(p.keterangan_potongan)}</p>`:''}</div></div></div>`;
@@ -1000,8 +1000,8 @@ async function batalBayar(btn){
   const id=btn.dataset.id,row=PAY_ROWS.find(x=>String(x.payment_id)===id);if(!row)return;
   const riwayat=(BUKTI.gen===GEN&&BUKTI.data)||(PT.data&&PT.data.riwayat)||[],h=riwayat.find(x=>String(x.payment_id)===id);
   const nota=((h&&h.allocations)||[]).map(a=>a.invoice_no),daftar=nota.slice(0,10).join(', ')+(nota.length>10?' dan '+(nota.length-10)+' lainnya':'');
-  if(!await konfirmasi('Batalkan pembayaran '+row.nama_customer+' sebesar '+money(row.nominal)+(daftar?' untuk nota '+daftar:'')+'? Nota yang dibayar kembali menjadi tagihan.'))return;
-  simpanCepat({sheet:'Payments',page:'payments',idf:'payment_id',pend:id,nama:'pembatalan pembayaran',
+  if(!await konfirmasi('Hapus pembayaran '+row.nama_customer+' sebesar '+money(row.nominal)+(daftar?' untuk nota '+daftar:'')+'? Nota yang dibayar kembali menjadi tagihan.'))return;
+  simpanCepat({sheet:'Payments',page:'payments',idf:'payment_id',pend:id,nama:'pembayaran',pesan:{proses:'Menghapus pembayaran... jangan tutup halaman ini.',selesai:'Pembayaran terhapus.',gagal:'GAGAL menghapus pembayaran: '},
    sukses:()=>{if(store('mj_page')==='payments'&&PL_TAB==='riwayat')listPage('payments')},
    ubah:rows=>rows.map(r=>String(r.payment_id)===id?Object.assign(r,{status:'BATAL'}):r),
    kirim:t=>send('webBatalPembayaran',t,id),
@@ -1015,7 +1015,7 @@ async function hapusBayar(btn){
   if(!await konfirmasi('Hapus '+ids.length+' pembayaran senilai '+money(total)+'? Nota yang dibayar kembali menjadi tagihan.'))return;
   const lepas=()=>ids.forEach(id=>MENYIMPAN.delete(id));let jadi=0;
   ids.forEach(id=>MENYIMPAN.add(id));PAY_SEL.clear();
-  simpanCepat({sheet:'Payments',page:'payments',idf:'payment_id',nama:'penghapusan '+ids.length+' pembayaran',
+  simpanCepat({sheet:'Payments',page:'payments',idf:'payment_id',nama:'pembayaran',pesan:{proses:'Menghapus '+ids.length+' pembayaran... jangan tutup halaman ini.',selesai:ids.length+' pembayaran terhapus.',gagal:'GAGAL menghapus pembayaran: '},
    sukses:()=>{lepas();if(store('mj_page')==='payments'&&PL_TAB==='riwayat')listPage('payments')},
    ubah:rows=>rows.map(r=>ids.includes(String(r.payment_id))?Object.assign(r,{status:'BATAL'}):r),
    kirim:async t=>{for(const id of ids){try{await send('webBatalPembayaran',t,id);jadi++}catch(e){throw new Error(jadi+' dari '+ids.length+' sudah terhapus. '+e.message)}}},
@@ -1085,7 +1085,7 @@ function paHitung(){const p=paPilih(),jumlah=a=>a.reduce((s,x)=>s+x.balance,0);
   if(!PA.ada){$('pa_total').textContent='Menghitung...';$('pa_simpan').disabled=true;return}
   $('pa_total').textContent='Ditandai lunas: '+p.length+' nota ('+money(jumlah(p))+') · Tetap piutang: '+(PA.rows.length-p.length)+' nota ('+money(jumlah(PA.rows)-jumlah(p))+')';$('pa_simpan').disabled=!PA.siap||!p.length}
 async function paSimpan(){const pilih=paPilih();if(!PA.siap||!pilih.length||PA.jalan)return;
-  if(!await konfirmasi(pilih.length+' nota akan ditandai LUNAS. Jika keliru, bisa dibatalkan di menu Pembayaran. Lanjutkan?'))return;
+  if(!await konfirmasi(pilih.length+' nota akan ditandai LUNAS. Jika keliru, bisa dihapus di menu Pembayaran. Lanjutkan?'))return;
   // Satu pembayaran per pelanggan per bulan nota, maksimal 25 nota sekali kirim.
   const grup={};pilih.forEach(x=>{const k=x.customer_id+'|'+x.customer_name+'|'+String(x.tanggal).slice(0,7);(grup[k]=grup[k]||[]).push(x)});
   const paket=[];Object.values(grup).forEach(g=>{for(let i=0;i<g.length;i+=25)paket.push(g.slice(i,i+25))});
