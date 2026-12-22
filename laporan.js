@@ -245,11 +245,11 @@ renderReports=d0=>{
 };
 
 /* Semua data diambil sekali (di latar belakang), lalu disaring di browser: klik laporan langsung tampil. */
-const lengkap=()=>!!(PT.data&&PT.data.deliveries);
+const lengkap=()=>!!(PT.data&&PT.data.deliveries&&PT.data.bukti);
 function saring(d){
   const a=$('r_start').value,z=$('r_end').value,c=$('r_customer').value;
   const cocok=kolom=>x=>{const t=String(x[kolom]||'').slice(0,10);return (!c||String(x.customer_id||'')===c)&&(!a||(t&&t>=a))&&(!z||(t&&t<=z))};
-  const bukti={};(d.riwayat||[]).forEach(p=>{if(p.no_bukti)bukti[p.payment_id]=p.no_bukti});
+  const bukti=Object.assign({},d.bukti||{});(d.riwayat||[]).forEach(p=>{if(p.no_bukti&&!bukti[p.payment_id])bukti[p.payment_id]=p.no_bukti});
   const pel=(BOOT.customers||[]).find(x=>String(x.customer_id)===c);
   return {filters:{start_date:a,end_date:z,customer_id:c,customer_name:pel?pel.nama:''},
     invoices:d.invoices.filter(cocok('tanggal')),payments:d.payments.filter(cocok('tanggal_bayar')).map(x=>x.no_bukti?x:Object.assign({},x,{no_bukti:bukti[x.payment_id]||''})),deliveries:d.deliveries.filter(cocok('tanggal'))};
