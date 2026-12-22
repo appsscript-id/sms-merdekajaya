@@ -308,7 +308,7 @@ function formPelanggan(c){
     <section><div class="fp-judul"><h2>Identitas</h2><p>Nama dan nomor pajak pelanggan.</p></div>
       <div class="fp-isian">${isi('m_name','Nama pelanggan *','Contoh: Toko Sumber Rejeki','dua','required',c.nama,'<small class="fp-dup" id="m_dup" role="alert"></small>')}${isi('m_npwp','NPWP','Boleh dikosongkan','dua','inputmode="numeric"',c.npwp)}</div></section>
     <section><div class="fp-judul"><h2>Alamat</h2><p>Tujuan pengiriman pelanggan.</p></div>
-      <div class="fp-isian">${isi('m_address','Alamat','Nama jalan dan nomor','penuh','',c.alamat)}${isi('m_kel','Kelurahan','Nama kelurahan','','',c.kelurahan)}${isi('m_kec','Kecamatan','Nama kecamatan','','',c.kecamatan)}${isi('m_city','Kota / Kabupaten','Nama kota','','',c.kota)}${isi('m_prov','Provinsi','Contoh: Jawa Timur','','',c.provinsi)}</div></section>
+      <div class="fp-isian">${isi('m_address','Alamat','Nama jalan dan nomor','penuh','',c.alamat)}${isi('m_kel','Kelurahan','Nama kelurahan','','',c.kelurahan)}${isi('m_kec','Kecamatan','Nama kecamatan','','',c.kecamatan)}${isi('m_city','Kota / Kabupaten','Nama kota','','',c.kota)}${isi('m_prov','Provinsi','Contoh: Jawa Timur','','',c.provinsi)}${isi('m_pos','Kode Pos','Contoh: 61111','','inputmode="numeric" maxlength="5"',c.kodepos)}</div></section>
     <section><div class="fp-judul"><h2>Kontak</h2><p>Orang yang bisa dihubungi untuk pengiriman atau penagihan.</p></div>
       <div class="fp-isian">${isi('m_kontak','Nama kontak','Nama orang yang dihubungi','','',c.nama_kontak)}${isi('m_telp','Nomor telepon / HP','Contoh: 081234567890','','inputmode="tel"',c.no_telp)}</div></section>
     <div class="fp-kaki"><div id="formMsg" class="error" role="alert"></div><button class="alt" onclick="listPage('customers')">Batal</button><button id="saveMaster" onclick="${edit?`simpanPelanggan('${esc(c.customer_id)}')`:`saveMaster('customer')`}">${edit?'Simpan perubahan':'Simpan pelanggan'}</button></div>
@@ -321,7 +321,7 @@ function pratinjauPelanggan(){
   const v=id=>$(id).value.trim(),nama=v('m_name'),kartu=document.querySelector('.fp-kartu');
   $('fp_nama').textContent=nama||'Pelanggan baru';
   $('fp_inisial').textContent=nama?nama.split(/\s+/).slice(0,2).map(k=>k[0]).join('').toUpperCase():'+';
-  $('fp_alamat').textContent=['m_address','m_kel','m_kec','m_city','m_prov'].map(v).filter(Boolean).join(', ')||'Alamat akan tampil di sini';
+  $('fp_alamat').textContent=['m_address','m_kel','m_kec','m_city','m_prov','m_pos'].map(v).filter(Boolean).join(', ')||'Alamat akan tampil di sini';
   $('m_dup').textContent=pelMasalah(nama,kartu?kartu.dataset.id:'');
   $('formMsg').textContent='';
 }
@@ -329,12 +329,13 @@ function pratinjauPelanggan(){
 function simpanPelanggan(id){
   id=String(id||'');
   const v=k=>$(k).value.trim().replace(/\s+/g,' '),msg=t=>{$('formMsg').textContent=t};
-  const rec={nama:v('m_name'),alamat:v('m_address'),kelurahan:v('m_kel'),kecamatan:v('m_kec'),kel_kec:[v('m_kel'),v('m_kec')].filter(Boolean).join(', '),kota:v('m_city'),provinsi:v('m_prov'),npwp:v('m_npwp'),nama_kontak:v('m_kontak'),no_telp:v('m_telp')};
+  const rec={nama:v('m_name'),alamat:v('m_address'),kelurahan:v('m_kel'),kecamatan:v('m_kec'),kel_kec:[v('m_kel'),v('m_kec')].filter(Boolean).join(', '),kota:v('m_city'),provinsi:v('m_prov'),kodepos:v('m_pos'),npwp:v('m_npwp'),nama_kontak:v('m_kontak'),no_telp:v('m_telp')};
   if(!rec.nama)return msg('Nama wajib diisi.');
   const kembar=pelMasalah(rec.nama,id);if(kembar){$('m_dup').textContent=kembar;return msg('Nama pelanggan sudah dipakai.')}
   if(Object.entries(rec).some(([k,x])=>k!=='no_telp'&&/^[=+@]/.test(x)))return msg('Isian tidak boleh diawali tanda = + atau @.');
+  if(rec.kodepos&&!/^[0-9]{5}$/.test(rec.kodepos))return msg('Kode pos harus 5 angka.');
   if(rec.no_telp&&!/^[0-9+()\-\s\/.,;]+$/.test(rec.no_telp))return msg('Nomor telepon hanya boleh berisi angka dan tanda + - ( ) / , ;');
-  const sn={};['m_name','m_address','m_kel','m_kec','m_city','m_prov','m_npwp','m_kontak','m_telp'].forEach(i=>sn[i]=$(i).value);
+  const sn={};['m_name','m_address','m_kel','m_kec','m_city','m_prov','m_pos','m_npwp','m_kontak','m_telp'].forEach(i=>sn[i]=$(i).value);
   const pulih=lama=>{formPelanggan(lama);Object.keys(sn).forEach(i=>{if($(i))$(i).value=sn[i]});pratinjauPelanggan()};
   if(!id){const tmp='TMP-'+Date.now();
     return simpanCepat({sheet:'Customers',page:'customers',idf:'customer_id',tmp,pend:tmp,tukar:true,nama:'pelanggan '+rec.nama,
@@ -1648,29 +1649,24 @@ function plPiutang(){const d=PT.data;if(!d)return null;const m=new Map();
 async function listPelanggan(){$('content').innerHTML='<div class="muted">Mengambil data...</div>';
   try{const rows=await api('webList',TOKEN,SHEETS.customers);if(store('mj_page')!=='customers')return;
     const f=(k,nama)=>`<th><input class="cf-in" id="pl_f_${k}" placeholder="Filter" autocomplete="off" aria-label="Filter ${nama}" oninput="plSaring()"></th>`;
-    $('content').innerHTML=`<i class="bayar-mark" hidden></i><style>#content table:has(#pl_rows){table-layout:fixed;min-width:1560px}
-#content table:has(#pl_rows) th:nth-child(1){width:14%}#content table:has(#pl_rows) th:nth-child(2){width:10%}#content table:has(#pl_rows) th:nth-child(3){width:14%}
-#content table:has(#pl_rows) th:nth-child(4){width:8%}#content table:has(#pl_rows) th:nth-child(5){width:8%}#content table:has(#pl_rows) th:nth-child(6){width:7%}
-#content table:has(#pl_rows) th:nth-child(7){width:8%}#content table:has(#pl_rows) th:nth-child(8){width:11%}#content table:has(#pl_rows) th:nth-child(9){width:6%}
-#content table:has(#pl_rows) th:nth-child(10){width:9%}#content table:has(#pl_rows) th:nth-child(11){width:5%}
+    $('content').innerHTML=`<i class="bayar-mark" hidden></i><style>#content table:has(#pl_rows){table-layout:fixed;min-width:1280px}
+#content table:has(#pl_rows) th:nth-child(1){width:16%}#content table:has(#pl_rows) th:nth-child(2){width:11%}#content table:has(#pl_rows) th:nth-child(3){width:17%}#content table:has(#pl_rows) th:nth-child(4){width:10%}#content table:has(#pl_rows) th:nth-child(5){width:10%}#content table:has(#pl_rows) th:nth-child(6){width:9%}#content table:has(#pl_rows) th:nth-child(7){width:9%}#content table:has(#pl_rows) th:nth-child(8){width:12%}#content table:has(#pl_rows) th:nth-child(9){width:6%}
 html body #content table:has(#pl_rows) thead tr:not(.cf) th{height:44px;padding-top:0!important;padding-bottom:0!important;white-space:nowrap!important;line-height:1.2;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
 #content table:has(#pl_rows) tbody td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:46px}
-#content table:has(#pl_rows) tbody td:nth-child(9){text-align:center}#content table:has(#pl_rows) tbody td:nth-child(10){text-align:right}
 #pl_rows .pl-nol{color:var(--muted)}#pl_rows .pl-sisa{font-weight:700;color:var(--red)}
 #pl_rows tr:hover td{background:#f6f9ff}</style>`+
     header('Data Pelanggan','<span id="pl_info"></span>',`<button onclick="masterForm('customer')">+ Tambah Pelanggan</button>`)+
     `<div class="metrics"><div class="metric"><small>Pelanggan aktif</small><strong id="pl_total"></strong></div><div class="metric"><small>Nonaktif</small><strong id="pl_non"></strong></div></div>
     <div class="panel"><div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="plMuatUlang()">${IKON_MUAT}</button><button class="alt" id="pl_edit" onclick="plEdit()" disabled>Edit</button><button class="danger" id="pl_stat" onclick="plStatus()" disabled>Nonaktifkan</button><button class="alt" id="bb_reset" title="Hapus semua filter dan pilihan baris" onclick="plReset()">Reset</button><span class="muted" id="bb_info"></span><span class="kp-kanan"><span class="muted" id="bb_hit"></span></span></div>
-    <div class="tablewrap"><table><thead><tr><th>Nama</th><th>NPWP</th><th>Alamat</th><th>Kelurahan</th><th>Kecamatan</th><th>Kota</th><th>Provinsi</th><th>Kontak</th><th title="Jumlah nota yang belum lunas">Belum Lunas</th><th>Sisa Piutang</th><th>Status</th></tr>
-    <tr class="cf">${f('nama','Nama')}${f('npwp','NPWP')}${f('alamat','Alamat')}${f('kelurahan','Kelurahan')}${f('kecamatan','Kecamatan')}${f('kota','Kota')}${f('provinsi','Provinsi')}${f('kontak','Kontak')}<th></th>${f('sisa','Sisa Piutang')}<th><select class="cf-in" id="pl_f_status" aria-label="Filter Status" onchange="plSaring()"></select></th></tr></thead><tbody id="pl_rows"></tbody></table></div>
+    <div class="tablewrap"><table><thead><tr><th>Nama</th><th>NPWP</th><th>Alamat</th><th>Kelurahan</th><th>Kecamatan</th><th>Kota</th><th>Provinsi</th><th>Kontak</th><th>Status</th></tr>
+    <tr class="cf">${f('nama','Nama')}${f('npwp','NPWP')}${f('alamat','Alamat')}${f('kelurahan','Kelurahan')}${f('kecamatan','Kecamatan')}${f('kota','Kota')}${f('provinsi','Provinsi')}${f('kontak','Kontak')}<th><select class="cf-in" id="pl_f_status" aria-label="Filter Status" onchange="plSaring()"></select></th></tr></thead><tbody id="pl_rows"></tbody></table></div>
     <div class="dl-pager byr-pager" id="pl_pg"></div></div>`;
-    [...PL_TEKS,'sisa'].forEach(k=>{$('pl_f_'+k).value=PL_FLT[k]||''});
+    PL_TEKS.forEach(k=>{$('pl_f_'+k).value=PL_FLT[k]||''});
     const b=$('pl_rows');
     b.onclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;
       if(e.target.classList.contains('pil'))pilihPel(e.target.checked?tr.dataset.id:'');else pilihPel(tr.dataset.id)};
     b.ondblclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr||e.target.classList.contains('pil'))return;pilihPel(tr.dataset.id);plEdit()};
-    plIsi(rows);
-    if(!piutangSegar())piutangAmbil().then(()=>{if($('pl_rows'))plSaring(true)}).catch(()=>{})}
+    plIsi(rows)}
   catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
 function plIsi(rows){PELANGGAN=[...rows].map(r=>Object.assign(r,pelWil(r),{kontak:[r.nama_kontak,r.no_telp].map(x=>String(x??'').trim()).filter(Boolean).join(' ')})).sort((a,b)=>String(a.nama||'').localeCompare(String(b.nama||''),'id'));
   const st=$('pl_f_status');if(st){const pilih=PL_FLT.status||'',nilai=[...new Set(PELANGGAN.map(r=>String(r.status||'').trim()).filter(Boolean))].sort();
@@ -1680,23 +1676,21 @@ function plIsi(rows){PELANGGAN=[...rows].map(r=>Object.assign(r,pelWil(r),{konta
   $('pl_non').textContent=(PELANGGAN.length-aktif.length).toLocaleString('id-ID');
   plSaring(true)}
 function plSaring(tetap){if(!$('pl_rows'))return;
-  [...PL_TEKS,'sisa','status'].forEach(c=>{const e=$('pl_f_'+c);if(e)PL_FLT[c]=e.value.trim()});
+  [...PL_TEKS,'status'].forEach(c=>{const e=$('pl_f_'+c);if(e)PL_FLT[c]=e.value.trim()});
   if(tetap!==true)PL_PG.page=1;
-  const F=PL_FLT,pt=plPiutang(),info=r=>pt?(pt.get(plKunci(r))||{n:0,sisa:0}):null;
+  const F=PL_FLT;
   const has=(a,b)=>String(a??'').toLowerCase().includes(b.toLowerCase()),polos=t=>String(t).toLowerCase().replace(/[^0-9a-z]/g,''),f=v=>v.toLocaleString('id-ID');
-  const rows=PELANGGAN.filter(r=>PL_TEKS.every(c=>!F[c]||has(r[c],F[c]))&&(!F.status||String(r.status||'').trim()===F.status)&&
-    (!F.sisa||(!!info(r)&&polos(money(info(r).sisa)).includes(polos(F.sisa)))));
+  const rows=PELANGGAN.filter(r=>PL_TEKS.every(c=>!F[c]||has(r[c],F[c]))&&(!F.status||String(r.status||'').trim()===F.status));
   const s=PL_PG,n=rows.length;s.size=s.size||Number(pref('mj_size'))||10;
   const pages=Math.max(1,Math.ceil(n/s.size));s.page=Math.min(Math.max(1,s.page),pages);
   const awal=(s.page-1)*s.size,td=(v,t)=>`<td title="${esc(t??v??'')}">${v}</td>`;
-  $('pl_rows').innerHTML=rows.slice(awal,awal+s.size).map(r=>{const i=info(r),non=pelNon(r),tel=String(r.no_telp??'').trim(),kn=String(r.nama_kontak??'').trim();
+  $('pl_rows').innerHTML=rows.slice(awal,awal+s.size).map(r=>{const non=pelNon(r),tel=String(r.no_telp??'').trim(),kn=String(r.nama_kontak??'').trim();
     return `<tr data-id="${esc(r.customer_id)}"${non?' class="pl-non"':''}>`+td(`<input type="checkbox" class="pil" title="Pilih baris" aria-label="Pilih baris"><span class="dl-no">${esc(r.nama)}</span>`,r.nama)+td(esc(r.npwp),r.npwp)+td(esc(r.alamat),r.alamat)+td(esc(r.kelurahan),r.kelurahan)+td(esc(r.kecamatan),r.kecamatan)+td(esc(r.kota),r.kota)+td(esc(r.provinsi),r.provinsi)+
       td(kn||tel?esc(kn)+(tel?`<div class="pl-tel">${esc(tel)}</div>`:''):'<span class="pl-nol">-</span>',r.kontak)+
-      (i?td(i.n?i.n:'<span class="pl-nol">-</span>',''):td('…',''))+(i?td(i.sisa>0.009?`<span class="pl-sisa">${money(i.sisa)}</span>`:'<span class="pl-nol">-</span>',''):td('…',''))+
       td(non?'<span class="bdg bdg-gray">Nonaktif</span>':`<span class="bdg bdg-green">${/^AKTIF$/i.test(String(r.status||'').trim())||!r.status?'Aktif':esc(r.status)}</span>`,r.status)+'</tr>'}).join('')||
-    `<tr><td class="empty" colspan="11">${PELANGGAN.length?'Tidak ada pelanggan yang cocok dengan filter.':'Tidak ada data.'}</td></tr>`;
+    `<tr><td class="empty" colspan="9">${PELANGGAN.length?'Tidak ada pelanggan yang cocok dengan filter.':'Tidak ada data.'}</td></tr>`;
   $('pl_pg').innerHTML=`<span>Menampilkan ${n?f(awal+1):0}–${f(Math.min(awal+s.size,n))} dari ${f(n)}</span><div>Baris <select onchange="plSize(this.value)">${[10,25,50,100].map(v=>`<option${v===s.size?' selected':''}>${v}</option>`).join('')}</select><button class="alt" ${s.page<=1?'disabled':''} onclick="plGo(-1)">‹ Sebelumnya</button><span>Hal. ${s.page} / ${pages}</span><button class="alt" ${s.page>=pages?'disabled':''} onclick="plGo(1)">Berikutnya ›</button></div>`;
-  const hit=$('bb_hit');if(hit)hit.textContent=[...PL_TEKS,'sisa','status'].some(c=>F[c])?n+' dari '+PELANGGAN.length+' baris':'';
+  const hit=$('bb_hit');if(hit)hit.textContent=[...PL_TEKS,'status'].some(c=>F[c])?n+' dari '+PELANGGAN.length+' baris':'';
   if($('pl_info'))$('pl_info').textContent=f(PELANGGAN.length)+' data · '+f(n)+' sesuai filter';
   pilihPel(PELANGGAN.some(x=>String(x.customer_id)===PL_SEL)?PL_SEL:'')}
 // Pilihan baris bertahan walau pindah halaman; tombol Edit dan Nonaktifkan mengikuti pelanggan yang dipilih.
@@ -1723,7 +1717,7 @@ async function pelStatus(id,aktif){
     kirim:t=>send('webStatusPelanggan',t,id,aktif)})}
 function plGo(n){PL_PG.page+=n;plSaring(true)}
 function plSize(v){pref('mj_size',v);PL_PG.size=Number(v);PL_PG.page=1;plSaring(true)}
-function plReset(){PL_FLT={};PL_SEL='';PL_PG.page=1;[...PL_TEKS,'sisa'].forEach(c=>{const e=$('pl_f_'+c);if(e)e.value=''});plSaring()}
+function plReset(){PL_FLT={};PL_SEL='';PL_PG.page=1;PL_TEKS.forEach(c=>{const e=$('pl_f_'+c);if(e)e.value=''});plSaring()}
 function plMuatUlang(){segarkan();listPelanggan()}
 
 restoreSession();
