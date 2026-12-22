@@ -152,7 +152,7 @@ async function login(){ $('loginError').textContent='';$('loginBtn').disabled=tr
 async function restoreSession(){const t=store('mj_token');if(!t)return;TOKEN=t;$('loginBtn').disabled=true;$('loginError').textContent='Memulihkan sesi...';try{await enterApp(store('mj_page')||'dashboard');$('loginError').textContent=''}catch(e){if(/sesi/i.test(e.message))showLogin(e.message);else $('loginError').textContent=e.message+' Refresh halaman untuk mencoba lagi.'}finally{$('loginBtn').disabled=false;document.documentElement.classList.remove('memulihkan')}}
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 async function logout(){try{await api('webLogout',TOKEN)}catch(e){}showLogin()}
-async function go(page,btn){rgTutup();if(page==='customers'){PL_FLT={};PL_PG.page=1;PL_SEL=''}if(page==='payments'){PAY_FLT={};PAY_SEL='';PAY_PG.page=1;KP_FLT={};KP_SEL='';KP_SEMUA=false;KP_PG.page=1}document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');$('title').textContent=TITLES[page];$('sidebar').classList.remove('open');store('mj_page',page);if(window.resetLaporan)resetLaporan();window.scrollTo(0,0);if(page==='settings')return settings();if(page==='dashboard')return dashboard();if(page==='reports')return reports();return listPage(page)}
+async function go(page,btn){rgTutup();if(page==='customers'){PL_FLT={};PL_PG.page=1;PL_SEL=''}if(page==='payments'){PAY_FLT={};PAY_SEL=new Set();PAY_PG.page=1;KP_FLT={};KP_SEL='';KP_SEMUA=false;KP_PG.page=1}document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');$('title').textContent=TITLES[page];$('sidebar').classList.remove('open');store('mj_page',page);if(window.resetLaporan)resetLaporan();window.scrollTo(0,0);if(page==='settings')return settings();if(page==='dashboard')return dashboard();if(page==='reports')return reports();return listPage(page)}
 function header(title,desc,button=''){return `<div class="head"><div><h1>${title}</h1><p>${desc}</p></div>${button}</div>`}
 /* ===== Dashboard ===== */
 // Grafik dan daftar memakai data Laporan 6 bulan terakhir (bulan berjalan + 5 bulan sebelumnya).
@@ -744,13 +744,13 @@ async function savePayment(){
 let PAY_ROWS=[],EDIT_BAYAR=null;
 const IKON_MATA='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="display:block"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 /* ===== Riwayat Pembayaran: tombol aksi di bar atas, kotak pilih baris, filter di bawah judul kolom, halaman ===== */
-let PAY_SEL='',PAY_FLT={},PAY_PG={page:1,size:0},RG={y:0,m:0};
+let PAY_SEL=new Set(),PAY_FLT={},PAY_PG={page:1,size:0},RG={y:0,m:0};
 const IKON_MUAT='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
 function toolbarList(page){
   if(page!=='payments')return `<div class="toolbar"><input id="q" placeholder="Cari data..." oninput="filterRows()"><button class="alt" onclick="segarkan();listPage('${page}')">Muat ulang</button></div>`;
   return `<div class="toolbar byr-bar"><input id="q" type="hidden"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="muatUlangBayar()">${IKON_MUAT}</button>`+
     `<button class="alt" id="bb_lihat" title="Lihat rincian pembayaran" aria-label="Lihat rincian pembayaran" onclick="lihatBukti(this)" disabled>${IKON_MATA}</button>`+
-    `<button class="alt" id="bb_edit" onclick="editBayar(this)" disabled>Edit</button><button class="danger" id="bb_batal" onclick="batalBayar(this)" disabled>Batalkan</button><button class="alt" id="bb_reset" title="Hapus semua filter dan pilihan baris" onclick="resetBayar()">Reset</button>`+
+    `<button class="alt" id="bb_edit" onclick="editBayar(this)" disabled>Edit</button><button class="danger" id="bb_batal" onclick="hapusBayar(this)" disabled>Hapus</button><button class="alt" id="bb_reset" title="Hapus semua filter dan pilihan baris" onclick="resetBayar()">Reset</button>`+
     `<span class="muted" id="bb_info"></span><span class="muted" id="bb_hit"></span></div>`}
 const urutBayarBaru=a=>a.map((r,i)=>({r,i})).sort((x,y)=>{const p=String(x.r.no_bukti||''),q=String(y.r.no_bukti||'');
   if(!p!==!q)return p?1:-1;                                   // yang belum bernomor (sedang disimpan) paling atas
@@ -758,12 +758,12 @@ const urutBayarBaru=a=>a.map((r,i)=>({r,i})).sort((x,y)=>{const p=String(x.r.no_
 // Muat ulang: data diambil lagi dari server, filter dan pilihan baris tetap.
 function muatUlangBayar(){rgTutup();segarkan();listPage('payments')}
 // Reset: semua filter dan pilihan baris dikosongkan (data tidak diambil ulang).
-function resetBayar(){rgTutup();PAY_FLT={};PAY_SEL='';PAY_PG.page=1;
+function resetBayar(){rgTutup();PAY_FLT={};PAY_SEL.clear();PAY_PG.page=1;
   ['f_no','f_pel','f_met','f_uang','f_ref'].forEach(id=>{const e=$(id);if(e)e.value=''});rgTampil();filterKolom();pilihBayar('')}
 const barisAttr=(page,r)=>page==='payments'?` data-id="${esc(r.payment_id)}" data-cust="${esc(r.customer_id)}" data-st="${esc(r.status)}" data-tgl="${esc(String(r.tanggal_bayar||'').slice(0,10))}"`:'';
 // Filter hanya untuk: No. Bukti, Tanggal (satu kotak: klik tanggal awal lalu tanggal akhir), Pelanggan, Metode (pilihan dari data), Referensi.
 const barisFilter=()=>{const teks=(id,nama)=>`<th><input class="cf-in" id="${id}" placeholder="Filter" autocomplete="off" aria-label="Filter ${nama}" oninput="filterKolom()"></th>`;
-  return `<tr class="cf">${teks('f_no','No. Bukti')}<th class="cf-tg"><div class="rg"><textarea class="cf-in" id="f_tg" rows="2" readonly placeholder="Semua tanggal" aria-label="Filter Tanggal" onclick="rgBuka()"></textarea><button type="button" class="rg-x" id="f_tgx" title="Hapus filter tanggal" aria-label="Hapus filter tanggal" onclick="rgHapus()">×</button></div></th>`+
+  return `<tr class="cf"><th><div class="byr-pilih"><input type="checkbox" id="byr_all" title="Pilih semua baris di halaman ini" aria-label="Pilih semua baris di halaman ini" onchange="paySemua(this.checked)">${teks('f_no','No. Bukti').slice(4,-5)}</div></th><th class="cf-tg"><div class="rg"><textarea class="cf-in" id="f_tg" rows="2" readonly placeholder="Semua tanggal" aria-label="Filter Tanggal" onclick="rgBuka()"></textarea><button type="button" class="rg-x" id="f_tgx" title="Hapus filter tanggal" aria-label="Hapus filter tanggal" onclick="rgHapus()">×</button></div></th>`+
     `${teks('f_pel','Pelanggan')}<th><select class="cf-in" id="f_met" aria-label="Filter Metode" onchange="filterKolom()"></select></th>${teks('f_uang','Uang Diterima')}<th></th>${teks('f_ref','Referensi')}<th></th></tr>`};
 function filterKolom(tetap){
   const g=id=>{const e=$(id);return e?e.value.trim():''};
@@ -783,6 +783,7 @@ function payHalaman(){
   const n=cocok.length,pages=Math.max(1,Math.ceil(n/s.size)),f=v=>v.toLocaleString('id-ID');s.page=Math.min(Math.max(1,s.page),pages);
   const awal=(s.page-1)*s.size;semua.forEach(t=>{t.style.display='none'});cocok.slice(awal,awal+s.size).forEach(t=>{t.style.display=''});
   const k=$('byr_kosong');if(k)k.style.display=semua.length&&!n?'':'none';
+  const tampak=new Set(payTampak().map(t=>t.dataset.id));PAY_SEL=new Set([...PAY_SEL].filter(id=>tampak.has(id)));payTandai();
   const pg=$('byr_pg');if(pg)pg.innerHTML=`<span>Menampilkan ${n?f(awal+1):0}–${f(Math.min(awal+s.size,n))} dari ${f(n)}</span><div>Baris <select onchange="paySize(this.value)">${[10,25,50,100].map(v=>`<option${v===s.size?' selected':''}>${v}</option>`).join('')}</select><button class="alt" ${s.page<=1?'disabled':''} onclick="payGo(-1)">‹ Sebelumnya</button><span>Hal. ${s.page} / ${pages}</span><button class="alt" ${s.page>=pages?'disabled':''} onclick="payGo(1)">Berikutnya ›</button></div>`}
 function payGo(n){PAY_PG.page+=n;payHalaman()}
 function paySize(v){pref('mj_size',v);PAY_PG.size=Number(v);PAY_PG.page=1;payHalaman()}
@@ -820,15 +821,21 @@ function rgKlik(e){const b=e.target.closest('button');if(!b)return;
   if(!a||z){rgObj().tga=t;rgObj().tgz='';rgTampil();rgTerap();rgGambar()}                 // klik pertama: tanggal awal
   else{if(t<a){rgObj().tgz=a;rgObj().tga=t}else rgObj().tgz=t;rgTampil();rgTerap();rgTutup()}   // klik kedua: tanggal akhir
 }
-function pilihBayar(id){
-  PAY_SEL=id||'';
-  document.querySelectorAll('#rows tr[data-id]').forEach(t=>{const on=t.dataset.id===PAY_SEL;t.classList.toggle('sel',on);const c=t.querySelector('.pil');if(c)c.checked=on});
+// Pilihan baris bisa lebih dari satu. pilihBayar = hanya satu baris ini.
+const payTampak=()=>[...document.querySelectorAll('#rows tr[data-id]')].filter(t=>t.style.display!=='none');
+function pilihBayar(id){PAY_SEL=new Set(id?[id]:[]);payTandai()}
+function payCentang(id,on){on?PAY_SEL.add(id):PAY_SEL.delete(id);payTandai()}
+function paySemua(on){PAY_SEL=new Set(on?payTampak().map(t=>t.dataset.id):[]);payTandai()}
+function payTandai(){
+  document.querySelectorAll('#rows tr[data-id]').forEach(t=>{const on=PAY_SEL.has(t.dataset.id);t.classList.toggle('sel',on);const c=t.querySelector('.pil');if(c)c.checked=on});
+  const all=$('byr_all');if(all){const v=payTampak(),n=v.filter(t=>PAY_SEL.has(t.dataset.id)).length;all.checked=!!n&&n===v.length;all.indeterminate=!!n&&n<v.length;all.disabled=!v.length}
   const b=['bb_lihat','bb_edit','bb_batal'].map(x=>$(x));if(!b[0])return;
-  const tr=PAY_SEL?document.querySelector('#rows tr.sel'):null,sedang=!!tr&&(String(tr.dataset.id).startsWith('TMP-')||MENYIMPAN.has(String(tr.dataset.id)));
-  const admin=!!tr&&!sedang&&tr.dataset.st==='POSTED'&&!!USER&&USER.role==='ADMIN';
+  const pilih=[...document.querySelectorAll('#rows tr.sel')],tr=pilih.length===1?pilih[0]:null;
+  const sedang=pilih.some(t=>String(t.dataset.id).startsWith('TMP-')||MENYIMPAN.has(String(t.dataset.id)));
+  const admin=!sedang&&!!USER&&USER.role==='ADMIN',bisa=pilih.filter(t=>t.dataset.st==='POSTED').length;
   b.forEach(x=>{x.dataset.id=tr?tr.dataset.id:'';x.dataset.cust=tr?tr.dataset.cust:''});
-  b[0].disabled=!tr||sedang;b[1].disabled=b[2].disabled=!admin;
-  $('bb_info').textContent=!tr?'Centang kotak di kiri No. Bukti untuk memilih baris.':sedang?'Menyimpan...':tr.cells[0].textContent.trim()+(tr.dataset.st!=='POSTED'?' · sudah dibatalkan':admin?'':' · edit dan batalkan hanya untuk admin')}
+  b[0].disabled=!tr||sedang;b[1].disabled=!tr||!admin||!bisa;b[2].disabled=!admin||!bisa;
+  $('bb_info').textContent=!pilih.length?'Centang kotak di kiri No. Bukti untuk memilih baris.':sedang?'Menyimpan...':pilih.length>1?pilih.length+' baris dipilih':tr.cells[0].textContent.trim()+(tr.dataset.st!=='POSTED'?' · sudah dibatalkan':admin?'':' · edit dan hapus hanya untuk admin')}
 // Lebar kolom mengikuti isi terpanjang di SEMUA baris (termasuk yang disembunyikan filter/halaman),
 // dihitung sekali setelah data tampil. Jadi tabel tidak berubah ukuran saat filter diketik.
 // Bila lebih lebar dari layar, tabel bisa digeser ke kiri/kanan.
@@ -865,16 +872,16 @@ function bayarInit(){
   [['f_no','no'],['f_pel','pel'],['f_met','met'],['f_uang','uang'],['f_ref','ref']].forEach(([id,k])=>{$(id).value=PAY_FLT[k]||''});
   rgTampil();filterKolom(true);
   r.closest('table').querySelectorAll('thead tr:not(.cf) th').forEach(th=>{th.style.setProperty('background','var(--navy)','important');th.style.setProperty('color','#fff','important')});
-  pilihBayar(data.some(t=>t.dataset.id===PAY_SEL)?PAY_SEL:'');
+  payTandai();
   r.onclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;
-    if(e.target.classList.contains('pil'))pilihBayar(e.target.checked?tr.dataset.id:'');else pilihBayar(tr.dataset.id)};
+    if(e.target.classList.contains('pil'))payCentang(tr.dataset.id,e.target.checked);else pilihBayar(tr.dataset.id)};
   r.ondblclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr||e.target.classList.contains('pil'))return;pilihBayar(tr.dataset.id);if(!$('bb_lihat').disabled)lihatBukti($('bb_lihat'))}}
 function aksiBayar(r){
   if(String(r.payment_id).startsWith('TMP-')||MENYIMPAN.has(String(r.payment_id)))return '<span class="muted">Menyimpan...</span>';
   const kecil='padding:4px 8px;font-size:11px',data=`data-id="${esc(r.payment_id)}" data-cust="${esc(r.customer_id)}"`;
   const admin=r.status==='POSTED'&&USER&&USER.role==='ADMIN';
   return `<div style="display:flex;gap:6px;justify-content:center;align-items:center"><button class="alt" style="${kecil}" ${data} title="Lihat rincian pembayaran" aria-label="Lihat rincian pembayaran" onclick="lihatBukti(this)">${IKON_MATA}</button>`+
-    (admin?`<button class="alt" style="${kecil}" ${data} onclick="editBayar(this)">Edit</button><button class="danger" style="${kecil}" ${data} onclick="batalBayar(this)">Batalkan</button>`:'')+'</div>';
+    (admin?`<button class="alt" style="${kecil}" ${data} onclick="editBayar(this)">Edit</button><button class="danger" style="${kecil}" ${data} onclick="batalBayar(this)">Hapus</button>`:'')+'</div>';
 }
 // Rincian diambil sejak halaman Pembayaran dibuka, agar tombol mata langsung menampilkannya.
 let BUKTI={gen:-1,data:null,janji:null},BUKTI_BUKA='';
@@ -983,6 +990,21 @@ async function batalBayar(btn){
    sukses:()=>{if(store('mj_page')==='payments'&&PL_TAB==='riwayat')listPage('payments')},
    ubah:rows=>rows.map(r=>String(r.payment_id)===id?Object.assign(r,{status:'BATAL'}):r),
    kirim:t=>send('webBatalPembayaran',t,id),
+   buka:()=>listPage('payments')});
+}
+// Hapus beberapa pembayaran sekaligus, satu per satu ke server.
+async function hapusBayar(btn){
+  if(PAY_SEL.size<2)return batalBayar(btn);
+  const ids=PAY_ROWS.filter(x=>PAY_SEL.has(String(x.payment_id))&&x.status==='POSTED').map(x=>String(x.payment_id));if(!ids.length)return;
+  const total=PAY_ROWS.filter(x=>ids.includes(String(x.payment_id))).reduce((s,x)=>s+Number(x.nominal||0),0);
+  if(!await konfirmasi('Hapus '+ids.length+' pembayaran senilai '+money(total)+'? Nota yang dibayar kembali menjadi tagihan.'))return;
+  const lepas=()=>ids.forEach(id=>MENYIMPAN.delete(id));let jadi=0;
+  ids.forEach(id=>MENYIMPAN.add(id));PAY_SEL.clear();
+  simpanCepat({sheet:'Payments',page:'payments',idf:'payment_id',nama:'penghapusan '+ids.length+' pembayaran',
+   sukses:()=>{lepas();if(store('mj_page')==='payments'&&PL_TAB==='riwayat')listPage('payments')},
+   ubah:rows=>rows.map(r=>ids.includes(String(r.payment_id))?Object.assign(r,{status:'BATAL'}):r),
+   kirim:async t=>{for(const id of ids){try{await send('webBatalPembayaran',t,id);jadi++}catch(e){throw new Error(jadi+' dari '+ids.length+' sudah terhapus. '+e.message)}}},
+   urung:()=>{lepas();CACHE.delete(kunci('webList','Payments'))}, // ambil ulang dari server: sebagian mungkin sudah terhapus
    buka:()=>listPage('payments')});
 }
 function pelunasanAwal(){if(PA.jalan){kabar('Pelunasan awal masih disimpan. Tunggu sampai selesai.',null,6000);return}
