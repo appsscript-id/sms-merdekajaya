@@ -44,7 +44,7 @@ function sumber(inp){
     else if((m=/^df_([a-z_]+)$/.exec(id))&&typeof DOCSTATE!=='undefined'&&DOCSTATE[halaman()]){
       var R=(CACHE.get(kunci('webInvoiceHarga',{invoice_id:'#'}))||{}).v;
       v=DOCSTATE[halaman()].rows.map(function(r){var k=m[1],i=R&&R[r.invoice_id];
-        return k==='sj'?(i&&i.sj):k==='subtotal'?(i&&i.subtotal?money(i.subtotal):''):k==='status'?dLabel(r.status):r[k]});
+        return k==='sjpel'||k==='po'&&halaman()==='invoices'?notaRef(r,R)[k]:k==='sj'?(i&&i.sj):k==='subtotal'?(i&&i.subtotal?money(i.subtotal):''):k==='status'?dLabel(r.status):r[k]});
     }
     else if((m=/^pl_f_([a-z_]+)$/.exec(id))&&typeof PELANGGAN!=='undefined')v=PELANGGAN.map(function(r){return r[m[1]]});
     else if(id==='pf_no'&&typeof PA!=='undefined'&&PA.rows&&PA.rows.length)v=PA.rows.map(function(x){return x.invoice_no});

@@ -1362,7 +1362,7 @@ const DOCS={
 deliveries:{title:'Surat Jalan',no:'delivery_no',id:'delivery_id',type:'SURAT_JALAN',add:'<button onclick="deliveryForm()">+ Buat Surat Jalan</button>',
  cols:['delivery_no','tanggal','customer_name','customer_po','driver_name','wilayah','status'],labels:['No. Surat Jalan','Tanggal','Pelanggan','PO','Sopir','Wilayah','Status']},
 invoices:{title:'Invoice / Nota',no:'invoice_no',id:'invoice_id',type:'INVOICE',add:'<button onclick="invoiceForm()">+ Buat Invoice / Nota</button>',
- cols:['invoice_no','sj','tanggal','customer_name','subtotal','status'],labels:['No. Invoice','No. Surat Jalan','Tanggal','Pelanggan','Subtotal','Status']}};
+ cols:['invoice_no','sj','tanggal','customer_name','subtotal','sjpel','po','status'],labels:['No. Invoice','No. Surat Jalan','Tanggal','Pelanggan','Subtotal','No. SJ Pelanggan','PO','Status']}};
 const DOCSTATE={};
 let DOC_TG={tga:'',tgz:''};
 function dDate(r){return String(r.tanggal||'').slice(0,10)}
@@ -1375,7 +1375,17 @@ function dLabel(s){const k=String(s||'').toUpperCase().trim();return k==='FINAL_
 function dStatus(s){const k=String(s||'').toUpperCase().trim();const m={DRAFT:'gray',INVOICED:'blue',OPEN:'amber','BAYAR SEBAGIAN':'orange',LUNAS:'green',FINAL_LEGACY:'violet',NONAKTIF:'gray'};return `<span class="bdg bdg-${m[k]||'gray'}"${k==='NONAKTIF'?' style="opacity:.6;text-decoration:line-through"':''}>${esc(dLabel(k))}</span>`}
 function dISO(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 // Teks yang tampil di sel kolom (huruf kecil), dipakai untuk filter kolom.
+/* No. SJ Pelanggan & PO nota diambil dari Surat Jalan yang ada di dalamnya. */
+let REF_SUMBER=null,REF_PETA={};
+function notaRef(r,R){const v=CACHE.get(kunci('webList',SHEETS.deliveries))?.v,info=R&&R[r.invoice_id];
+  if(v&&v!==REF_SUMBER){REF_SUMBER=v;REF_PETA={};v.forEach(d=>{const k=String(d.delivery_no).trim();(REF_PETA[k]=REF_PETA[k]||[]).push(d)})}
+  const sj=String(info&&info.sj||'').split(/\s*[,;]\s*/).filter(Boolean),ds=[];
+  if(v)sj.forEach(no=>{let c=(REF_PETA[no]||[]).filter(d=>r.customer_id&&d.customer_id?String(d.customer_id)===String(r.customer_id):d.customer_name===r.customer_name);
+    const th=c.filter(d=>dDate(d).slice(0,4)===dDate(r).slice(0,4));if(th.length)c=th;if(c[0])ds.push(c[0])});
+  const gab=k=>[...new Set((ds.length?ds:[r]).map(d=>String(d[k]||'').trim()).filter(Boolean))].join(', ');
+  return{sjpel:gab('sj_customer'),po:gab('customer_po'),siap:!!v}}
 function dTeks(r,k,R){
+  if(k==='sjpel'||k==='po')return notaRef(r,R)[k].toLowerCase();
   if(k==='sj')return String(R&&r.invoice_id&&R[r.invoice_id]?R[r.invoice_id].sj:'').toLowerCase();
   if(k==='subtotal'){const i=R&&R[r.invoice_id];return i&&i.subtotal?money(i.subtotal)+' '+Math.round(i.subtotal):''}
   if(k==='status')return (dLabel(r.status)+' '+String(r.status||'')).toLowerCase();
@@ -1393,10 +1403,11 @@ try{const rows=dSort(await api('webList',TOKEN,SHEETS[page]));DOC_TG={tga:'',tgz
 if(page==='deliveries')muatSJ(rows);
 const tgTh='<th class="cf-tg"><div class="rg"><textarea class="cf-in" id="f_tg" rows="2" readonly placeholder="Semua tanggal" aria-label="Filter Tanggal" onclick="rgBuka()"></textarea><button type="button" class="rg-x" id="f_tgx" title="Hapus filter tanggal" aria-label="Hapus filter tanggal" onclick="rgHapus()">×</button></div></th>';
 $('content').innerHTML=header(cfg.title,'<span id="dCount"></span>',cfg.add)+`<div class="panel dl">
-${page==='deliveries'?'<div id="sj_kartu" class="sj-kartu"></div>':''}<div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="segarkan();listDocs('${page}')">${IKON_MUAT}</button>${aksiNota(page)}<button class="alt" id="bb_reset" title="Hapus semua filter" onclick="dReset('${page}')">Reset</button></div>
-<div class="tablewrap"><table class="dl-table dl-inv${page==='deliveries'?' dl-srt':''}">${page==='invoices'?'<colgroup><col style="width:42px"><col style="width:112px"><col style="width:136px"><col style="width:112px"><col><col style="width:140px"><col style="width:104px"></colgroup>':'<colgroup><col style="width:42px"><col style="width:116px"><col style="width:112px"><col><col style="width:110px"><col style="width:130px"><col style="width:120px"><col style="width:112px"></colgroup>'}<thead><tr><th class="ck"></th>${cfg.labels.map(l=>`<th>${l}</th>`).join('')}</tr>
-<tr class="cf"><th class="ck"><input type="checkbox" id="nt_all" aria-label="Pilih semua baris di halaman ini" onchange="notaSemua(this.checked)"></th>${cfg.cols.map((k,i)=>k==='tanggal'?tgTh:`<th><input class="cf-in" id="df_${k}" placeholder="Filter" autocomplete="off" aria-label="Filter ${cfg.labels[i]}" oninput="dChange('${page}')"></th>`).join('')}</tr></thead><tbody id="dRows"></tbody></table></div>
+<div id="sj_kartu" class="sj-kartu"></div><div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="segarkan();listDocs('${page}')">${IKON_MUAT}</button>${aksiNota(page)}<button class="alt" id="bb_reset" title="Hapus semua filter" onclick="dReset('${page}')">Reset</button></div>
+<div class="tablewrap"><table class="dl-table dl-inv${page==='deliveries'?' dl-srt':''}">${page==='invoices'?'<colgroup><col style="width:42px"><col style="width:98px"><col style="width:98px"><col style="width:104px"><col><col style="width:124px"><col style="width:132px"><col style="width:132px"><col style="width:88px"></colgroup>':'<colgroup><col style="width:42px"><col style="width:116px"><col style="width:112px"><col><col style="width:110px"><col style="width:130px"><col style="width:120px"><col style="width:112px"></colgroup>'}<thead><tr><th class="ck"></th>${cfg.labels.map(l=>`<th>${l}</th>`).join('')}</tr>
+<tr class="cf"><th class="ck"><input type="checkbox" id="nt_all" aria-label="Pilih semua baris di halaman ini" onchange="notaSemua(this.checked)"></th>${cfg.cols.map((k,i)=>k==='tanggal'?tgTh:k==='subtotal'?'<th></th>':`<th><input class="cf-in" id="df_${k}" placeholder="Filter" autocomplete="off" aria-label="Filter ${cfg.labels[i]}" oninput="dChange('${page}')"></th>`).join('')}</tr></thead><tbody id="dRows"></tbody></table></div>
 <div class="dl-pager" id="dPager"></div></div>`;rgTampil();dChange(page);
+if(page==='invoices')api('webList',TOKEN,SHEETS.deliveries).then(()=>{if($('dRows')&&store('mj_page')===page)dRender(page)}).catch(e=>kabar('No. SJ Pelanggan dan PO gagal dimuat: '+e.message));
 if(page==='invoices')api('webInvoiceHarga',TOKEN,{invoice_id:'#'}).then(()=>{if($('dRows')&&store('mj_page')===page)dRender(page)}).catch(e=>kabar('No. Surat Jalan dan Subtotal gagal dimuat: '+(/Invoice tidak ditemukan/.test(e.message)?'perbarui Harga.gs lalu deploy versi baru.':e.message)))}
 catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
 function dChange(page,keep){const s=DOCSTATE[page];if(!s)return;const col={},pas={};DOCS[page].cols.forEach(k=>{const e=$('df_'+k);if(e&&e.value.trim()){col[k]=e.value.trim().toLowerCase();if(e.dataset.pas===e.value)pas[k]=1}});
@@ -1411,13 +1422,13 @@ function dSize(page,v){pref('mj_size',v);DOCSTATE[page].size=Number(v);DOCSTATE[
 function dGo(page,n){DOCSTATE[page].page+=n;dRender(page)}
 function dRow(r,page){const c=DOCS[page];
  const R=page==='invoices'?CACHE.get(kunci('webInvoiceHarga',{invoice_id:'#'}))?.v:null,info=R&&R[r.invoice_id];
- const cell=k=>k==='sj'?(R?esc(info?.sj||'-'):'…'):k==='subtotal'?(R?(info&&info.subtotal?money(info.subtotal):'-'):'…'):k==='tanggal'?esc(pTgl(dDate(r))):k===c.no?`<span class="dl-no">${esc(r[k])}</span>`:k==='status'?dStatus(r.status):esc(r[k]||'');
+ const ref=page==='invoices'?notaRef(r,R):null,cell=k=>ref&&(k==='sjpel'||k==='po')?esc(ref[k]||(ref.siap?'-':'…')):k==='sj'?(R?esc(info?.sj||'-'):'…'):k==='subtotal'?(R?(info&&info.subtotal?money(info.subtotal):'-'):'…'):k==='tanggal'?esc(pTgl(dDate(r))):k===c.no?`<span class="dl-no">${esc(r[k])}</span>`:k==='status'?dStatus(r.status):esc(r[k]||'');
  const ck=`<td class="ck"><input type="checkbox" class="nt-ck" data-id="${esc(r[c.id])}" aria-label="Pilih ${esc(r[c.no])}"${NOTA_PILIH.has(String(r[c.id]))?' checked':''} onchange="notaPilih(this.dataset.id,this.checked)"></td>`;
  return `<tr data-tgl="${esc(dDate(r))}">`+ck+c.cols.map(k=>`<td${k==='customer_name'?' class="dl-cust"':k==='sj'?' class="dl-sj"':''}>${cell(k)}</td>`).join('')+'</tr>'}
 function dRender(page){const s=DOCSTATE[page],c=DOCS[page],n0=s.rows.length,rows=dFilter(s.rows,s.f),pages=Math.max(1,Math.ceil(rows.length/s.size));
  if(s.page>pages)s.page=pages;if(s.page<1)s.page=1;const st=(s.page-1)*s.size,part=rows.slice(st,st+s.size),f=x=>x.toLocaleString('id-ID');
  $('dRows').innerHTML=part.length?part.map(r=>dRow(r,page)).join(''):`<tr><td class="empty" colspan="${c.cols.length+1}">Tidak ada data yang cocok dengan filter.</td></tr>`;
- kartuSJ();
+ page==='invoices'?kartuNota():kartuSJ();
  {const ada=new Set(part.map(r=>String(r[c.id])));NOTA_PILIH.forEach(id=>{if(!ada.has(id))NOTA_PILIH.delete(id)});notaTombol()}
  siapkanCetak(c.type,part.map(r=>String(r[c.id])));
  $('dCount').textContent=`${f(n0)} data · ${f(rows.length)} sesuai filter`;
@@ -1433,12 +1444,19 @@ function notaTombol(){const c=$('nt_cetak');if(!c)return;const e=$('nt_edit'),h=
   [c,e,t].forEach(b=>{if(!b)return;b.dataset.id=satu?satu[cfg.id]:'';b.dataset.no=satu?satu[cfg.no]:''});
   if(t){const st=satu?String(satu.status||'').toUpperCase().trim():'',non=st==='NONAKTIF';t.textContent=non?'Aktifkan':'Nonaktifkan';t.dataset.aktif=non?'1':'0';t.disabled=!(non||st==='DRAFT'||st==='FINAL_LEGACY')}
   const semua=document.querySelectorAll('#dRows .nt-ck'),n=NOTA_PILIH.size,a=$('nt_all');a.checked=!!n&&n===semua.length;a.indeterminate=n>0&&n<semua.length}
-/* 4 kartu ringkasan Surat Jalan: dihitung dari semua data, tidak ikut filter. */
+/* 4 kartu ringkasan: dihitung dari semua data, tidak ikut filter. */
 function kartuSJ(){const k=$('sj_kartu');if(!k)return;
   const rows=(DOCSTATE.deliveries&&DOCSTATE.deliveries.rows)||[],bln=dISO(new Date()).slice(0,7),st=r=>String(r.status||'').toUpperCase().trim();
-  const n=f=>rows.filter(f).length;
-  k.innerHTML=[['Total Surat Jalan',rows.length,'tercatat'],['Bulan Ini',n(r=>dDate(r).slice(0,7)===bln),'bertanggal bulan ini'],['Draft',n(r=>st(r)==='DRAFT'),'belum diinvoice'],['Sudah Diinvoice',n(r=>st(r)==='INVOICED'),'sudah masuk Nota']]
-  .map(x=>`<div><small>${x[0]}</small><b>${x[1].toLocaleString('id-ID')}</b><span>${x[2]}</span></div>`).join('')}
+  const n=f=>rows.filter(f).length,f=x=>x.toLocaleString('id-ID');
+  k.innerHTML=[['Total Surat Jalan',f(rows.length),'tercatat'],['Bulan Ini',f(n(r=>dDate(r).slice(0,7)===bln)),'bertanggal bulan ini'],['Draft',f(n(r=>st(r)==='DRAFT')),'belum diinvoice'],['Sudah Diinvoice',f(n(r=>st(r)==='INVOICED')),'sudah masuk Nota']]
+  .map(kartuHtml).join('')}
+const kartuHtml=x=>`<div><small>${x[0]}</small><b>${x[1]}</b><span>${x[2]}</span></div>`;
+function kartuNota(){const k=$('sj_kartu');if(!k)return;
+  const rows=(DOCSTATE.invoices&&DOCSTATE.invoices.rows)||[],bln=dISO(new Date()).slice(0,7),R=CACHE.get(kunci('webInvoiceHarga',{invoice_id:'#'}))?.v,f=x=>x.toLocaleString('id-ID');
+  const st=r=>String(r.status||'').toUpperCase().trim(),rp=a=>R?money(a.reduce((t,r)=>t+(Number(R[r.invoice_id]?.subtotal)||0),0)):'…';
+  const ini=rows.filter(r=>dDate(r).slice(0,7)===bln),belum=rows.filter(r=>st(r)==='OPEN'||st(r)==='BAYAR SEBAGIAN'),lunas=rows.filter(r=>st(r)==='LUNAS');
+  k.innerHTML=[['Total Invoice / Nota',f(rows.length),'tercatat'],['Nilai Bulan Ini',rp(ini),f(ini.length)+' nota bulan ini'],['Belum Lunas',f(belum.length),'subtotal '+rp(belum)],['Lunas',f(lunas.length),'subtotal '+rp(lunas)]]
+  .map(kartuHtml).join('')}
 function notaPilih(id,on){on?NOTA_PILIH.add(id):NOTA_PILIH.delete(id);notaTombol()}
 function notaSemua(on){document.querySelectorAll('#dRows .nt-ck').forEach(x=>{x.checked=on;on?NOTA_PILIH.add(x.dataset.id):NOTA_PILIH.delete(x.dataset.id)});notaTombol()}
 function notaEditPilih(btn){const r=notaBaris()[0];if(!r)return;const why=dCan(r,PILIH_HAL);if(why){alert(why);return}editDoc(btn)}
