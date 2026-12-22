@@ -158,7 +158,7 @@ function susun(d){
       baris:nomor(mt.map(([k,x])=>[k,x.length,n(jml(x,'nominal')),n(pot(x)),pct(jml(x,'nominal'),terima)])),kaki:['','JUMLAH',a.length,n(terima),n(pot(a)),terima?'100%':'-']};
       grafik=gTop(mt.map(([k,x])=>({l:k,v:jml(x,'nominal')})),'Uang Diterima per Metode')}
     else if(t==='mx'){judul='Laporan Pembayaran Pelanggan per Bulan';b=matriks(a,'tanggal_bayar','nama_customer',x=>jml(x,'nominal'),'Uang Diterima Pelanggan per Bulan');grafik=topMx(b)}
-    else{b={judul:'Rincian Penerimaan Pembayaran',kol:['No','No. Bukti','Tanggal','Pelanggan','Metode','Referensi','Diterima','Potongan'],tengah:[0,1,2],angka:[6,7],
+    else{b={judul:'Rincian Penerimaan Pembayaran',kol:['No','No. Bukti','Tanggal','Pelanggan','Metode','Referensi','Diterima','Potongan'],tengah:[0,1,2,4,5],angka:[6,7],
       baris:nomor([...a].sort((p,q)=>String(p.tanggal_bayar).localeCompare(String(q.tanggal_bayar))).map(x=>[x.no_bukti||'-',pTgl(x.tanggal_bayar),x.nama_customer,x.metode||'-',x.referensi_bukti||'-',n(x.nominal),n(potongan(x))])),
       kaki:['','','','','','JUMLAH',n(terima),n(pot(a))]}}
 
@@ -241,7 +241,7 @@ renderReports=d0=>{
   $('reportResult').innerHTML=(nol?`<div class="lp-awas">⚠ <b>${nol} nota bernilai Rp 0</b>, kemungkinan harganya belum diisi. Periksa sebelum laporan diserahkan.</div>`:'')+
   htmlKartu(LAP.kartu)+
   `<div class="lp-gulir"><div class="lp" id="lp_kertas"><div class="lp-kop"><b>${esc(CO.nama||'CV. MERDEKA JAYA')}</b>${esc(CO.alamat||'')}${CO.telp?'<br>Telp. '+esc(CO.telp):''}</div>
-  <h2>${LAP.judul}</h2><div class="lp-per">${esc(LAP.periode)}</div>${LAP.isi.map(b=>`<h3>${b.judul}</h3>${tabel(b)}`).join('')}</div></div>`;
+  <h2>${LAP.judul}</h2><div class="lp-per">${esc(LAP.periode)}</div>${LAP.isi.map(b=>tabel(b)).join('')}</div></div>`;
 };
 
 /* Semua data diambil sekali (di latar belakang), lalu disaring di browser: klik laporan langsung tampil. */
@@ -249,9 +249,10 @@ const lengkap=()=>!!(PT.data&&PT.data.deliveries);
 function saring(d){
   const a=$('r_start').value,z=$('r_end').value,c=$('r_customer').value;
   const cocok=kolom=>x=>{const t=String(x[kolom]||'').slice(0,10);return (!c||String(x.customer_id||'')===c)&&(!a||(t&&t>=a))&&(!z||(t&&t<=z))};
+  const bukti={};(d.riwayat||[]).forEach(p=>{if(p.no_bukti)bukti[p.payment_id]=p.no_bukti});
   const pel=(BOOT.customers||[]).find(x=>String(x.customer_id)===c);
   return {filters:{start_date:a,end_date:z,customer_id:c,customer_name:pel?pel.nama:''},
-    invoices:d.invoices.filter(cocok('tanggal')),payments:d.payments.filter(cocok('tanggal_bayar')),deliveries:d.deliveries.filter(cocok('tanggal'))};
+    invoices:d.invoices.filter(cocok('tanggal')),payments:d.payments.filter(cocok('tanggal_bayar')).map(x=>x.no_bukti?x:Object.assign({},x,{no_bukti:bukti[x.payment_id]||''})),deliveries:d.deliveries.filter(cocok('tanggal'))};
 }
 loadReports=()=>{
   if(!$('r_start'))return;
@@ -327,7 +328,7 @@ async function simpanPdf(){if(!$('lp_kertas'))return kabar('Laporan belum siap.'
     const tulis=b=>{pdf.autoTable({startY:y,head:[b.kol],body:b.baris.length?b.baris:[[{content:'Tidak ada data.',colSpan:b.kol.length}]],foot:b.kaki&&b.baris.length?[lebarJumlah(b.kaki)?[{content:'JUMLAH',colSpan:lebarJumlah(b.kaki),styles:{halign:'center'}},...b.kaki.slice(lebarJumlah(b.kaki))]:b.kaki]:undefined,showFoot:'lastPage',theme:'grid',margin:{left:12,right:12,bottom:14},
       styles:{fontSize:b.kol.length>9?6.5:b.kol.length>7?7:8,cellPadding:1.4,textColor:0,lineColor:80,lineWidth:.15},headStyles:{fillColor:255,halign:'center'},footStyles:{fillColor:255},
       didParseCell:c=>{if(c.section==='head'||c.cell.colSpan>1)return;if(b.besar){Object.assign(c.cell.styles,{halign:'center',fontStyle:'bold',fontSize:16});return}const i=c.column.index;if(b.angka.includes(i))c.cell.styles.halign='right';else if((b.tengah||[]).includes(i))c.cell.styles.halign='center'}});y=pdf.lastAutoTable.finalY};
-    L.isi.forEach(b=>{if(y>260){pdf.addPage();y=10}pdf.setFont('helvetica','bold').setFontSize(10);pdf.text(b.judul,12,y+8);y+=10;tulis(b)});
+    y+=2;L.isi.forEach(b=>tulis(b));
     const hal=pdf.getNumberOfPages();for(let i=1;i<=hal;i++){pdf.setPage(i);pdf.setFontSize(8);pdf.text(`Dicetak ${pTgl(dISO(new Date()))} · Halaman ${i} dari ${hal}`,198,291,{align:'right'})}
     pdf.save(`${L.judul.replace(/ /g,'_')}_${dISO(new Date())}.pdf`);
   }catch(e){kabar('Gagal membuat PDF: '+e.message,null,8000)}

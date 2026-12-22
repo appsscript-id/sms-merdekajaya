@@ -1060,7 +1060,7 @@ function piutangAmbil(){
     .then(([r,riwayat])=>{
       if(wadah!==PT)throw new Error('Sesi berubah.');
       if(gen!==GEN)return piutangAmbil(); // ada data yang berubah saat mengambil: ambil ulang
-      const data={invoices:r.invoices||[],payments:r.payments||[],deliveries:r.deliveries||[],riwayat:(riwayat||[]).map(p=>({payment_id:p.payment_id,allocations:p.allocations}))};
+      const data={invoices:r.invoices||[],payments:r.payments||[],deliveries:r.deliveries||[],riwayat:(riwayat||[]).map(p=>({payment_id:p.payment_id,no_bukti:p.no_bukti||'',allocations:p.allocations}))};
       Object.assign(PT,{data,gen,t:Date.now()});store(PT_SIMPAN,null);store(PT_SIMPAN,JSON.stringify(data));return data})
     .finally(()=>{if(wadah.janji===janji)wadah.janji=null});
   PT.janji=janji;PT.janjiGen=gen;return janji}
