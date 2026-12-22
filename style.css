@@ -376,3 +376,7 @@ html body #content .byr-bar input#kf_pel.kb-in{background:#fff url("data:image/s
 html body #content table:has(#f_met) tbody td:is(:nth-child(1),:nth-child(2),:nth-child(4),:nth-child(7)):not(.empty){text-align:center!important}
 html body #content table:has(#f_met) thead tr.cf :is(#f_no,#f_tg,#f_met,#f_ref){text-align:center!important;text-align-last:center}
 html body #content table:has(#f_met) thead tr.cf :is(#f_no,#f_ref).kb-in{padding-left:28px!important;padding-right:28px!important}
+
+/* Kotak centang tetap di kiri, No. Bukti persis di tengah kolom */
+html body #content table:has(#f_met) tbody td:first-child:not(.empty){position:relative;padding-left:30px!important;padding-right:30px!important}
+html body #content table:has(#f_met) tbody td:first-child .pil{position:absolute;left:8px;top:50%;transform:translateY(-50%);margin:0!important}
