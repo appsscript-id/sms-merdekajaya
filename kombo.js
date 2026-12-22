@@ -41,6 +41,11 @@ function sumber(inp){
   var id=inp.id,m,v=null;
   try{
     if(inp.dataset.sel||id==='p_cust_cari')v=Array.from(document.getElementById(inp.dataset.sel||'p_customer').options).filter(function(o){return o.value}).map(function(o){return o.text});
+    else if((m=/^df_([a-z_]+)$/.exec(id))&&typeof DOCSTATE!=='undefined'&&DOCSTATE[halaman()]){
+      var R=(CACHE.get(kunci('webInvoiceHarga',{invoice_id:'#'}))||{}).v;
+      v=DOCSTATE[halaman()].rows.map(function(r){var k=m[1],i=R&&R[r.invoice_id];
+        return k==='sj'?(i&&i.sj):k==='subtotal'?(i&&i.subtotal?money(i.subtotal):''):k==='status'?dLabel(r.status):r[k]});
+    }
     else if((m=/^pl_f_([a-z_]+)$/.exec(id))&&typeof PELANGGAN!=='undefined')v=PELANGGAN.map(function(r){return r[m[1]]});
     else if(id==='pf_no'&&typeof PA!=='undefined'&&PA.rows&&PA.rows.length)v=PA.rows.map(function(x){return x.invoice_no});
     else if(id==='pf_pel'&&typeof PA!=='undefined'&&PA.rows&&PA.rows.length)v=PA.rows.map(function(x){return x.customer_name});
@@ -58,7 +63,7 @@ function sumber(inp){
 /* Ketikan di kotak pencarian dipakai langsung sebagai filter tabel. */
 function terap(v){
   if(!aktif||aktif.id==='p_cust_cari'||aktif.dataset.sel||aktif.value===v)return;
-  aktif.value=v;
+  aktif.value=v;delete aktif.dataset.pas;
   aktif.dispatchEvent(new Event('input',{bubbles:true}));
 }
 function gambar(){
@@ -90,7 +95,7 @@ function tutup(){
 }
 function pilih(v){
   var a=aktif;if(!a)return;
-  a.value=v;
+  a.value=v;a.dataset.pas=v;
   a.dispatchEvent(new Event('input',{bubbles:true}));
   a.dispatchEvent(new Event('change',{bubbles:true}));
   tutup();
@@ -103,7 +108,7 @@ function geser(n){
 }
 
 /* Halaman yang tetap memakai filter biasa (kotak ketik "Filter"), tanpa panel pilihan. */
-var HALAMAN_BIASA={deliveries:1,invoices:1};
+var HALAMAN_BIASA={};
 function halaman(){var b=document.querySelector('.nav button.active');return b?(b.getAttribute('data-page')||''):''}
 
 function pasang(inp){

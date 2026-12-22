@@ -1384,6 +1384,7 @@ function dFilter(rows,f){const col=f.col||{},keys=Object.keys(col),R=CACHE.get(k
  return rows.filter(r=>{const d=dDate(r);
   if(f.from&&d<f.from)return false;if(f.to&&d>f.to)return false;
   return keys.every(k=>{const t=dTeks(r,k,R),q=col[k];
+   if(f.pas&&f.pas[k])return k==='status'?t.startsWith(q+' '):k==='subtotal'?t.startsWith(q+' '):t.replace(/\s+/g,' ').trim()===q;
    if(t.includes(q))return true;
    if(k==='subtotal'){const n=q.replace(/\D/g,'');return !!n&&t.replace(/\D/g,'').includes(n)}
    return false})})}
@@ -1398,8 +1399,8 @@ $('content').innerHTML=header(cfg.title,'<span id="dCount"></span>',cfg.add)+`<d
 <div class="dl-pager" id="dPager"></div></div>`;rgTampil();dChange(page);
 if(page==='invoices')api('webInvoiceHarga',TOKEN,{invoice_id:'#'}).then(()=>{if($('dRows')&&store('mj_page')===page)dRender(page)}).catch(e=>kabar('No. Surat Jalan dan Subtotal gagal dimuat: '+(/Invoice tidak ditemukan/.test(e.message)?'perbarui Harga.gs lalu deploy versi baru.':e.message)))}
 catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
-function dChange(page,keep){const s=DOCSTATE[page];if(!s)return;const col={};DOCS[page].cols.forEach(k=>{const e=$('df_'+k);if(e&&e.value.trim())col[k]=e.value.trim().toLowerCase()});
- s.f={col,from:DOC_TG.tga||'',to:DOC_TG.tgz||'',noKey:DOCS[page].no};if(!keep)s.page=1;dRender(page)}
+function dChange(page,keep){const s=DOCSTATE[page];if(!s)return;const col={},pas={};DOCS[page].cols.forEach(k=>{const e=$('df_'+k);if(e&&e.value.trim()){col[k]=e.value.trim().toLowerCase();if(e.dataset.pas===e.value)pas[k]=1}});
+ s.f={col,pas,from:DOC_TG.tga||'',to:DOC_TG.tgz||'',noKey:DOCS[page].no};if(!keep)s.page=1;dRender(page)}
 function dClearChip(){document.querySelectorAll('.dl-chips [data-k]').forEach(b=>b.classList.remove('on'))}
 function dPeriod(page,k){const t=new Date(),iso=dISO(t);let from='',to='';
  if(k==='today'){from=to=iso}else if(k==='7d'){const d=new Date(t);d.setDate(d.getDate()-6);from=dISO(d)}else if(k==='month'){from=dISO(new Date(t.getFullYear(),t.getMonth(),1))}else if(k==='year'){from=t.getFullYear()+'-01-01'}
