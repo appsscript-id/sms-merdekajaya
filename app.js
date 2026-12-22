@@ -874,7 +874,7 @@ function bayarInit(){
   r.closest('table').querySelectorAll('thead tr:not(.cf) th').forEach(th=>{th.style.setProperty('background','var(--navy)','important');th.style.setProperty('color','#fff','important')});
   payTandai();
   r.onclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;
-    if(e.target.classList.contains('pil'))payCentang(tr.dataset.id,e.target.checked);else pilihBayar(tr.dataset.id)};
+    if(e.target.classList.contains('pil'))payCentang(tr.dataset.id,e.target.checked)};
   r.ondblclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr||e.target.classList.contains('pil'))return;pilihBayar(tr.dataset.id);if(!$('bb_lihat').disabled)lihatBukti($('bb_lihat'))}}
 function aksiBayar(r){
   if(String(r.payment_id).startsWith('TMP-')||MENYIMPAN.has(String(r.payment_id)))return '<span class="muted">Menyimpan...</span>';

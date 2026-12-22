@@ -80,16 +80,17 @@ function hias(){
 /* Angka kartu mengikuti filter: dihitung dari semua baris yang cocok (bukan hanya halaman yang tampil). */
 function ringkas(){
   const k=document.querySelector('#content .by-kpi');if(!k||!$('rows'))return;
-  const semua=[...document.querySelectorAll('#rows tr[data-id]')],cocok=semua.filter(t=>t.dataset.cocok!=='0'),ids=new Set(cocok.map(t=>t.dataset.id));
+  const semua=[...document.querySelectorAll('#rows tr[data-id]')],cocok=semua.filter(t=>t.dataset.cocok!=='0'),pilih=cocok.filter(t=>PAY_SEL.has(t.dataset.id)),ids=new Set((pilih.length?pilih:cocok).map(t=>t.dataset.id));
   const data=(PAY_ROWS||[]).filter(r=>ids.has(String(r.payment_id)));
   const ok=data.filter(r=>String(r.status||'').toUpperCase()==='POSTED'),jml=f=>ok.reduce((s,r)=>s+Number(f(r)||0),0);
   const isi=(kl,v)=>{k.querySelector('.'+kl+' strong').textContent=v};
   isi('h',ok.length.toLocaleString('id-ID'));isi('u',money(jml(r=>r.nominal)));isi('p',money(jml(r=>potongan(r))));isi('b',(data.length-ok.length).toLocaleString('id-ID'));
-  k.querySelector('.u span').textContent=cocok.length<semua.length?'total sesuai filter':'total semua pembayaran';
+  k.querySelector('.h span').textContent=pilih.length?pilih.length+' baris dipilih':'tercatat';
+  k.querySelector('.u span').textContent=pilih.length?'total yang dicentang':cocok.length<semua.length?'total sesuai filter':'total semua pembayaran';
 }
-// filterKolom (app.js) selalu memanggil payHalaman, jadi kartu dihitung ulang di sini.
-const halAsli=payHalaman;
-payHalaman=function(){halAsli.apply(this,arguments);ringkas()};
+// Filter, pindah halaman, dan centang di app.js selalu memanggil payTandai, jadi kartu dihitung ulang di sini.
+const tandaiAsli=payTandai;
+payTandai=function(){tandaiAsli.apply(this,arguments);ringkas()};
 
 const listAsli=listPage;
 listPage=async function(page){
