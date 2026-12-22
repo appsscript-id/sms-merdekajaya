@@ -1,17 +1,29 @@
-/* Kotak filter "ketik atau pilih": semua input.cf-in (teks) di tabel dapat diketik,
-   atau dipilih dari data yang sudah ada. Mengirim event 'input' agar filter lama tetap jalan. */
+/* Filter di bawah judul kolom: kotak "Pilih..." berpanah. Klik membuka panel berisi
+   kotak pencarian (bisa diketik) dan daftar data yang sudah ada.
+   Ketikan langsung dipakai sebagai filter; memilih item mengisi filter dengan item itu.
+   Nilainya tetap disimpan di input.cf-in aslinya, jadi filter lama berjalan seperti biasa. */
 (function(){
 'use strict';
-var daftar=null,aktif=null,sel=-1,diketik=false,memilih=false,opsi=[];
+var panel=null,q=null,isi=null,aktif=null,sel=-1;
 var norm=function(s){return String(s===undefined||s===null?'':s).replace(/\s+/g,' ').trim()};
+var esc=function(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')};
 var banding=function(a,b){return a.localeCompare(b,'id',{numeric:true,sensitivity:'base'})};
 
-function elDaftar(){
-  if(daftar)return daftar;
-  daftar=document.createElement('div');daftar.className='kb-list';daftar.hidden=true;daftar.setAttribute('role','listbox');
-  daftar.addEventListener('mousedown',function(e){e.preventDefault()});
-  daftar.addEventListener('click',function(e){var o=e.target.closest('.kb-opt');if(o&&aktif)pilih(aktif,o.dataset.v||'')});
-  document.body.appendChild(daftar);return daftar;
+function buatPanel(){
+  if(panel)return;
+  panel=document.createElement('div');panel.className='kb-list';panel.hidden=true;
+  panel.innerHTML='<div class="kb-cari"><input class="kb-q" type="text" placeholder="Cari..." autocomplete="off" aria-label="Cari"></div><div class="kb-isi" role="listbox"></div>';
+  q=panel.querySelector('.kb-q');isi=panel.querySelector('.kb-isi');
+  panel.addEventListener('mousedown',function(e){if(e.target!==q)e.preventDefault()});
+  isi.addEventListener('click',function(e){var o=e.target.closest('.kb-opt');if(o&&aktif)pilih(o.dataset.v||'')});
+  q.addEventListener('input',function(){if(!aktif)return;terap(q.value);gambar()});
+  q.addEventListener('keydown',function(e){
+    if(e.key==='ArrowDown'){geser(1);e.preventDefault()}
+    else if(e.key==='ArrowUp'){geser(-1);e.preventDefault()}
+    else if(e.key==='Enter'){var o=isi.querySelectorAll('.kb-opt')[sel];if(o)pilih(o.dataset.v||'');else tutup();e.preventDefault()}
+    else if(e.key==='Escape'||e.key==='Tab'){var a=aktif;tutup();if(a&&e.key==='Escape')a.focus()}
+  });
+  document.body.appendChild(panel);
 }
 
 /* Nilai yang ditawarkan: data lengkap bila tersedia, selain itu isi kolom yang sama di tabel. */
@@ -42,57 +54,63 @@ function sumber(inp){
   return hasil.sort(banding);
 }
 
-function gambar(inp,saring){
-  var d=elDaftar(),q=saring?norm(inp.value).toLowerCase():'',semua=sumber(inp);
-  opsi=semua.filter(function(t){return !q||t.toLowerCase().indexOf(q)>=0});
-  var tampil=opsi.slice(0,150),html='';
-  if(norm(inp.value))html+='<div class="kb-opt semua" data-v="">(Semua)</div>';
-  html+=tampil.map(function(t){return '<div class="kb-opt" role="option" data-v="'+t.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'">'+t.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</div>'}).join('');
-  if(!tampil.length)html+='<div class="kb-kosong">'+(semua.length?'Tidak ada yang cocok':'Belum ada data')+'</div>';
-  if(opsi.length>tampil.length)html+='<div class="kb-kosong">Ketik untuk mempersempit ('+opsi.length+' data)</div>';
-  d.innerHTML=html;sel=-1;
-  var r=inp.getBoundingClientRect(),lebar=Math.max(r.width,170),kiri=Math.min(Math.max(4,r.left),window.innerWidth-lebar-4);
-  d.style.minWidth=lebar+'px';d.style.left=kiri+'px';
-  d.hidden=false;
-  var tinggi=Math.min(240,d.scrollHeight+10);
-  if(window.innerHeight-r.bottom<tinggi+8&&r.top>tinggi+8){d.style.top='';d.style.bottom=(window.innerHeight-r.top+4)+'px'}
-  else{d.style.bottom='';d.style.top=(r.bottom+4)+'px'}
+/* Ketikan di kotak pencarian dipakai langsung sebagai filter tabel. */
+function terap(v){
+  if(!aktif||aktif.value===v)return;
+  aktif.value=v;
+  aktif.dispatchEvent(new Event('input',{bubbles:true}));
 }
-function buka(inp,saring){aktif=inp;diketik=!!saring;gambar(inp,diketik)}
-function tutup(){aktif=null;sel=-1;if(daftar)daftar.hidden=true}
-function pilih(inp,v){
-  memilih=true;inp.value=v;
-  inp.dispatchEvent(new Event('input',{bubbles:true}));
-  inp.dispatchEvent(new Event('change',{bubbles:true}));
-  memilih=false;tutup();
+function gambar(){
+  if(!aktif)return;
+  var cari=norm(q.value).toLowerCase(),semua=sumber(aktif);
+  var cocok=semua.filter(function(t){return !cari||t.toLowerCase().indexOf(cari)>=0});
+  var tampil=cocok.slice(0,200),html='';
+  if(norm(aktif.value))html+='<div class="kb-opt semua" data-v="">(Semua)</div>';
+  html+=tampil.map(function(t){return '<div class="kb-opt" role="option" data-v="'+esc(t)+'">'+esc(t)+'</div>'}).join('');
+  if(!tampil.length)html+='<div class="kb-kosong">'+(semua.length?'Tidak ada yang cocok':'Belum ada data')+'</div>';
+  if(cocok.length>tampil.length)html+='<div class="kb-kosong">Ketik untuk mempersempit ('+cocok.length+' data)</div>';
+  isi.innerHTML=html;sel=-1;
+}
+function letak(){
+  var r=aktif.getBoundingClientRect(),lebar=Math.max(r.width,230),kiri=Math.min(Math.max(4,r.left),window.innerWidth-lebar-4);
+  panel.style.minWidth=lebar+'px';panel.style.left=kiri+'px';
+  var tinggi=Math.min(330,panel.offsetHeight||330);
+  if(window.innerHeight-r.bottom<tinggi+8&&r.top>tinggi+8){panel.style.top='';panel.style.bottom=(window.innerHeight-r.top+4)+'px'}
+  else{panel.style.bottom='';panel.style.top=(r.bottom+4)+'px'}
+}
+function buka(inp){
+  buatPanel();aktif=inp;q.value='';gambar();
+  panel.hidden=false;letak();inp.classList.add('kb-buka');
+  q.focus({preventScroll:true});
+}
+function tutup(){
+  if(aktif)aktif.classList.remove('kb-buka');
+  aktif=null;sel=-1;if(panel)panel.hidden=true;
+}
+function pilih(v){
+  var a=aktif;if(!a)return;
+  a.value=v;
+  a.dispatchEvent(new Event('input',{bubbles:true}));
+  a.dispatchEvent(new Event('change',{bubbles:true}));
+  tutup();
 }
 function geser(n){
-  var o=daftar.querySelectorAll('.kb-opt');if(!o.length)return;
+  var o=isi.querySelectorAll('.kb-opt');if(!o.length)return;
   sel=(sel+n+o.length)%o.length;
   o.forEach(function(x,i){x.classList.toggle('on',i===sel)});
   o[sel].scrollIntoView({block:'nearest'});
-}
-function tombol(e){
-  if(!aktif||aktif!==e.target){if(e.key==='ArrowDown'){buka(e.target,false);e.preventDefault()}return}
-  if(e.key==='ArrowDown'){geser(1);e.preventDefault()}
-  else if(e.key==='ArrowUp'){geser(-1);e.preventDefault()}
-  else if(e.key==='Enter'&&sel>=0){var o=daftar.querySelectorAll('.kb-opt')[sel];if(o){pilih(aktif,o.dataset.v||'');e.preventDefault()}}
-  else if(e.key==='Escape'||e.key==='Tab')tutup();
 }
 
 function pasang(inp){
   if(inp.dataset.kb||inp.tagName!=='INPUT'||inp.readOnly)return;
   var t=(inp.getAttribute('type')||'text').toLowerCase();if(t!=='text')return;
   inp.dataset.kb='1';inp.classList.add('kb-in');inp.placeholder='Pilih...';inp.autocomplete='off';
-  inp.setAttribute('role','combobox');inp.setAttribute('aria-autocomplete','list');
-  inp.addEventListener('focus',function(){buka(inp,false)});
-  inp.addEventListener('click',function(e){
-    var r=inp.getBoundingClientRect();
-    if(aktif===inp&&e.clientX>r.right-30)tutup();else if(aktif!==inp)buka(inp,false);
+  inp.readOnly=true; // diketik lewat kotak pencarian di dalam panel
+  inp.setAttribute('role','combobox');inp.setAttribute('aria-haspopup','listbox');
+  inp.addEventListener('click',function(){if(aktif===inp)tutup();else buka(inp)});
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'||e.key===' '||e.key==='ArrowDown'){e.preventDefault();if(aktif!==inp)buka(inp)}
   });
-  inp.addEventListener('input',function(){if(memilih)return;diketik=true;if(aktif===inp)gambar(inp,true);else buka(inp,true)});
-  inp.addEventListener('keydown',tombol);
-  inp.addEventListener('blur',function(){setTimeout(function(){if(aktif===inp)tutup()},120)});
 }
 function pindai(akar){
   if(!akar||akar.nodeType!==1)return;
@@ -100,7 +118,10 @@ function pindai(akar){
   if(akar.querySelectorAll)akar.querySelectorAll('input.cf-in').forEach(pasang);
 }
 
-window.addEventListener('scroll',function(e){if(aktif&&!(daftar&&daftar.contains(e.target)))tutup()},true);
+document.addEventListener('mousedown',function(e){
+  if(aktif&&panel&&!panel.contains(e.target)&&e.target!==aktif)tutup();
+},true);
+window.addEventListener('scroll',function(e){if(aktif&&panel&&!panel.contains(e.target))tutup()},true);
 window.addEventListener('resize',tutup);
 function mulai(){
   pindai(document.body);
