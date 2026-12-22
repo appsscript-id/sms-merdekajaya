@@ -335,6 +335,7 @@ function simpanPelanggan(id){
   if(Object.entries(rec).some(([k,x])=>k!=='no_telp'&&/^[=+@]/.test(x)))return msg('Isian tidak boleh diawali tanda = + atau @.');
   if(rec.kodepos&&!/^[0-9]{5}$/.test(rec.kodepos))return msg('Kode pos harus 5 angka.');
   if(rec.no_telp&&!/^[0-9+()\-\s\/.,;]+$/.test(rec.no_telp))return msg('Nomor telepon hanya boleh berisi angka dan tanda + - ( ) / , ;');
+  PL_SEL=''; // centang baris di Data Pelanggan dilepas otomatis setelah simpan
   const sn={};['m_name','m_address','m_kel','m_kec','m_city','m_prov','m_pos','m_npwp','m_kontak','m_telp'].forEach(i=>sn[i]=$(i).value);
   const pulih=lama=>{formPelanggan(lama);Object.keys(sn).forEach(i=>{if($(i))$(i).value=sn[i]});pratinjauPelanggan()};
   if(!id){const tmp='TMP-'+Date.now();
