@@ -418,5 +418,7 @@ html body #content table:has(#kp_rows) thead tr:not(.cf) th:is(:nth-child(2),:nt
 html body #content table:has(#kp_rows) thead tr:not(.cf) th:nth-child(5){width:13%!important}
 html body #content table:has(#kp_rows) thead tr:not(.cf) th:nth-child(6){width:10%!important}
 
-/* Kartu ringkasan Kartu Piutang: tinggi disamakan dengan kartu di Riwayat Pembayaran (±86px) */
-html body #content:has(#kp_rows) .metrics .metric{box-sizing:border-box;height:86px;min-height:86px;padding-top:10px;padding-bottom:10px;display:flex;flex-direction:column;justify-content:center}
+/* Kartu ringkasan Kartu Piutang: susunan baris disamakan dengan kartu Riwayat Pembayaran (bayar.js),
+   termasuk baris ketiga yang di sini dikosongkan, supaya tingginya sama di semua ukuran layar */
+html body #content:has(#kp_rows) .metrics .metric strong{display:inline;margin:0;font-size:21px}
+html body #content:has(#kp_rows) .metrics .metric::after{content:"\00a0";display:block;margin-top:4px;font-size:12px}
