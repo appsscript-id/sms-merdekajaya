@@ -1652,10 +1652,9 @@ function plPiutang(){const d=PT.data;if(!d)return null;const m=new Map();
 async function listPelanggan(){$('content').innerHTML='<div class="muted">Mengambil data...</div>';
   try{const rows=await api('webList',TOKEN,SHEETS.customers);if(store('mj_page')!=='customers')return;
     const f=(k,nama)=>`<th><input class="cf-in" id="pl_f_${k}" placeholder="Filter" autocomplete="off" aria-label="Filter ${nama}" oninput="plSaring()"></th>`;
-    $('content').innerHTML=`<i class="bayar-mark" hidden></i><style>#content table:has(#pl_rows){table-layout:auto;min-width:100%}
+    $('content').innerHTML=`<i class="bayar-mark" hidden></i><style>#content table:has(#pl_rows){table-layout:fixed;min-width:100%}
 html body #content table:has(#pl_rows) thead tr:not(.cf) th{height:44px;padding-top:0!important;padding-bottom:0!important;white-space:nowrap!important;line-height:1.2;box-sizing:border-box}
-#content table:has(#pl_rows) tbody td{white-space:nowrap;height:46px}
-#content table:has(#pl_rows) tbody td:nth-child(3){white-space:normal;min-width:220px}
+#content table:has(#pl_rows) tbody td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:46px}
 #pl_rows .pl-nol{color:var(--muted)}#pl_rows .pl-sisa{font-weight:700;color:var(--red)}
 #pl_rows tr:hover td{background:#f6f9ff}</style>`+
     header('Data Pelanggan','<span id="pl_info"></span>',`<button onclick="masterForm('customer')">+ Tambah Pelanggan</button>`)+
@@ -1677,7 +1676,28 @@ function plIsi(rows){PELANGGAN=[...rows].map(r=>Object.assign(r,pelWil(r),{konta
   const aktif=PELANGGAN.filter(r=>!pelNon(r));
   $('pl_total').textContent=aktif.length.toLocaleString('id-ID');
   $('pl_non').textContent=(PELANGGAN.length-aktif.length).toLocaleString('id-ID');
-  plSaring(true)}
+  plSaring(true);plLebar()}
+// Lebar kolom mengikuti isi terpanjang di SELURUH data, dihitung saat data dimuat saja.
+// Jadi tabel tidak berubah ukuran ketika filter diketik. Bila lebih lebar dari layar, geser ke kiri/kanan.
+function plLebar(){
+  const body=$('pl_rows');if(!body||!PELANGGAN.length)return;
+  const tbl=body.closest('table'),td=body.querySelector('td'),th0=tbl.querySelector('thead tr:not(.cf) th');
+  if(!td||!th0)return;
+  const cv=plLebar.cv||(plLebar.cv=document.createElement('canvas').getContext('2d')),
+    font=el=>{const c=getComputedStyle(el);return c.fontStyle+' '+c.fontWeight+' '+c.fontSize+' '+c.fontFamily},
+    fTd=font(td),fTh=font(th0),pt=getComputedStyle(td),padTd=(parseFloat(pt.paddingLeft)||0)+(parseFloat(pt.paddingRight)||0),
+    ukur=(s,f)=>{cv.font=f;return cv.measureText(String(s??'')).width};
+  const kunci=['nama','npwp','alamat','kelurahan','kecamatan','kota','provinsi','kodepos'],
+    judul=[...tbl.querySelectorAll('thead tr:not(.cf) th')].map(th=>ukur(th.textContent.trim().toUpperCase(),fTh)*1.12+28),lebar=[];
+  kunci.forEach((k,i)=>{let m=0;PELANGGAN.forEach(r=>{m=Math.max(m,ukur(r[k],fTd))});
+    lebar.push(Math.min(900,Math.ceil(Math.max(m+padTd+(i===0?36:0)+14,judul[i]||0,96))))});
+  let k=0;PELANGGAN.forEach(r=>{k=Math.max(k,ukur(r.nama_kontak,fTd),ukur(r.no_telp,fTd))});
+  lebar.push(Math.ceil(Math.max(k+padTd+14,judul[8]||0,110)));
+  lebar.push(Math.ceil(Math.max(judul[9]||0,110)));
+  tbl.querySelectorAll('colgroup').forEach(c=>c.remove());
+  const cg=document.createElement('colgroup');cg.innerHTML=lebar.map(w=>`<col style="width:${w}px">`).join('');
+  tbl.insertBefore(cg,tbl.firstChild);
+  tbl.style.width=lebar.reduce((x,y)=>x+y,0)+'px'}
 function plSaring(tetap){if(!$('pl_rows'))return;
   [...PL_TEKS,'status'].forEach(c=>{const e=$('pl_f_'+c);if(e)PL_FLT[c]=e.value.trim()});
   if(tetap!==true)PL_PG.page=1;
