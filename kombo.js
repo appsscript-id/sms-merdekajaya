@@ -77,16 +77,24 @@ function gambar(){
   if(cocok.length>tampil.length)html+='<div class="kb-kosong">Ketik untuk mempersempit ('+cocok.length+' data)</div>';
   isi.innerHTML=html;sel=-1;
 }
+/* Lebar panel mengikuti data terpanjang; dihitung sekali saat dibuka agar tidak berubah saat mengetik. */
+var lebar=140,ukur=null;
+function hitungLebar(){
+  if(!ukur)ukur=document.createElement('canvas').getContext('2d');
+  var gaya=getComputedStyle(panel);ukur.font='13px '+gaya.fontFamily;
+  var teks=sumber(aktif).reduce(function(m,t){return Math.max(m,ukur.measureText(t).width)},0);
+  lebar=Math.min(Math.max(140,Math.ceil(teks)+60),440,window.innerWidth-8);
+}
 function letak(){
-  var r=aktif.getBoundingClientRect(),lebar=Math.max(r.width,230),kiri=Math.min(Math.max(4,r.left),window.innerWidth-lebar-4);
-  panel.style.minWidth=lebar+'px';panel.style.left=kiri+'px';
+  var r=aktif.getBoundingClientRect(),kiri=Math.max(4,Math.min(r.left,window.innerWidth-lebar-4));
+  panel.style.width=lebar+'px';panel.style.left=kiri+'px';
   var tinggi=Math.min(330,panel.offsetHeight||330);
   if(window.innerHeight-r.bottom<tinggi+8&&r.top>tinggi+8){panel.style.top='';panel.style.bottom=(window.innerHeight-r.top+4)+'px'}
   else{panel.style.bottom='';panel.style.top=(r.bottom+4)+'px'}
 }
 function buka(inp){
   buatPanel();aktif=inp;q.value='';gambar();
-  panel.hidden=false;letak();inp.classList.add('kb-buka');
+  panel.hidden=false;hitungLebar();letak();inp.classList.add('kb-buka');
   q.focus({preventScroll:true});
 }
 function tutup(){
