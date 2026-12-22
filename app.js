@@ -1650,10 +1650,10 @@ function plPiutang(){const d=PT.data;if(!d)return null;const m=new Map();
 async function listPelanggan(){$('content').innerHTML='<div class="muted">Mengambil data...</div>';
   try{const rows=await api('webList',TOKEN,SHEETS.customers);if(store('mj_page')!=='customers')return;
     const f=(k,nama)=>`<th><input class="cf-in" id="pl_f_${k}" placeholder="Filter" autocomplete="off" aria-label="Filter ${nama}" oninput="plSaring()"></th>`;
-    $('content').innerHTML=`<i class="bayar-mark" hidden></i><style>#content table:has(#pl_rows){table-layout:fixed;min-width:1340px}
-#content table:has(#pl_rows) th:nth-child(1){width:15%}#content table:has(#pl_rows) th:nth-child(2){width:10%}#content table:has(#pl_rows) th:nth-child(3){width:16%}#content table:has(#pl_rows) th:nth-child(4){width:9%}#content table:has(#pl_rows) th:nth-child(5){width:9%}#content table:has(#pl_rows) th:nth-child(6){width:9%}#content table:has(#pl_rows) th:nth-child(7){width:8%}#content table:has(#pl_rows) th:nth-child(8){width:6%}#content table:has(#pl_rows) th:nth-child(9){width:12%}#content table:has(#pl_rows) th:nth-child(10){width:6%}
-html body #content table:has(#pl_rows) thead tr:not(.cf) th{height:44px;padding-top:0!important;padding-bottom:0!important;white-space:nowrap!important;line-height:1.2;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
-#content table:has(#pl_rows) tbody td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:46px}
+    $('content').innerHTML=`<i class="bayar-mark" hidden></i><style>#content table:has(#pl_rows){table-layout:auto;min-width:100%}
+html body #content table:has(#pl_rows) thead tr:not(.cf) th{height:44px;padding-top:0!important;padding-bottom:0!important;white-space:nowrap!important;line-height:1.2;box-sizing:border-box}
+#content table:has(#pl_rows) tbody td{white-space:nowrap;height:46px}
+#content table:has(#pl_rows) tbody td:nth-child(3){white-space:normal;min-width:220px}
 #pl_rows .pl-nol{color:var(--muted)}#pl_rows .pl-sisa{font-weight:700;color:var(--red)}
 #pl_rows tr:hover td{background:#f6f9ff}</style>`+
     header('Data Pelanggan','<span id="pl_info"></span>',`<button onclick="masterForm('customer')">+ Tambah Pelanggan</button>`)+
