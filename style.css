@@ -409,3 +409,11 @@ html body #content #kd_rows tr[data-n] td:is(:nth-child(2),:nth-child(3)){white-
 .byr-pilih .cf-in{flex:1;min-width:0}
 html body #content #byr_all{flex:none;width:18px;height:18px;min-height:0;margin:0 0 0 3px!important;padding:0;accent-color:var(--blue);cursor:pointer}
 html body #content #rows .pil{width:18px;height:18px;accent-color:var(--blue);cursor:pointer}
+
+/* Kartu piutang (daftar): lebar kolom dikunci supaya tidak bergeser saat data dimuat ulang atau di-reset */
+html body #content table:has(#kp_rows){table-layout:fixed!important;width:100%!important;min-width:860px}
+html body #content table:has(#kp_rows) col{width:auto!important}
+html body #content table:has(#kp_rows) thead tr:not(.cf) th:nth-child(1){width:32%!important}
+html body #content table:has(#kp_rows) thead tr:not(.cf) th:is(:nth-child(2),:nth-child(3),:nth-child(4)){width:15%!important}
+html body #content table:has(#kp_rows) thead tr:not(.cf) th:nth-child(5){width:13%!important}
+html body #content table:has(#kp_rows) thead tr:not(.cf) th:nth-child(6){width:10%!important}
