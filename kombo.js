@@ -40,7 +40,7 @@ function dariDom(inp){
 function sumber(inp){
   var id=inp.id,m,v=null;
   try{
-    if(id==='p_cust_cari')v=Array.from(document.getElementById('p_customer').options).filter(function(o){return o.value}).map(function(o){return o.text});
+    if(inp.dataset.sel||id==='p_cust_cari')v=Array.from(document.getElementById(inp.dataset.sel||'p_customer').options).filter(function(o){return o.value}).map(function(o){return o.text});
     else if((m=/^pl_f_([a-z_]+)$/.exec(id))&&typeof PELANGGAN!=='undefined')v=PELANGGAN.map(function(r){return r[m[1]]});
     else if(id==='pf_no'&&typeof PA!=='undefined'&&PA.rows&&PA.rows.length)v=PA.rows.map(function(x){return x.invoice_no});
     else if(id==='pf_pel'&&typeof PA!=='undefined'&&PA.rows&&PA.rows.length)v=PA.rows.map(function(x){return x.customer_name});
@@ -57,7 +57,7 @@ function sumber(inp){
 
 /* Ketikan di kotak pencarian dipakai langsung sebagai filter tabel. */
 function terap(v){
-  if(!aktif||aktif.id==='p_cust_cari'||aktif.value===v)return;
+  if(!aktif||aktif.id==='p_cust_cari'||aktif.dataset.sel||aktif.value===v)return;
   aktif.value=v;
   aktif.dispatchEvent(new Event('input',{bubbles:true}));
 }

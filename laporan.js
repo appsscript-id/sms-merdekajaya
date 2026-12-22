@@ -277,7 +277,7 @@ reports=()=>{
     <label>Tampilan<select id="r_tampil"></select></label>
     <label>Periode<select id="r_periode">${opsi([['ini','Bulan ini'],['lalu','Bulan lalu'],['tahun','Tahun ini'],['semua','Semua'],['','Pilih tanggal']])}</select></label>
     <label>Dari<input type="date" id="r_start"></label><label>Sampai<input type="date" id="r_end"></label>
-    <label style="flex-basis:220px">Pelanggan<select id="r_customer"><option value="">Semua Pelanggan</option>${(BOOT.customers||[]).map(c=>`<option value="${esc(c.customer_id)}">${esc(c.nama)}</option>`).join('')}</select></label>
+    <label style="flex-basis:220px">Pelanggan<input class="cf-in" id="r_cust_cari" data-sel="r_customer" type="text" autocomplete="off" aria-label="Pelanggan"><select id="r_customer" hidden><option value="">Semua Pelanggan</option>${(BOOT.customers||[]).map(c=>`<option value="${esc(c.customer_id)}">${esc(c.nama)}</option>`).join('')}</select></label>
     <label id="r_statusbox" style="flex-basis:160px">Status<select id="r_status"></select></label>
     <label style="flex-basis:200px">Cari<input id="r_cari" type="search" placeholder="Nota / pelanggan / sopir..." autocomplete="off"></label>
     <div class="lf-aksi"><button class="alt" id="r_reset" title="Kembalikan semua filter tab ini ke awal">↺ Reset</button><button class="alt" id="r_cetak">🖨 Cetak</button><button id="r_pdf">⬇ Simpan PDF</button></div></div><div id="reportResult"></div>`;
@@ -288,6 +288,9 @@ reports=()=>{
   $('r_periode').onchange=()=>{atur();loadReports()};
   $('r_start').onchange=$('r_end').onchange=()=>{$('r_periode').value='';loadReports()};
   $('r_customer').onchange=()=>loadReports();
+  // Kotak "Pilih..." berpencarian (kombo.js); nilainya diteruskan ke select r_customer.
+  $('r_cust_cari').onchange=e=>{const el=$('r_customer'),o=[...el.options].find(x=>x.value&&x.text.replace(/\s+/g,' ').trim()===e.target.value);
+    el.value=o?o.value:'';e.target.value=o?o.text:'';loadReports()};
   const ulang=()=>{if($('lp_kertas'))renderReports(REPORT_DATA)};
   $('r_tampil').onchange=e=>{TAMPIL[JENIS]=e.target.value;ulang()};
   $('r_status').onchange=ulang;$('r_cari').oninput=ulang;
@@ -302,7 +305,7 @@ reports=()=>{
   tombol.forEach(b=>b.onclick=()=>pilih(b.dataset.jenis));
   $('reportResult').onclick=e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k,i=+th.dataset.i,u=SORT[k];
     SORT[k]={i,arah:u&&u.i===i?-u.arah:1};renderReports(REPORT_DATA)};
-  $('r_reset').onclick=()=>{$('r_cari').value='';$('r_customer').value='';$('r_status').value='';delete PER[JENIS];TAMPIL[JENIS]=TAMPIL0[JENIS];
+  $('r_reset').onclick=()=>{$('r_cari').value='';$('r_customer').value='';$('r_cust_cari').value='';$('r_status').value='';delete PER[JENIS];TAMPIL[JENIS]=TAMPIL0[JENIS];
     Object.keys(SORT).forEach(k=>{if(k.startsWith(JENIS+'_'))delete SORT[k]});pilih(JENIS)};
   $('r_cetak').onclick=cetakLap;$('r_pdf').onclick=simpanPdf;
   api('webPengaturan',TOKEN,'getCompany').then(c=>{CO=c||{};if($('lp_kertas'))renderReports(REPORT_DATA)}).catch(()=>{});
