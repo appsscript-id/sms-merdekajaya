@@ -1639,7 +1639,7 @@ addEventListener('beforeprint',()=>semuaBaris(true));addEventListener('afterprin
 
 /* ===== Data Pelanggan ===== */
 let PELANGGAN=[],PL_FLT={},PL_PG={page:1,size:0},PL_SEL='';
-const PL_TEKS=['nama','alamat','kelurahan','kecamatan','kota','provinsi','npwp','kontak'];
+const PL_TEKS=['nama','alamat','kelurahan','kecamatan','kota','provinsi','kodepos','npwp','kontak'];
 // Tampilan sama seperti Riwayat Pembayaran: tombol di bar atas, filter di bawah judul kolom, halaman di bawah tabel.
 // Centang kotak di kiri nama (atau klik baris), lalu pakai tombol Edit / Nonaktifkan. Klik dua kali = Edit.
 // Jumlah nota belum lunas dan sisa piutang dihitung dari data piutang yang sudah ada di browser (PT).
@@ -1649,8 +1649,8 @@ function plPiutang(){const d=PT.data;if(!d)return null;const m=new Map();
 async function listPelanggan(){$('content').innerHTML='<div class="muted">Mengambil data...</div>';
   try{const rows=await api('webList',TOKEN,SHEETS.customers);if(store('mj_page')!=='customers')return;
     const f=(k,nama)=>`<th><input class="cf-in" id="pl_f_${k}" placeholder="Filter" autocomplete="off" aria-label="Filter ${nama}" oninput="plSaring()"></th>`;
-    $('content').innerHTML=`<i class="bayar-mark" hidden></i><style>#content table:has(#pl_rows){table-layout:fixed;min-width:1280px}
-#content table:has(#pl_rows) th:nth-child(1){width:16%}#content table:has(#pl_rows) th:nth-child(2){width:11%}#content table:has(#pl_rows) th:nth-child(3){width:17%}#content table:has(#pl_rows) th:nth-child(4){width:10%}#content table:has(#pl_rows) th:nth-child(5){width:10%}#content table:has(#pl_rows) th:nth-child(6){width:9%}#content table:has(#pl_rows) th:nth-child(7){width:9%}#content table:has(#pl_rows) th:nth-child(8){width:12%}#content table:has(#pl_rows) th:nth-child(9){width:6%}
+    $('content').innerHTML=`<i class="bayar-mark" hidden></i><style>#content table:has(#pl_rows){table-layout:fixed;min-width:1340px}
+#content table:has(#pl_rows) th:nth-child(1){width:15%}#content table:has(#pl_rows) th:nth-child(2){width:10%}#content table:has(#pl_rows) th:nth-child(3){width:16%}#content table:has(#pl_rows) th:nth-child(4){width:9%}#content table:has(#pl_rows) th:nth-child(5){width:9%}#content table:has(#pl_rows) th:nth-child(6){width:9%}#content table:has(#pl_rows) th:nth-child(7){width:8%}#content table:has(#pl_rows) th:nth-child(8){width:6%}#content table:has(#pl_rows) th:nth-child(9){width:12%}#content table:has(#pl_rows) th:nth-child(10){width:6%}
 html body #content table:has(#pl_rows) thead tr:not(.cf) th{height:44px;padding-top:0!important;padding-bottom:0!important;white-space:nowrap!important;line-height:1.2;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
 #content table:has(#pl_rows) tbody td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:46px}
 #pl_rows .pl-nol{color:var(--muted)}#pl_rows .pl-sisa{font-weight:700;color:var(--red)}
@@ -1658,8 +1658,8 @@ html body #content table:has(#pl_rows) thead tr:not(.cf) th{height:44px;padding-
     header('Data Pelanggan','<span id="pl_info"></span>',`<button onclick="masterForm('customer')">+ Tambah Pelanggan</button>`)+
     `<div class="metrics"><div class="metric"><small>Pelanggan aktif</small><strong id="pl_total"></strong></div><div class="metric"><small>Nonaktif</small><strong id="pl_non"></strong></div></div>
     <div class="panel"><div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="plMuatUlang()">${IKON_MUAT}</button><button class="alt" id="pl_edit" onclick="plEdit()" disabled>Edit</button><button class="danger" id="pl_stat" onclick="plStatus()" disabled>Nonaktifkan</button><button class="alt" id="bb_reset" title="Hapus semua filter dan pilihan baris" onclick="plReset()">Reset</button><span class="muted" id="bb_info"></span><span class="kp-kanan"><span class="muted" id="bb_hit"></span></span></div>
-    <div class="tablewrap"><table><thead><tr><th>Nama</th><th>NPWP</th><th>Alamat</th><th>Kelurahan</th><th>Kecamatan</th><th>Kota</th><th>Provinsi</th><th>Kontak</th><th>Status</th></tr>
-    <tr class="cf">${f('nama','Nama')}${f('npwp','NPWP')}${f('alamat','Alamat')}${f('kelurahan','Kelurahan')}${f('kecamatan','Kecamatan')}${f('kota','Kota')}${f('provinsi','Provinsi')}${f('kontak','Kontak')}<th><select class="cf-in" id="pl_f_status" aria-label="Filter Status" onchange="plSaring()"></select></th></tr></thead><tbody id="pl_rows"></tbody></table></div>
+    <div class="tablewrap"><table><thead><tr><th>Nama</th><th>NPWP</th><th>Alamat</th><th>Kelurahan</th><th>Kecamatan</th><th>Kota</th><th>Provinsi</th><th>Kode Pos</th><th>Kontak</th><th>Status</th></tr>
+    <tr class="cf">${f('nama','Nama')}${f('npwp','NPWP')}${f('alamat','Alamat')}${f('kelurahan','Kelurahan')}${f('kecamatan','Kecamatan')}${f('kota','Kota')}${f('provinsi','Provinsi')}${f('kodepos','Kode Pos')}${f('kontak','Kontak')}<th><select class="cf-in" id="pl_f_status" aria-label="Filter Status" onchange="plSaring()"></select></th></tr></thead><tbody id="pl_rows"></tbody></table></div>
     <div class="dl-pager byr-pager" id="pl_pg"></div></div>`;
     PL_TEKS.forEach(k=>{$('pl_f_'+k).value=PL_FLT[k]||''});
     const b=$('pl_rows');
@@ -1685,10 +1685,10 @@ function plSaring(tetap){if(!$('pl_rows'))return;
   const pages=Math.max(1,Math.ceil(n/s.size));s.page=Math.min(Math.max(1,s.page),pages);
   const awal=(s.page-1)*s.size,td=(v,t)=>`<td title="${esc(t??v??'')}">${v}</td>`;
   $('pl_rows').innerHTML=rows.slice(awal,awal+s.size).map(r=>{const non=pelNon(r),tel=String(r.no_telp??'').trim(),kn=String(r.nama_kontak??'').trim();
-    return `<tr data-id="${esc(r.customer_id)}"${non?' class="pl-non"':''}>`+td(`<input type="checkbox" class="pil" title="Pilih baris" aria-label="Pilih baris"><span class="dl-no">${esc(r.nama)}</span>`,r.nama)+td(esc(r.npwp),r.npwp)+td(esc(r.alamat),r.alamat)+td(esc(r.kelurahan),r.kelurahan)+td(esc(r.kecamatan),r.kecamatan)+td(esc(r.kota),r.kota)+td(esc(r.provinsi),r.provinsi)+
+    return `<tr data-id="${esc(r.customer_id)}"${non?' class="pl-non"':''}>`+td(`<input type="checkbox" class="pil" title="Pilih baris" aria-label="Pilih baris"><span class="dl-no">${esc(r.nama)}</span>`,r.nama)+td(esc(r.npwp),r.npwp)+td(esc(r.alamat),r.alamat)+td(esc(r.kelurahan),r.kelurahan)+td(esc(r.kecamatan),r.kecamatan)+td(esc(r.kota),r.kota)+td(esc(r.provinsi),r.provinsi)+td(esc(r.kodepos),r.kodepos)+
       td(kn||tel?esc(kn)+(tel?`<div class="pl-tel">${esc(tel)}</div>`:''):'<span class="pl-nol">-</span>',r.kontak)+
       td(non?'<span class="bdg bdg-gray">Nonaktif</span>':`<span class="bdg bdg-green">${/^AKTIF$/i.test(String(r.status||'').trim())||!r.status?'Aktif':esc(r.status)}</span>`,r.status)+'</tr>'}).join('')||
-    `<tr><td class="empty" colspan="9">${PELANGGAN.length?'Tidak ada pelanggan yang cocok dengan filter.':'Tidak ada data.'}</td></tr>`;
+    `<tr><td class="empty" colspan="10">${PELANGGAN.length?'Tidak ada pelanggan yang cocok dengan filter.':'Tidak ada data.'}</td></tr>`;
   $('pl_pg').innerHTML=`<span>Menampilkan ${n?f(awal+1):0}–${f(Math.min(awal+s.size,n))} dari ${f(n)}</span><div>Baris <select onchange="plSize(this.value)">${[10,25,50,100].map(v=>`<option${v===s.size?' selected':''}>${v}</option>`).join('')}</select><button class="alt" ${s.page<=1?'disabled':''} onclick="plGo(-1)">‹ Sebelumnya</button><span>Hal. ${s.page} / ${pages}</span><button class="alt" ${s.page>=pages?'disabled':''} onclick="plGo(1)">Berikutnya ›</button></div>`;
   const hit=$('bb_hit');if(hit)hit.textContent=[...PL_TEKS,'status'].some(c=>F[c])?n+' dari '+PELANGGAN.length+' baris':'';
   if($('pl_info'))$('pl_info').textContent=f(PELANGGAN.length)+' data · '+f(n)+' sesuai filter';
