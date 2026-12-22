@@ -67,16 +67,29 @@ function tandai(){const c=$('content');if(c&&!c.querySelector('.bayar-mark'))c.i
    Isi tabel dan pembagian halaman tetap diurus app.js (bayarInit, filterKolom, payHalaman). */
 function hias(){
   const c=$('content');if(!c||!$('rows')||c.querySelector('.by-kpi'))return;
-  const ok=(PAY_ROWS||[]).filter(r=>String(r.status||'').toUpperCase()==='POSTED'),batal=(PAY_ROWS||[]).length-ok.length;
-  const jml=(a,f)=>a.reduce((s,r)=>s+Number(f(r)||0),0);
-  const kpi=`<div class="by-kpi"><div class="h"><small>JUMLAH PEMBAYARAN</small><strong>${ok.length.toLocaleString('id-ID')}</strong><span>tercatat</span></div>
-    <div class="u"><small>UANG DITERIMA</small><strong>${money(jml(ok,r=>r.nominal))}</strong><span>total semua pembayaran</span></div>
-    <div class="p"><small>POTONGAN / SELISIH</small><strong>${money(jml(ok,r=>potongan(r)))}</strong><span>ikut melunasi Nota</span></div>
-    <div class="b"><small>DIBATALKAN</small><strong>${batal.toLocaleString('id-ID')}</strong><span>tidak dihitung</span></div></div>`;
+  const kpi=`<div class="by-kpi"><div class="h"><small>JUMLAH PEMBAYARAN</small><strong></strong><span>tercatat</span></div>
+    <div class="u"><small>UANG DITERIMA</small><strong></strong><span></span></div>
+    <div class="p"><small>POTONGAN / SELISIH</small><strong></strong><span>ikut melunasi Nota</span></div>
+    <div class="b"><small>DIBATALKAN</small><strong></strong><span>tidak dihitung</span></div></div>`;
   const panel=c.querySelector(':scope>.panel');if(panel)panel.insertAdjacentHTML('beforebegin',kpi);
+  ringkas();
   c.querySelectorAll('#rows td').forEach(td=>{const t=td.textContent.trim().toUpperCase();
     if(t==='POSTED'||t==='BATAL')td.innerHTML=`<span class="by-pil${t==='BATAL'?' x':''}">${t==='POSTED'?'TERCATAT':'BATAL'}</span>`});
 }
+
+/* Angka kartu mengikuti filter: dihitung dari semua baris yang cocok (bukan hanya halaman yang tampil). */
+function ringkas(){
+  const k=document.querySelector('#content .by-kpi');if(!k||!$('rows'))return;
+  const semua=[...document.querySelectorAll('#rows tr[data-id]')],cocok=semua.filter(t=>t.dataset.cocok!=='0'),ids=new Set(cocok.map(t=>t.dataset.id));
+  const data=(PAY_ROWS||[]).filter(r=>ids.has(String(r.payment_id)));
+  const ok=data.filter(r=>String(r.status||'').toUpperCase()==='POSTED'),jml=f=>ok.reduce((s,r)=>s+Number(f(r)||0),0);
+  const isi=(kl,v)=>{k.querySelector('.'+kl+' strong').textContent=v};
+  isi('h',ok.length.toLocaleString('id-ID'));isi('u',money(jml(r=>r.nominal)));isi('p',money(jml(r=>potongan(r))));isi('b',(data.length-ok.length).toLocaleString('id-ID'));
+  k.querySelector('.u span').textContent=cocok.length<semua.length?'total sesuai filter':'total semua pembayaran';
+}
+// filterKolom (app.js) selalu memanggil payHalaman, jadi kartu dihitung ulang di sini.
+const halAsli=payHalaman;
+payHalaman=function(){halAsli.apply(this,arguments);ringkas()};
 
 const listAsli=listPage;
 listPage=async function(page){
