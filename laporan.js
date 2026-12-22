@@ -182,8 +182,8 @@ function susun(d){
       b={judul:'Surat Jalan per Status',kol:['No','Status','Jml SJ','Porsi'],tengah:[0,2,3],angka:[],baris:nomor(st.map(([k,x])=>[k,x.length,pct(x.length,a.length)])),kaki:['','JUMLAH',a.length,a.length?'100%':'-']};
       grafik=gTop(st.map(([k,x])=>({l:k,v:x.length})),'Surat Jalan per Status','SJ')}
     else if(t==='mx'){judul='Laporan Surat Jalan Pelanggan per Bulan';b=matriks(a,'tanggal','customer_name',x=>x.length,'Jumlah Surat Jalan Pelanggan per Bulan');grafik=gTop(b._baris.map(r=>({l:r.k,v:r.tot})),'Pelanggan Teratas','SJ')}
-    else{b={judul:'Rincian Surat Jalan',kol:['No','No. SJ','Tanggal','Pelanggan','PO','Sopir','Wilayah','Status'],tengah:[0,1,2,7],angka:[],
-      baris:nomor([...a].sort((p,q)=>String(p.tanggal).slice(0,10).localeCompare(String(q.tanggal).slice(0,10))||String(p.delivery_no).localeCompare(String(q.delivery_no),'id',{numeric:true})).map(x=>[x.delivery_no,pTgl(x.tanggal),x.customer_name,x.customer_po||'-',x.driver_name||'-',x.wilayah||'-',dLabel(x.status)]))}}
+    else{b={judul:'Rincian Surat Jalan',kol:['No','No. SJ','Tanggal','Pelanggan','No. SJ Pelanggan','PO','Sopir','Status'],tengah:[0,1,2,7],angka:[],
+      baris:nomor([...a].sort((p,q)=>String(p.tanggal).slice(0,10).localeCompare(String(q.tanggal).slice(0,10))||String(p.delivery_no).localeCompare(String(q.delivery_no),'id',{numeric:true})).map(x=>[x.delivery_no,pTgl(x.tanggal),x.customer_name,x.sj_customer||'-',x.customer_po||'-',x.driver_name||'-',dLabel(x.status)]))}}
 
   }else{ // nota
     const dibayar=jml(inv,'paid'),sisa=jml(inv,'balance'),lunas=inv.filter(x=>stat(x)==='Lunas').length;
@@ -232,7 +232,7 @@ function khusus(d){
   return Object.assign({},d,{
     invoices:(d.invoices||[]).filter(x=>(!q||ada(x,['invoice_no','customer_name','sj']))&&(!s||stat(x)===s)),
     payments:(d.payments||[]).filter(x=>!q||ada(x,['no_bukti','nama_customer','metode','referensi_bukti'])),
-    deliveries:(d.deliveries||[]).filter(x=>!q||ada(x,['delivery_no','customer_name','driver_name','customer_po','wilayah','status']))})}
+    deliveries:(d.deliveries||[]).filter(x=>!q||ada(x,['delivery_no','customer_name','driver_name','customer_po','sj_customer','wilayah','status']))})}
 
 renderReports=d0=>{
   const f=d0.filters;if(!$('r_start')||f.start_date!==$('r_start').value||f.end_date!==$('r_end').value||f.customer_id!==$('r_customer').value)return;
@@ -245,14 +245,14 @@ renderReports=d0=>{
 };
 
 /* Semua data diambil sekali (di latar belakang), lalu disaring di browser: klik laporan langsung tampil. */
-const lengkap=()=>!!(PT.data&&PT.data.deliveries&&PT.data.bukti);
+const lengkap=()=>!!(PT.data&&PT.data.deliveries&&PT.data.bukti&&PT.data.sjx);
 function saring(d){
   const a=$('r_start').value,z=$('r_end').value,c=$('r_customer').value;
   const cocok=kolom=>x=>{const t=String(x[kolom]||'').slice(0,10);return (!c||String(x.customer_id||'')===c)&&(!a||(t&&t>=a))&&(!z||(t&&t<=z))};
-  const bukti=Object.assign({},d.bukti||{});(d.riwayat||[]).forEach(p=>{if(p.no_bukti&&!bukti[p.payment_id])bukti[p.payment_id]=p.no_bukti});
+  const sjx=d.sjx||{};const bukti=Object.assign({},d.bukti||{});(d.riwayat||[]).forEach(p=>{if(p.no_bukti&&!bukti[p.payment_id])bukti[p.payment_id]=p.no_bukti});
   const pel=(BOOT.customers||[]).find(x=>String(x.customer_id)===c);
   return {filters:{start_date:a,end_date:z,customer_id:c,customer_name:pel?pel.nama:''},
-    invoices:d.invoices.filter(cocok('tanggal')),payments:d.payments.filter(cocok('tanggal_bayar')).map(x=>x.no_bukti?x:Object.assign({},x,{no_bukti:bukti[x.payment_id]||''})),deliveries:d.deliveries.filter(cocok('tanggal'))};
+    invoices:d.invoices.filter(cocok('tanggal')),payments:d.payments.filter(cocok('tanggal_bayar')).map(x=>x.no_bukti?x:Object.assign({},x,{no_bukti:bukti[x.payment_id]||''})),deliveries:d.deliveries.filter(cocok('tanggal')).map(x=>{const v=sjx[x.delivery_id]||sjx['no:'+x.delivery_no]||{};return Object.assign({},x,{customer_po:x.customer_po||v.customer_po||'',sj_customer:x.sj_customer||v.sj_customer||''})})};
 }
 loadReports=()=>{
   if(!$('r_start'))return;

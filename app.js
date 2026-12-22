@@ -1056,12 +1056,13 @@ function piutangSegar(){return !!PT.data&&PT.gen===GEN&&Date.now()-PT.t<SEGAR_MS
 function piutangAmbil(){
   if(PT.janji&&PT.janjiGen===GEN)return PT.janji;
   const wadah=PT,gen=GEN;
-  const janji=Promise.all([send('webReports',TOKEN,{start_date:'',end_date:'',customer_id:''}),send('webPaymentHistory',TOKEN,'').catch(()=>[]),send('webList',TOKEN,SHEETS.payments).catch(()=>[])])
-    .then(([r,riwayat,daftar])=>{
+  const janji=Promise.all([send('webReports',TOKEN,{start_date:'',end_date:'',customer_id:''}),send('webPaymentHistory',TOKEN,'').catch(()=>[]),send('webList',TOKEN,SHEETS.payments).catch(()=>[]),send('webList',TOKEN,SHEETS.deliveries).catch(()=>[])])
+    .then(([r,riwayat,daftar,daftarSJ])=>{
       if(wadah!==PT)throw new Error('Sesi berubah.');
       if(gen!==GEN)return piutangAmbil(); // ada data yang berubah saat mengambil: ambil ulang
       const bukti={};(Array.isArray(daftar)?daftar:(daftar&&daftar.rows)||[]).forEach(p=>{if(p&&p.payment_id&&p.no_bukti)bukti[p.payment_id]=p.no_bukti});
-      const data={bukti,invoices:r.invoices||[],payments:r.payments||[],deliveries:r.deliveries||[],riwayat:(riwayat||[]).map(p=>({payment_id:p.payment_id,no_bukti:p.no_bukti||'',allocations:p.allocations}))};
+      const sjx={};(Array.isArray(daftarSJ)?daftarSJ:(daftarSJ&&daftarSJ.rows)||[]).forEach(p=>{if(!p)return;const v={customer_po:p.customer_po||'',sj_customer:p.sj_customer||''};if(p.delivery_id)sjx[p.delivery_id]=v;if(p.delivery_no)sjx['no:'+p.delivery_no]=v});
+      const data={bukti,sjx,invoices:r.invoices||[],payments:r.payments||[],deliveries:r.deliveries||[],riwayat:(riwayat||[]).map(p=>({payment_id:p.payment_id,no_bukti:p.no_bukti||'',allocations:p.allocations}))};
       Object.assign(PT,{data,gen,t:Date.now()});store(PT_SIMPAN,null);store(PT_SIMPAN,JSON.stringify(data));return data})
     .finally(()=>{if(wadah.janji===janji)wadah.janji=null});
   PT.janji=janji;PT.janjiGen=gen;return janji}
