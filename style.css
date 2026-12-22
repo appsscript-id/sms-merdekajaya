@@ -48,7 +48,7 @@
 .dl-inv td:nth-child(-n+4),.dl-inv td:nth-child(7){text-align:center}
 .dl-inv td:nth-child(6){text-align:right}
 .dl-inv .cf-in,.dl-inv select.cf-in{min-width:0}
-.dl-inv .ck{text-align:left}
+.dl-inv .ck,.dl-inv thead tr.cf th.ck{text-align:center}
 .dl-inv .ck input{width:16px;height:16px;margin:0;padding:0;cursor:pointer;vertical-align:middle}
 #nt_cetak,#nt_edit,#nt_hapus{padding:9px 16px;font-size:13px;margin:0}
 #nt_cetak:disabled,#nt_edit:disabled,#nt_hapus:disabled{opacity:.4;cursor:not-allowed}
