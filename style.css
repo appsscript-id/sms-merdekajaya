@@ -51,8 +51,13 @@
 .dl-inv .ck,.dl-inv thead tr.cf th.ck{text-align:center}
 .dl-inv.dl-srt{min-width:1000px}
 .dl-inv.dl-srt td{white-space:normal;overflow-wrap:anywhere}
-.dl-inv.dl-srt td:nth-child(n+4):nth-child(-n+7){text-align:left}
-.dl-inv.dl-srt td:nth-child(8){text-align:center}
+.dl-inv.dl-srt td:nth-child(4){text-align:left}
+.dl-inv.dl-srt td:nth-child(n+5):nth-child(-n+8){text-align:center}
+.sj-kartu{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.sj-kartu div{border:1px solid var(--line);border-left:5px solid;border-radius:12px;padding:12px 16px;background:#fff}
+.sj-kartu small{display:block;font-size:12px;color:var(--muted)}
+.sj-kartu b{font-size:22px}
+@media (max-width:700px){.sj-kartu{grid-template-columns:repeat(2,1fr)}}
 .dl-inv .ck input{width:16px;height:16px;margin:0;padding:0;cursor:pointer;vertical-align:middle}
 #nt_cetak,#nt_edit,#nt_aktif,#nt_hapus{padding:9px 16px;font-size:13px;margin:0}
 #nt_cetak:disabled,#nt_edit:disabled,#nt_hapus:disabled,#nt_aktif:disabled{opacity:.4;cursor:not-allowed}

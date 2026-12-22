@@ -758,7 +758,7 @@ const IKON_MATA='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" str
 let PAY_SEL=new Set(),PAY_FLT={},PAY_PG={page:1,size:0},RG={y:0,m:0};
 const IKON_MUAT='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
 function toolbarList(page){
-  if(page!=='payments')return `<div class="toolbar"><input id="q" placeholder="Cari data..." oninput="filterRows()"><button class="alt" onclick="segarkan();listPage('${page}')">Muat ulang</button></div>`;
+  if(page!=='payments')return `${page==='deliveries'?'<div id="sj_kartu" class="sj-kartu"></div>':''}<div class="toolbar"><input id="q" placeholder="Cari data..." oninput="filterRows()"><button class="alt" onclick="segarkan();listPage('${page}')">Muat ulang</button></div>`;
   return `<div class="toolbar byr-bar"><input id="q" type="hidden"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="muatUlangBayar()">${IKON_MUAT}</button>`+
     `<button class="alt" id="bb_lihat" title="Lihat rincian pembayaran" aria-label="Lihat rincian pembayaran" onclick="lihatBukti(this)" disabled>${IKON_MATA}</button>`+
     `<button class="alt" id="bb_edit" onclick="editBayar(this)" disabled>Edit</button><button class="danger" id="bb_batal" onclick="hapusBayar(this)" disabled>Hapus</button><button class="alt" id="bb_reset" title="Hapus semua filter dan pilihan baris" onclick="resetBayar()">Reset</button>`+
@@ -1417,6 +1417,7 @@ function dRow(r,page){const c=DOCS[page];
 function dRender(page){const s=DOCSTATE[page],c=DOCS[page],n0=s.rows.length,rows=dFilter(s.rows,s.f),pages=Math.max(1,Math.ceil(rows.length/s.size));
  if(s.page>pages)s.page=pages;if(s.page<1)s.page=1;const st=(s.page-1)*s.size,part=rows.slice(st,st+s.size),f=x=>x.toLocaleString('id-ID');
  $('dRows').innerHTML=part.length?part.map(r=>dRow(r,page)).join(''):`<tr><td class="empty" colspan="${c.cols.length+1}">Tidak ada data yang cocok dengan filter.</td></tr>`;
+ kartuSJ();
  {const ada=new Set(part.map(r=>String(r[c.id])));NOTA_PILIH.forEach(id=>{if(!ada.has(id))NOTA_PILIH.delete(id)});notaTombol()}
  siapkanCetak(c.type,part.map(r=>String(r[c.id])));
  $('dCount').textContent=`${f(n0)} data · ${f(rows.length)} sesuai filter`;
@@ -1432,6 +1433,11 @@ function notaTombol(){const c=$('nt_cetak');if(!c)return;const e=$('nt_edit'),h=
   [c,e,t].forEach(b=>{if(!b)return;b.dataset.id=satu?satu[cfg.id]:'';b.dataset.no=satu?satu[cfg.no]:''});
   if(t){const st=satu?String(satu.status||'').toUpperCase().trim():'',non=st==='NONAKTIF';t.textContent=non?'Aktifkan':'Nonaktifkan';t.dataset.aktif=non?'1':'0';t.disabled=!(non||st==='DRAFT'||st==='FINAL_LEGACY')}
   const semua=document.querySelectorAll('#dRows .nt-ck'),n=NOTA_PILIH.size,a=$('nt_all');a.checked=!!n&&n===semua.length;a.indeterminate=n>0&&n<semua.length}
+/* 4 kartu ringkasan Surat Jalan: dihitung dari semua data, tidak ikut filter. */
+function kartuSJ(){const k=$('sj_kartu');if(!k)return;
+  const rows=(DOCSTATE.deliveries&&DOCSTATE.deliveries.rows)||[],bln=dISO(new Date()).slice(0,7),st=r=>String(r.status||'').toUpperCase().trim();
+  k.innerHTML=[['Total Surat Jalan',rows.length,'#2858c7'],['Bulan Ini',rows.filter(r=>dDate(r).slice(0,7)===bln).length,'#0f8a6a'],['Draft (belum diinvoice)',rows.filter(r=>st(r)==='DRAFT').length,'#b7791f'],['Sudah Diinvoice',rows.filter(r=>st(r)==='INVOICED').length,'#6b46c1']]
+  .map(x=>`<div style="border-left-color:${x[2]}"><small>${x[0]}</small><b style="color:${x[2]}">${x[1].toLocaleString('id-ID')}</b></div>`).join('')}
 function notaPilih(id,on){on?NOTA_PILIH.add(id):NOTA_PILIH.delete(id);notaTombol()}
 function notaSemua(on){document.querySelectorAll('#dRows .nt-ck').forEach(x=>{x.checked=on;on?NOTA_PILIH.add(x.dataset.id):NOTA_PILIH.delete(x.dataset.id)});notaTombol()}
 function notaEditPilih(btn){const r=notaBaris()[0];if(!r)return;const why=dCan(r,PILIH_HAL);if(why){alert(why);return}editDoc(btn)}

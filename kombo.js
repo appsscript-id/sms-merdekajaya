@@ -72,7 +72,7 @@ function gambar(){
   var cocok=semua.filter(function(t){return !cari||t.toLowerCase().indexOf(cari)>=0});
   var tampil=cocok.slice(0,200),html='';
   if(norm(aktif.value)&&aktif.id!=='p_cust_cari')html+='<div class="kb-opt semua" data-v="">(Semua)</div>';
-  html+=tampil.map(function(t){return '<div class="kb-opt" role="option" data-v="'+esc(t)+'">'+esc(t)+'</div>'}).join('');
+  html+=tampil.map(function(t){return '<div class="kb-opt" role="option" title="'+esc(t)+'" data-v="'+esc(t)+'">'+esc(t)+'</div>'}).join('');
   if(!tampil.length)html+='<div class="kb-kosong">'+(semua.length?'Tidak ada yang cocok':'Belum ada data')+'</div>';
   if(cocok.length>tampil.length)html+='<div class="kb-kosong">Ketik untuk mempersempit ('+cocok.length+' data)</div>';
   isi.innerHTML=html;sel=-1;
@@ -82,8 +82,9 @@ var lebar=140,ukur=null;
 function hitungLebar(){
   if(!ukur)ukur=document.createElement('canvas').getContext('2d');
   var gaya=getComputedStyle(panel);ukur.font='13px '+gaya.fontFamily;
-  var teks=sumber(aktif).reduce(function(m,t){return Math.max(m,ukur.measureText(t).width)},0);
-  lebar=Math.min(Math.max(140,Math.ceil(teks)+60),440,window.innerWidth-8);
+  var w=sumber(aktif).map(function(t){return ukur.measureText(t).width}).sort(function(a,b){return a-b});
+  var teks=w[Math.floor((w.length-1)*0.9)]||0; // 90% data muat penuh; sisanya dipotong dengan "..."
+  lebar=Math.min(Math.max(140,Math.ceil(teks)+60),300,window.innerWidth-8);
 }
 function letak(){
   var r=aktif.getBoundingClientRect(),kiri=Math.max(4,Math.min(r.left,window.innerWidth-lebar-4));
