@@ -425,3 +425,7 @@ html body #content:has(#kp_rows) .metrics .metric{box-sizing:border-box;min-heig
 
 /* Riwayat Pembayaran: kolom Status disembunyikan (baris terhapus sudah tidak tampil) */
 html body #content table:has(#f_met) tr>:nth-child(8):not(.empty){display:none}
+
+/* Catat Pembayaran: kotak pelanggan berpencarian, seukuran isian lain */
+html body #content .byr #p_cust_cari{width:100%;height:44px;border-radius:12px;font-size:14px;text-align:left;cursor:pointer}
+html body #content .byr #p_cust_cari:disabled{cursor:default;opacity:.7}

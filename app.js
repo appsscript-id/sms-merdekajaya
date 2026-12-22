@@ -548,7 +548,7 @@ function paymentForm(edit){
   const uang=(id,label)=>isian(id,label,'type="text" inputmode="decimal" data-angka placeholder="0" oninput="updatePaymentAllocationTotal()"');
   $('content').innerHTML=`<div class="byr">`+header(edit?'Edit Pembayaran':'Catat Pembayaran',edit?'Ubah data atau nota yang dibayar, lalu simpan. Pelanggan tidak bisa diganti.':'Pilih pelanggan, centang nota yang dibayar, lalu simpan.')+
   `<div class="panel"><div class="byr-judul"><span>1</span>Data pembayaran</div><div class="byr-grid">
-      <div class="field"><label>Pelanggan *</label><select id="p_customer" onchange="loadPaymentInvoices()"></select><small id="p_cust_info" class="muted"></small></div>
+      <div class="field"><label>Pelanggan *</label><select id="p_customer" onchange="loadPaymentInvoices()" hidden></select><input class="cf-in" id="p_cust_cari" type="text" autocomplete="off" aria-label="Pelanggan" onchange="pilihPelangganBayar(this.value)"><small id="p_cust_info" class="muted"></small></div>
       <div class="field"><label>Tanggal Pembayaran *</label><input type="date" id="p_date" value="${dISO(new Date())}"></div>
       <div class="field"><label>Metode Pembayaran</label><select id="p_method"><option value="">Pilih metode</option><option>Transfer</option><option>Tunai</option><option>Cek / Giro</option><option>Lainnya</option></select></div>
       ${isian('p_ref','Referensi / Nomor Bukti','placeholder="Nomor transfer / bukti"')}
@@ -565,19 +565,30 @@ function paymentForm(edit){
   updatePaymentAllocationTotal();
 }
 // Hanya pelanggan yang masih punya sisa tagihan.
+// Kotak "Pilih..." berpencarian (kombo.js) untuk pelanggan; nilainya tetap disimpan di select p_customer.
+function pilihPelangganBayar(nama){
+  const el=$('p_customer'),o=[...el.options].find(x=>x.value&&x.text.replace(/\s+/g,' ').trim()===nama);
+  if(o&&el.value!==o.value){el.value=o.value;loadPaymentInvoices()}else samakanPelanggan();
+}
+function samakanPelanggan(){
+  const el=$('p_customer'),c=$('p_cust_cari');if(!el||!c)return;const o=el.options[el.selectedIndex];
+  c.value=o&&o.value?o.text:'';c.disabled=el.disabled;
+}
 function isiPelangganBayar(semua){
   const el=$('p_customer'),info=$('p_cust_info'),pilih=el.value,nota=(PT.data&&PT.data.invoices)||null;
-  if(EDIT_BAYAR){const p=EDIT_BAYAR.payment;el.innerHTML=`<option value="${esc(p.customer_id)}">${esc(p.nama_customer)}</option>`;el.disabled=true;info.textContent='';return}
-  if(!nota&&!semua){el.innerHTML='<option value="">Memuat pelanggan...</option>';return}
+  if(EDIT_BAYAR){const p=EDIT_BAYAR.payment;el.innerHTML=`<option value="${esc(p.customer_id)}">${esc(p.nama_customer)}</option>`;el.disabled=true;info.textContent='';samakanPelanggan();return}
+  if(!nota&&!semua){el.innerHTML='<option value="">Memuat pelanggan...</option>';samakanPelanggan();return}
   const sisa=new Map();(nota||[]).forEach(x=>{if(x.balance>0.009)sisa.set(String(x.customer_id),(sisa.get(String(x.customer_id))||0)+Number(x.balance))});
   const daftar=(BOOT?.customers||[]).filter(c=>semua||sisa.has(String(c.customer_id))).sort((a,b)=>String(a.nama).localeCompare(String(b.nama),'id'));
   el.innerHTML=`<option value="">${daftar.length?'Pilih pelanggan':'Tidak ada pelanggan berpiutang'}</option>`+daftar.map(c=>`<option value="${esc(c.customer_id)}">${esc(c.nama)}</option>`).join('');
   if(pilih&&daftar.some(c=>String(c.customer_id)===pilih))el.value=pilih;
+  samakanPelanggan();
   if(info&&!semua)info.textContent=daftar.length?daftar.length+' pelanggan masih punya piutang.':'';
 }
 
 async function loadPaymentInvoices(){
   const customerId=$('p_customer').value,el=$('p_invoice_list');
+  samakanPelanggan();
   PAYMENT_INVOICES=[];el.innerHTML='<span class="muted">Memuat Invoice...</span>';updatePaymentAllocationTotal();
   if(!customerId){el.textContent='Pilih pelanggan untuk menampilkan Invoice.';return;}
   try{

@@ -40,7 +40,8 @@ function dariDom(inp){
 function sumber(inp){
   var id=inp.id,m,v=null;
   try{
-    if((m=/^pl_f_([a-z_]+)$/.exec(id))&&typeof PELANGGAN!=='undefined')v=PELANGGAN.map(function(r){return r[m[1]]});
+    if(id==='p_cust_cari')v=Array.from(document.getElementById('p_customer').options).filter(function(o){return o.value}).map(function(o){return o.text});
+    else if((m=/^pl_f_([a-z_]+)$/.exec(id))&&typeof PELANGGAN!=='undefined')v=PELANGGAN.map(function(r){return r[m[1]]});
     else if(id==='pf_no'&&typeof PA!=='undefined'&&PA.rows&&PA.rows.length)v=PA.rows.map(function(x){return x.invoice_no});
     else if(id==='pf_pel'&&typeof PA!=='undefined'&&PA.rows&&PA.rows.length)v=PA.rows.map(function(x){return x.customer_name});
     else if(id==='kf_pel'&&typeof KP!=='undefined'&&KP.data&&KP.data.length)v=KP.data.map(function(x){return x.nama});
@@ -56,7 +57,7 @@ function sumber(inp){
 
 /* Ketikan di kotak pencarian dipakai langsung sebagai filter tabel. */
 function terap(v){
-  if(!aktif||aktif.value===v)return;
+  if(!aktif||aktif.id==='p_cust_cari'||aktif.value===v)return;
   aktif.value=v;
   aktif.dispatchEvent(new Event('input',{bubbles:true}));
 }
@@ -65,7 +66,7 @@ function gambar(){
   var cari=norm(q.value).toLowerCase(),semua=sumber(aktif);
   var cocok=semua.filter(function(t){return !cari||t.toLowerCase().indexOf(cari)>=0});
   var tampil=cocok.slice(0,200),html='';
-  if(norm(aktif.value))html+='<div class="kb-opt semua" data-v="">(Semua)</div>';
+  if(norm(aktif.value)&&aktif.id!=='p_cust_cari')html+='<div class="kb-opt semua" data-v="">(Semua)</div>';
   html+=tampil.map(function(t){return '<div class="kb-opt" role="option" data-v="'+esc(t)+'">'+esc(t)+'</div>'}).join('');
   if(!tampil.length)html+='<div class="kb-kosong">'+(semua.length?'Tidak ada yang cocok':'Belum ada data')+'</div>';
   if(cocok.length>tampil.length)html+='<div class="kb-kosong">Ketik untuk mempersempit ('+cocok.length+' data)</div>';
