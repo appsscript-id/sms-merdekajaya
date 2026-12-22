@@ -857,6 +857,7 @@ function lebarTetap(body){
     let m=0;[...td.childNodes].forEach(n=>{if(n.nodeType===1&&/^(INPUT|BUTTON)$/.test(n.tagName))return;m=Math.max(m,ukur(String(n.textContent||'').trim(),fTd))});
     m=m*1.05+(td.querySelector('.pil')?32:0)+(td.querySelector('.bdg')?22:0);
     lebar[i]=Math.max(lebar[i],Math.ceil(m+pad+14))}));
+  heads.forEach((th,i)=>{if(getComputedStyle(th).display==='none')lebar[i]=0}); // kolom tersembunyi tidak diberi ruang
   tbl.querySelectorAll('colgroup').forEach(c=>c.remove());
   const cg=document.createElement('colgroup');cg.innerHTML=lebar.map(w=>`<col style="width:${Math.min(w,900)}px">`).join('');
   tbl.insertBefore(cg,tbl.firstChild);

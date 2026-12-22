@@ -70,7 +70,7 @@ function hias(){
   const kpi=`<div class="by-kpi"><div class="h"><small>JUMLAH PEMBAYARAN</small><strong></strong><span>tercatat</span></div>
     <div class="u"><small>UANG DITERIMA</small><strong></strong><span></span></div>
     <div class="p"><small>POTONGAN / SELISIH</small><strong></strong><span>ikut melunasi Nota</span></div>
-    <div class="b"><small>DIBATALKAN</small><strong></strong><span>tidak ditampilkan</span></div></div>`;
+    <div class="b"><small>TOTAL PELUNASAN</small><strong></strong><span>uang diterima + potongan</span></div></div>`;
   const panel=c.querySelector(':scope>.panel');if(panel)panel.insertAdjacentHTML('beforebegin',kpi);
   ringkas();
   c.querySelectorAll('#rows td').forEach(td=>{const t=td.textContent.trim().toUpperCase();
@@ -84,7 +84,7 @@ function ringkas(){
   const data=(PAY_ROWS||[]).filter(r=>ids.has(String(r.payment_id)));
   const ok=data.filter(r=>String(r.status||'').toUpperCase()==='POSTED'),jml=f=>ok.reduce((s,r)=>s+Number(f(r)||0),0);
   const isi=(kl,v)=>{k.querySelector('.'+kl+' strong').textContent=v};
-  isi('h',ok.length.toLocaleString('id-ID'));isi('u',money(jml(r=>r.nominal)));isi('p',money(jml(r=>potongan(r))));isi('b',(pilih.length?0:semua.filter(t=>t.dataset.batal==='1').length).toLocaleString('id-ID'));
+  isi('h',ok.length.toLocaleString('id-ID'));isi('u',money(jml(r=>r.nominal)));isi('p',money(jml(r=>potongan(r))));isi('b',money(jml(r=>r.nominal)+jml(r=>potongan(r))));
   k.querySelector('.h span').textContent=pilih.length?pilih.length+' baris dipilih':'tercatat';
   k.querySelector('.u span').textContent=pilih.length?'total yang dicentang':cocok.length<semua.filter(t=>t.dataset.st!=='BATAL').length?'total sesuai filter':'total semua pembayaran';
 }

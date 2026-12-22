@@ -422,3 +422,6 @@ html body #content table:has(#kp_rows) thead tr:not(.cf) th:nth-child(6){width:1
    termasuk baris ketiga yang di sini dikosongkan, supaya tingginya sama di semua ukuran layar */
 html body #content:has(#kp_rows) .metrics .metric strong{display:inline;margin:0;font-size:21px}
 html body #content:has(#kp_rows) .metrics .metric{box-sizing:border-box;min-height:96px;display:flex;flex-direction:column;justify-content:center}
+
+/* Riwayat Pembayaran: kolom Status disembunyikan (baris terhapus sudah tidak tampil) */
+html body #content table:has(#f_met) tr>:nth-child(8):not(.empty){display:none}
