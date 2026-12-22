@@ -1393,14 +1393,15 @@ try{const rows=dSort(await api('webList',TOKEN,SHEETS[page]));DOC_TG={tga:'',tgz
 if(page==='deliveries')muatSJ(rows);
 const tgTh='<th class="cf-tg"><div class="rg"><textarea class="cf-in" id="f_tg" rows="2" readonly placeholder="Semua tanggal" aria-label="Filter Tanggal" onclick="rgBuka()"></textarea><button type="button" class="rg-x" id="f_tgx" title="Hapus filter tanggal" aria-label="Hapus filter tanggal" onclick="rgHapus()">×</button></div></th>';
 $('content').innerHTML=header(cfg.title,'<span id="dCount"></span>',cfg.add)+`<div class="panel dl">
-<div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="segarkan();listDocs('${page}')">${IKON_MUAT}</button><button class="alt" id="bb_reset" title="Hapus semua filter" onclick="dReset('${page}')">Reset</button></div>
-<div class="tablewrap"><table class="dl-table${page==='invoices'?' dl-inv':''}"><thead><tr>${cfg.labels.map(l=>`<th>${l}</th>`).join('')}<th>Aksi</th></tr>
-<tr class="cf">${cfg.cols.map((k,i)=>k==='tanggal'?tgTh:`<th><input class="cf-in" id="df_${k}" placeholder="Filter" autocomplete="off" aria-label="Filter ${cfg.labels[i]}" oninput="dChange('${page}')"></th>`).join('')}<th></th></tr></thead><tbody id="dRows"></tbody></table></div>
+<div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="segarkan();listDocs('${page}')">${IKON_MUAT}</button>${page==='invoices'?aksiNota():''}<button class="alt" id="bb_reset" title="Hapus semua filter" onclick="dReset('${page}')">Reset</button></div>
+<div class="tablewrap"><table class="dl-table${page==='invoices'?' dl-inv':''}">${page==='invoices'?'<colgroup><col style="width:42px"><col style="width:112px"><col style="width:136px"><col style="width:112px"><col><col style="width:140px"><col style="width:104px"></colgroup>':''}<thead><tr>${page==='invoices'?'<th class="ck"><input type="checkbox" id="nt_all" aria-label="Pilih semua baris di halaman ini" onchange="notaSemua(this.checked)"></th>':''}${cfg.labels.map(l=>`<th>${l}</th>`).join('')}${page==='invoices'?'':'<th>Aksi</th>'}</tr>
+<tr class="cf">${page==='invoices'?'<th></th>':''}${cfg.cols.map((k,i)=>k==='tanggal'?tgTh:`<th><input class="cf-in" id="df_${k}" placeholder="Filter" autocomplete="off" aria-label="Filter ${cfg.labels[i]}" oninput="dChange('${page}')"></th>`).join('')}${page==='invoices'?'':'<th></th>'}</tr></thead><tbody id="dRows"></tbody></table></div>
 <div class="dl-pager" id="dPager"></div></div>`;rgTampil();dChange(page);
 if(page==='invoices')api('webInvoiceHarga',TOKEN,{invoice_id:'#'}).then(()=>{if($('dRows')&&store('mj_page')===page)dRender(page)}).catch(e=>kabar('No. Surat Jalan dan Subtotal gagal dimuat: '+(/Invoice tidak ditemukan/.test(e.message)?'perbarui Harga.gs lalu deploy versi baru.':e.message)))}
 catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
 function dChange(page,keep){const s=DOCSTATE[page];if(!s)return;const col={},pas={};DOCS[page].cols.forEach(k=>{const e=$('df_'+k);if(e&&e.value.trim()){col[k]=e.value.trim().toLowerCase();if(e.dataset.pas===e.value)pas[k]=1}});
- s.f={col,pas,from:DOC_TG.tga||'',to:DOC_TG.tgz||'',noKey:DOCS[page].no};if(!keep)s.page=1;dRender(page)}
+ s.f={col,pas,from:DOC_TG.tga||'',to:DOC_TG.tgz||'',noKey:DOCS[page].no};if(!keep)s.page=1;
+ const w=page==='invoices'&&$('dRows').closest('.tablewrap');if(w)w.style.minHeight=Object.keys(col).length||s.f.from||s.f.to?w.offsetHeight+'px':'';dRender(page)}
 function dClearChip(){document.querySelectorAll('.dl-chips [data-k]').forEach(b=>b.classList.remove('on'))}
 function dPeriod(page,k){const t=new Date(),iso=dISO(t);let from='',to='';
  if(k==='today'){from=to=iso}else if(k==='7d'){const d=new Date(t);d.setDate(d.getDate()-6);from=dISO(d)}else if(k==='month'){from=dISO(new Date(t.getFullYear(),t.getMonth(),1))}else if(k==='year'){from=t.getFullYear()+'-01-01'}
@@ -1414,13 +1415,33 @@ function dRow(r,page){const c=DOCS[page];
  const why=dCan(r,page),isAdmin=!!USER&&String(USER.role||'').toUpperCase()==='ADMIN',at=`data-type="${c.type}" data-id="${esc(r[c.id])}" data-no="${esc(r[c.no])}"`;
  const act=`<button class="dl-btn" ${at} onclick="cetak(this)">Cetak</button>${why?`<button class="dl-btn alt" style="opacity:.55" data-why="${esc(why)}" onclick="alert(this.dataset.why)">${isAdmin?'Edit / Hapus':'Edit'} terkunci</button>`:`<button class="dl-btn alt" ${at} onclick="editDoc(this)">Edit</button>${isAdmin?`<button class="dl-btn danger" ${at} onclick="deleteDoc(this)">Hapus</button>`:''}`}`;
  const stSj=String(r.status||'').toUpperCase().trim(),toggle=page!=='deliveries'?'':stSj==='NONAKTIF'?`<button class="dl-btn alt" data-id="${esc(r.delivery_id)}" data-no="${esc(r.delivery_no)}" data-aktif="1" onclick="setDeliveryActive(this)">Aktifkan</button>`:(stSj==='DRAFT'||stSj==='FINAL_LEGACY')?`<button class="dl-btn alt" data-id="${esc(r.delivery_id)}" data-no="${esc(r.delivery_no)}" data-aktif="0" onclick="setDeliveryActive(this)">Nonaktifkan</button>`:'';
- return `<tr data-tgl="${esc(dDate(r))}">`+c.cols.map(k=>`<td${k==='customer_name'?' class="dl-cust"':k==='sj'?' class="dl-sj"':''}>${cell(k)}</td>`).join('')+`<td>${act}${toggle}</td></tr>`}
+ const nota=page==='invoices',ck=nota?`<td class="ck"><input type="checkbox" class="nt-ck" data-id="${esc(r[c.id])}" aria-label="Pilih nota ${esc(r[c.no])}"${NOTA_PILIH.has(String(r[c.id]))?' checked':''} onchange="notaPilih(this.dataset.id,this.checked)"></td>`:'';
+ return `<tr data-tgl="${esc(dDate(r))}">`+ck+c.cols.map(k=>`<td${k==='customer_name'?' class="dl-cust"':k==='sj'?' class="dl-sj"':''}>${cell(k)}</td>`).join('')+(nota?'':`<td>${act}${toggle}</td>`)+'</tr>'}
 function dRender(page){const s=DOCSTATE[page],c=DOCS[page],n0=s.rows.length,rows=dFilter(s.rows,s.f),pages=Math.max(1,Math.ceil(rows.length/s.size));
  if(s.page>pages)s.page=pages;if(s.page<1)s.page=1;const st=(s.page-1)*s.size,part=rows.slice(st,st+s.size),f=x=>x.toLocaleString('id-ID');
  $('dRows').innerHTML=part.length?part.map(r=>dRow(r,page)).join(''):`<tr><td class="empty" colspan="${c.cols.length+1}">Tidak ada data yang cocok dengan filter.</td></tr>`;
+ if(page==='invoices'){const ada=new Set(part.map(r=>String(r[c.id])));NOTA_PILIH.forEach(id=>{if(!ada.has(id))NOTA_PILIH.delete(id)});notaTombol()}
  siapkanCetak(c.type,part.map(r=>String(r[c.id])));
  $('dCount').textContent=`${f(n0)} data · ${f(rows.length)} sesuai filter`;
  $('dPager').innerHTML=`<span>Menampilkan ${rows.length?f(st+1):0}–${f(st+part.length)} dari ${f(rows.length)}</span><div>Baris <select onchange="dSize('${page}',this.value)">${[10,25,50,100].map(v=>`<option${v===s.size?' selected':''}>${v}</option>`).join('')}</select><button class="alt" ${s.page<=1?'disabled':''} onclick="dGo('${page}',-1)">‹ Sebelumnya</button><span>Hal. ${s.page} / ${pages}</span><button class="alt" ${s.page>=pages?'disabled':''} onclick="dGo('${page}',1)">Berikutnya ›</button></div>`}
+
+/* ===== Centang baris Nota & tombol aksi di atas tabel ===== */
+const NOTA_PILIH=new Set();
+function aksiNota(){NOTA_PILIH.clear();return '<button class="dl-btn" id="nt_cetak" data-type="INVOICE" onclick="cetak(this)" disabled>Cetak</button><button class="dl-btn alt" id="nt_edit" data-type="INVOICE" onclick="notaEditPilih(this)" disabled>Edit</button><button class="dl-btn danger" id="nt_hapus" onclick="notaHapus()" disabled>Hapus</button>'}
+const notaBaris=()=>((DOCSTATE.invoices&&DOCSTATE.invoices.rows)||[]).filter(r=>NOTA_PILIH.has(String(r.invoice_id)));
+function notaTombol(){const c=$('nt_cetak');if(!c)return;const e=$('nt_edit'),h=$('nt_hapus'),p=notaBaris(),satu=p.length===1?p[0]:null;
+  c.disabled=e.disabled=!satu;h.disabled=!p.length;h.hidden=!(USER&&String(USER.role||'').toUpperCase()==='ADMIN');
+  [c,e].forEach(b=>{b.dataset.id=satu?satu.invoice_id:'';b.dataset.no=satu?satu.invoice_no:''});
+  const semua=document.querySelectorAll('#dRows .nt-ck'),n=NOTA_PILIH.size,a=$('nt_all');a.checked=!!n&&n===semua.length;a.indeterminate=n>0&&n<semua.length}
+function notaPilih(id,on){on?NOTA_PILIH.add(id):NOTA_PILIH.delete(id);notaTombol()}
+function notaSemua(on){document.querySelectorAll('#dRows .nt-ck').forEach(x=>{x.checked=on;on?NOTA_PILIH.add(x.dataset.id):NOTA_PILIH.delete(x.dataset.id)});notaTombol()}
+function notaEditPilih(btn){const r=notaBaris()[0];if(!r)return;const why=dCan(r,'invoices');if(why){alert(why);return}editDoc(btn)}
+async function notaHapus(){const p=notaBaris(),boleh=p.filter(r=>!dCan(r,'invoices'));
+  if(!boleh.length){if(p.length)alert(dCan(p[0],'invoices'));return}
+  const lewat=p.length-boleh.length;
+  if(!await konfirmasi('Hapus '+boleh.length+' Invoice: '+boleh.map(r=>r.invoice_no).join(', ')+'?\n\nSurat Jalan di dalamnya akan kembali berstatus DRAFT.\n'+(lewat?lewat+' Invoice terkunci dilewati.\n':'')+'Tindakan ini tidak dapat dibatalkan.'))return;
+  NOTA_PILIH.clear();notaTombol();
+  for(const r of boleh)await deleteDoc({dataset:{type:'INVOICE',id:String(r.invoice_id),no:String(r.invoice_no)}},true)}
 
 /* ===== Edit & Hapus Surat Jalan / Nota ===== */
 let EDITDOC=null;
@@ -1590,20 +1611,21 @@ async function setDeliveryActive(btn){const d=btn.dataset,aktif=d.aktif==='1',id
   kabar('GAGAL mengubah status '+nama+': '+e.message+' Tampilan dikembalikan.',null,10000);
  });
 }
-async function deleteDoc(btn){const d=btn.dataset,inv=d.type==='INVOICE';
- if(!await konfirmasi((inv?'Hapus Invoice ':'Hapus Surat Jalan ')+d.no+'?\n\n'+(inv?'Surat Jalan di dalamnya akan kembali berstatus DRAFT.\n':'Rincian barangnya ikut terhapus.\n')+'Tindakan ini tidak dapat dibatalkan.'))return;
+async function deleteDoc(btn,yakin){const d=btn.dataset,inv=d.type==='INVOICE';
+ if(!yakin&&!await konfirmasi((inv?'Hapus Invoice ':'Hapus Surat Jalan ')+d.no+'?\n\n'+(inv?'Surat Jalan di dalamnya akan kembali berstatus DRAFT.\n':'Rincian barangnya ikut terhapus.\n')+'Tindakan ini tidak dapat dibatalkan.'))return;
  if(MENYIMPAN.has(String(d.id)))return;
  const page=inv?'invoices':'deliveries',idf=inv?'invoice_id':'delivery_id',key=kunci('webList',SHEETS[page]),token=TOKEN;
  const lama=(DOCSTATE[page]&&DOCSTATE[page].rows)||(CACHE.get(key)&&CACHE.get(key).v)||null,nama=(inv?'Invoice ':'Surat Jalan ')+d.no;
  MENYIMPAN.add(String(d.id));tandaiLama();
  if(lama){const baru=lama.filter(r=>String(r[idf])!==String(d.id));isiCache(key,baru);if(DOCSTATE[page]){DOCSTATE[page].rows=baru;if($('dRows'))dRender(page)}}
  kabar(nama+' dihapus. Menyimpan... jangan tutup halaman ini.');
- send('webDeleteDocument',token,d.type,d.id).then(r=>{
+ return send('webDeleteDocument',token,d.type,d.id).then(r=>{
   MENYIMPAN.delete(String(d.id));if(token!==TOKEN)return;
   tandaiLama();siapkanData();kabar(nama+' berhasil dihapus.');
  }).catch(e=>{
   MENYIMPAN.delete(String(d.id));if(token!==TOKEN)return;
-  tandaiLama();if(lama){isiCache(key,lama);if(DOCSTATE[page])DOCSTATE[page].rows=lama}
+  tandaiLama();const asal=lama&&lama.find(x=>String(x[idf])===String(d.id));
+  if(asal){const kini=(DOCSTATE[page]&&DOCSTATE[page].rows)||(CACHE.get(key)&&CACHE.get(key).v)||[],pulih=dSort(kini.concat(asal));isiCache(key,pulih);if(DOCSTATE[page])DOCSTATE[page].rows=pulih}
   if(store('mj_page')===page&&$('dRows')&&DOCSTATE[page])dRender(page);
   kabar('GAGAL menghapus '+nama+': '+e.message);
  })}
