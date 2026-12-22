@@ -772,10 +772,13 @@ function filterKolom(tetap){
   const polos=t=>String(t).toLowerCase().replace(/[^0-9a-z]/g,''),uang=(tr,v)=>!v||(!!tr.cells[4]&&polos(tr.cells[4].textContent).includes(polos(v)));
   const baris=[...document.querySelectorAll('#rows tr[data-id]')];
   baris.forEach(tr=>{const t=tr.dataset.tgl||'';
-    tr.dataset.cocok=(isi(tr,0,F.no)&&isi(tr,2,F.pel)&&isi(tr,6,F.ref)&&uang(tr,F.uang)&&(!F.met||(!!tr.cells[3]&&tr.cells[3].textContent.trim()===F.met))&&(!F.tga||(!!t&&t>=F.tga))&&(!F.tgz||(!!t&&t<=F.tgz)))?'1':'0'});
+    tr.dataset.cocok=(isi(tr,0,F.no)&&isi(tr,2,F.pel)&&isi(tr,6,F.ref)&&uang(tr,F.uang)&&(!F.met||(!!tr.cells[3]&&tr.cells[3].textContent.trim()===F.met))&&(!F.tga||(!!t&&t>=F.tga))&&(!F.tgz||(!!t&&t<=F.tgz)))?'1':'0';
+    // Pembayaran yang sudah dihapus (BATAL) tidak ditampilkan; datanya tetap ada di spreadsheet.
+    const hapus=tr.dataset.st==='BATAL';tr.dataset.batal=hapus&&tr.dataset.cocok==='1'?'1':'';if(hapus)tr.dataset.cocok='0'});
+  const aktif=baris.filter(t=>t.dataset.st!=='BATAL').length,ket=document.querySelector('#content .head p');if(ket)ket.textContent=aktif.toLocaleString('id-ID')+' data ditemukan.';
   if(tetap!==true)PAY_PG.page=1;
   payHalaman();
-  const hit=$('bb_hit');if(hit)hit.textContent=[F.no,F.pel,F.met,F.uang,F.ref,F.tga].some(Boolean)?baris.filter(t=>t.dataset.cocok==='1').length+' dari '+baris.length+' baris':''}
+  const hit=$('bb_hit');if(hit)hit.textContent=[F.no,F.pel,F.met,F.uang,F.ref,F.tga].some(Boolean)?baris.filter(t=>t.dataset.cocok==='1').length+' dari '+aktif+' baris':''}
 // Halaman: hanya baris yang cocok dengan filter yang dibagi per halaman.
 function payHalaman(){
   const s=PAY_PG,semua=[...document.querySelectorAll('#rows tr[data-id]')],cocok=semua.filter(t=>t.dataset.cocok!=='0');
