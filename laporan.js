@@ -240,7 +240,7 @@ renderReports=d0=>{
   const nol=['omzet','piutang','nota'].includes(JENIS)?(d.invoices||[]).filter(x=>!(x.total>0)).length:0;
   $('reportResult').innerHTML=(nol?`<div class="lp-awas">⚠ <b>${nol} nota bernilai Rp 0</b>, kemungkinan harganya belum diisi. Periksa sebelum laporan diserahkan.</div>`:'')+
   htmlKartu(LAP.kartu)+
-  `<div class="lp-gulir"><div class="lp" id="lp_kertas"><div class="lp-kop"><b>${esc(CO.nama||'CV. MERDEKA JAYA')}</b>${esc(CO.alamat||'')}${CO.telp?'<br>Telp. '+esc(CO.telp):''}</div>
+  `<div class="lp-gulir"><div class="lp" id="lp_kertas"><div class="lp-kop"><b>${esc(CO.nama||'CV. MERDEKA JAYA')}</b>${esc(CO.alamat||'')}${CO.telp?'<br>Telp. '+esc(CO.telp):''}${CO.email?'<br>Email: '+esc(CO.email):''}</div>
   <h2>${LAP.judul}</h2><div class="lp-per">${esc(LAP.periode)}</div>${LAP.isi.map(b=>tabel(b)).join('')}</div></div>`;
 };
 
@@ -325,7 +325,7 @@ async function simpanPdf(){if(!$('lp_kertas'))return kabar('Laporan belum siap.'
     if(!window.jspdf.jsPDF.API.autoTable)await muat(cdn+'jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
     const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
     const tengah=(t,y,u,tebal)=>{pdf.setFont('helvetica',tebal?'bold':'normal').setFontSize(u);pdf.text(String(t),105,y,{align:'center',maxWidth:186})};
-    tengah(CO.nama||'CV. MERDEKA JAYA',15,15,true);tengah([CO.alamat,CO.telp&&'Telp. '+CO.telp].filter(Boolean).join(' · '),20,9);
+    tengah(CO.nama||'CV. MERDEKA JAYA',15,15,true);tengah([CO.alamat,CO.telp&&'Telp. '+CO.telp,CO.email&&'Email: '+CO.email].filter(Boolean).join(' · '),20,9);
     pdf.setLineWidth(.6).line(12,24,198,24);tengah(L.judul,31,12,true);tengah(L.periode,36,9);
     let y=40;
     const tulis=b=>{pdf.autoTable({startY:y,head:[b.kol],body:b.baris.length?b.baris:[[{content:'Tidak ada data.',colSpan:b.kol.length}]],foot:b.kaki&&b.baris.length?[lebarJumlah(b.kaki)?[{content:'JUMLAH',colSpan:lebarJumlah(b.kaki),styles:{halign:'center'}},...b.kaki.slice(lebarJumlah(b.kaki))]:b.kaki]:undefined,showFoot:'lastPage',theme:'grid',margin:{left:12,right:12,bottom:14},
