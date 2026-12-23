@@ -90,7 +90,7 @@ function matriks(a,fT,fN,fV,judul,unit){
     _baris:baris}}
 
 function susun(d){
-  const inv=d.invoices||[],f=d.filters,total=jml(inv,'total'),t=TAMPIL[JENIS];
+  const inv=(d.invoices||[]).filter(x=>JENIS!=='omzet'||!x.saldo_awal),f=d.filters,total=jml(inv,'total'),t=TAMPIL[JENIS];
   let judul,ringkas,b,kartu=[],grafik=null;
   const kotak=(kol,isi,tengah)=>({besar:true,kol,baris:[isi],tengah,angka:kol.map((_,i)=>i).filter(i=>!tengah.includes(i))});
   const nomor=a=>a.map((r,i)=>[i+1,...r]);

@@ -181,7 +181,7 @@ async function dashboard(){const el=$('content');if(!el.querySelector('.db'))el.
 function dbAnalisa(r){const t=new Date(),bulan=[...Array(6)].map((_,i)=>{const d=new Date(t.getFullYear(),t.getMonth()-5+i,1);return {k:dISO(d).slice(0,7),n:d.toLocaleDateString('id-ID',{month:'short'}),jual:0,bayar:0,nota:0}});
   const inv=r.invoices||[],pay=r.payments||[];
   const tambah=(rows,tgl,nilai,key)=>rows.forEach(x=>{const b=bulan.find(b=>b.k===String(x[tgl]||'').slice(0,7));if(b){b[key]+=Number(x[nilai]||0);if(key==='jual')b.nota++}});
-  tambah(inv,'tanggal','subtotal','jual');tambah(pay,'tanggal_bayar','nominal','bayar');
+  tambah(inv.filter(x=>!x.saldo_awal),'tanggal','subtotal','jual');tambah(pay,'tanggal_bayar','nominal','bayar');
   const kini=bulan[5],lalu=bulan[4];
   const tren=(a,b)=>{if(!b)return '<span class="db-pil">Belum ada pembanding</span>';const p=Math.round((a-b)/b*100);return `<span class="db-pil ${p<0?'turun':'naik'}">${p<0?'▼':'▲'} ${Math.abs(p)}%</span> dari bulan lalu`};
   const piutang=Number((r.summary||{}).outstanding_total||0),belum=inv.filter(x=>Number(x.balance)>0.009);
@@ -193,7 +193,7 @@ function dbAnalisa(r){const t=new Date(),bulan=[...Array(6)].map((_,i)=>{const d
   belum.forEach(x=>{const p=String(x.tanggal).slice(0,10).split('-'),h=Math.floor((hari0-new Date(p[0],p[1]-1,p[2]))/864e5),u=umur[h>90?3:h>60?2:h>30?1:0];u[2]+=Number(x.balance);u[3]++});
   const totUmur=umur.reduce((s,u)=>s+u[2],0);let sudut=0;
   const donat=totUmur?umur.map(u=>{const a=sudut;sudut+=u[2]/totUmur*100;return `${u[1]} ${a}% ${sudut}%`}).join(','):'#eef1f7 0 100%';
-  const jualPel={};inv.forEach(x=>{const k=x.customer_name||'-';jualPel[k]=(jualPel[k]||0)+Number(x.subtotal||0)});
+  const jualPel={};inv.filter(x=>!x.saldo_awal).forEach(x=>{const k=x.customer_name||'-';jualPel[k]=(jualPel[k]||0)+Number(x.subtotal||0)});
   const laris=Object.entries(jualPel).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,5);
   const hutang=(r.by_customer||[]).filter(x=>x.outstanding_total>0.009).sort((a,b)=>b.outstanding_total-a.outstanding_total).slice(0,5).map(x=>[x.customer_name,Number(x.outstanding_total)]);
   const peringkat=(rows,kelas,kosong)=>rows.map((x,i)=>`<div class="db-rank ${kelas}"><span class="no">${i+1}</span><div><div class="atas"><span>${esc(x[0])}</span><b>${money(x[1])}</b></div><div class="db-jalur"><i style="width:${Math.max(2,x[1]/rows[0][1]*100)}%"></i></div></div></div>`).join('')||`<div class="empty">${kosong}</div>`;
@@ -228,7 +228,7 @@ drivers:{name:'Data Sopir',cols:[['Nama Sopir','nama_sopir'],['Status','status']
 deliveries:{name:'Surat Jalan',cols:[['No. Surat Jalan','delivery_no'],['Tanggal','tanggal'],['Pelanggan','customer_name'],['PO','customer_po'],['Sopir','driver_name'],['Wilayah','wilayah'],['Status','status']]},
 invoices:{name:'Invoice / Nota',cols:[['No. Invoice','invoice_no'],['Tanggal','tanggal'],['Pelanggan','customer_name'],['Jenis','jenis'],['Wilayah','wilayah'],['Status','status']]},
 payments:{name:'Pembayaran',cols:[['No. Bukti','no_bukti'],['Tanggal','tanggal_bayar'],['Pelanggan','nama_customer'],['Metode','metode'],['Uang Diterima','nominal'],['Potongan / Selisih','potongan'],['Referensi','referensi_bukti'],['Status','status']]}
-}[page];let btn=page==='deliveries'?`<button onclick="deliveryForm()">+ Buat Surat Jalan</button>`:page==='invoices'?`<button onclick="invoiceForm()">+ Buat Invoice / Nota</button>`:page==='payments'?`<div style="display:flex;gap:8px;flex-wrap:wrap">${USER&&USER.role==='ADMIN'?'<button class="alt" onclick="pelunasanAwal()">✓ Pelunasan Awal</button>':''}<button onclick="paymentForm()">+ Catat Pembayaran</button></div>`:cfg.add?`<button onclick="masterForm('${cfg.add}')">+ Tambah ${cfg.add==='customer'?'Pelanggan':'Sopir'}</button>`:'';let body=rows.slice(0,1000).map(r=>'<tr'+barisAttr(page,r)+'>'+cfg.cols.map(c=>`<td>${esc(c[1]==='nominal'?money(r[c[1]]):/^tanggal/.test(c[1])?pTgl(r[c[1]]):r[c[1]])}${c[1]==='delivery_no'?renumberButton('SURAT_JALAN',r.delivery_id,r.delivery_no)+printButton('SURAT_JALAN',r.delivery_id):c[1]==='invoice_no'?renumberButton('INVOICE',r.invoice_id,r.invoice_no)+printButton('INVOICE',r.invoice_id):c[1]==='aksi'?aksiBayar(r):''}</td>`).join('')+'</tr>').join('');$('content').innerHTML=header(cfg.name,`${rows.length.toLocaleString('id-ID')} data ditemukan.`,btn)+(page==='payments'?tabBayar():'')+`<div class="panel">${toolbarList(page)}<div class="tablewrap"><table><thead><tr>${cfg.cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr>${page==='payments'?barisFilter(cfg.cols.length):''}</thead><tbody id="rows">${body||`<tr><td class="empty" colspan="${cfg.cols.length}">Belum ada data.</td></tr>`}</tbody></table></div></div>`;if(page==='payments'){bayarInit();lebarTetap($('rows'))}}catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
+}[page];let btn=page==='deliveries'?`<button onclick="deliveryForm()">+ Buat Surat Jalan</button>`:page==='invoices'?`<button onclick="invoiceForm()">+ Buat Invoice / Nota</button>`:page==='payments'?`<div style="display:flex;gap:8px;flex-wrap:wrap">${USER&&USER.role==='ADMIN'?'<button class="alt" onclick="pelunasanAwal()">✓ Pelunasan Awal</button><button class="alt" onclick="saldoAwalForm()">+ Saldo Awal</button>':''}<button onclick="paymentForm()">+ Catat Pembayaran</button></div>`:cfg.add?`<button onclick="masterForm('${cfg.add}')">+ Tambah ${cfg.add==='customer'?'Pelanggan':'Sopir'}</button>`:'';let body=rows.slice(0,1000).map(r=>'<tr'+barisAttr(page,r)+'>'+cfg.cols.map(c=>`<td>${esc(c[1]==='nominal'?money(r[c[1]]):/^tanggal/.test(c[1])?pTgl(r[c[1]]):r[c[1]])}${c[1]==='delivery_no'?renumberButton('SURAT_JALAN',r.delivery_id,r.delivery_no)+printButton('SURAT_JALAN',r.delivery_id):c[1]==='invoice_no'?renumberButton('INVOICE',r.invoice_id,r.invoice_no)+printButton('INVOICE',r.invoice_id):c[1]==='aksi'?aksiBayar(r):''}</td>`).join('')+'</tr>').join('');$('content').innerHTML=header(cfg.name,`${rows.length.toLocaleString('id-ID')} data ditemukan.`,btn)+(page==='payments'?tabBayar():'')+`<div class="panel">${toolbarList(page)}<div class="tablewrap"><table><thead><tr>${cfg.cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr>${page==='payments'?barisFilter(cfg.cols.length):''}</thead><tbody id="rows">${body||`<tr><td class="empty" colspan="${cfg.cols.length}">Belum ada data.</td></tr>`}</tbody></table></div></div>`;if(page==='payments'){bayarInit();lebarTetap($('rows'))}}catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
 // Isian otomatis hanya dikirim bila user mengubahnya, agar server memilih nomor terbaru.
 // Nomor tampil seketika dari ingatan/daftar terakhir, lalu dicocokkan dengan server.
 let NOMOR={};
@@ -1190,7 +1190,7 @@ function kpMuatUlang(){segarkan();kartuPiutang()}
 function kpReset(){KP_FLT={};KP_SEL='';KP_SEMUA=false;KP_PG.page=1;
   $('kf_pel').value='';$('kp_semua').checked=false;kpIsi()}
 // Saldo awal = semua nota dikurangi semua pembayaran sebelum tanggal "Dari".
-function kpMutasi(c,dari,ke){const semua=[...c.nota.map(x=>({tgl:String(x.tanggal).slice(0,10),urut:0,bukti:x.invoice_no,ket:'Nota penjualan',debit:Number(x.total||0),kredit:0})),
+function kpMutasi(c,dari,ke){const semua=[...c.nota.map(x=>({tgl:String(x.tanggal).slice(0,10),urut:0,bukti:x.invoice_no,ket:x.saldo_awal?'Saldo awal piutang':'Nota penjualan',debit:Number(x.total||0),kredit:0})),
     ...[].concat(...c.bayar.map(p=>{
       const tgl=String(p.tanggal_bayar).slice(0,10),
         pot=POTONGAN.filter(x=>Number(p[x[0]])).map(x=>({tgl,urut:1,sub:true,bukti:'',kredit:kpBulat(Number(p[x[0]])),
@@ -1725,6 +1725,22 @@ async function loadRiwayat(){const el=$('logPanel');if(!el)return;el.innerHTML='
 function isiRiwayat(){const q=$('log_cari').value.trim().toLowerCase(),login=$('log_login').checked;
   const baris=LOG_DATA.filter(x=>login||x.aksi!=='LOGIN').map(x=>[pTgl(x.waktu)+' '+x.waktu.slice(11,16),x.user,LOG_AKSI[x.aksi]||x.aksi,(LOG_JENIS[x.jenis]||x.jenis)+' '+(x.aksi==='LOGIN'?'':x.dokumen),x.ket]).filter(r=>r.join(' ').toLowerCase().includes(q));
   $('log_rows').innerHTML=baris.map(r=>`<tr>${r.map((v,i)=>`<td${i===4?' style="white-space:normal;min-width:200px"':''}>${esc(v)}</td>`).join('')}</tr>`).join('')||'<tr><td class="empty" colspan="5">Tidak ada aktivitas yang cocok.</td></tr>'}
+/* Saldo awal piutang: sisa tagihan dari sebelum memakai aplikasi. */
+function saldoAwalForm(){const pel=((BOOT&&BOOT.customers)||[]).slice().sort((a,b)=>String(a.nama).localeCompare(String(b.nama),'id'));
+  const akhir=(new Date().getFullYear()-1)+'-12-31';
+  $('content').innerHTML=header('Saldo Awal Piutang','Masukkan sisa tagihan tahun lalu. Tanpa Surat Jalan, tanpa tambahan PPN, dan tidak dihitung sebagai penjualan.','<button class="alt" onclick="listPage(\'payments\')">Kembali</button>')+
+  `<div class="panel"><div class="formgrid">
+    <div class="field full"><label for="sa_pel">Pelanggan</label><select id="sa_pel"><option value="">Pilih pelanggan</option>${pel.map(c=>`<option value="${esc(c.customer_id)}">${esc(c.nama)}</option>`).join('')}</select></div>
+    <div class="field"><label for="sa_no">Nomor Nota lama</label><input id="sa_no" placeholder="Contoh: 2987 atau 2987A"></div>
+    <div class="field"><label for="sa_tgl">Tanggal Nota</label><input id="sa_tgl" type="date" max="${akhir}"></div>
+    <div class="field full"><label for="sa_nilai">Sisa tagihan (Rp, sudah termasuk PPN)</label><input id="sa_nilai" inputmode="numeric" oninput="this.value=rapikan(this.value)"></div></div>
+    <button onclick="simpanSaldoAwal(this)">Simpan saldo awal</button></div>`}
+async function simpanSaldoAwal(btn){const data={customer_id:$('sa_pel').value,invoice_no:$('sa_no').value.trim(),tanggal:$('sa_tgl').value,nilai:Math.round(angka($('sa_nilai').value))};
+  if(!data.customer_id||!data.invoice_no||!data.tanggal||!(data.nilai>0)){kabar('Lengkapi pelanggan, nomor Nota, tanggal, dan sisa tagihan.',null,6000);return}
+  btn.disabled=true;kabar('Menyimpan saldo awal...',null,600000);
+  try{const r=await setApi('saldoAwal',data);kabar('Saldo awal Nota '+r.invoice_no+' ('+money(data.nilai)+') tersimpan.',null,8000);
+    if(btn.isConnected){$('sa_no').value='';$('sa_nilai').value='';$('sa_no').focus()}}
+  catch(e){kabar('GAGAL: '+e.message,null,10000)}btn.disabled=false}
 const tombolKanan=(msg,tombol)=>`<div class="actions" style="align-items:center"><span id="${msg}" class="muted"></span>${tombol}</div>`;
 async function loadCompany(){const el=$('coPanel'),ct=$('ctPanel');try{const c=await setApi('getCompany');
 el.innerHTML=`<div class="formgrid">${CO.map(x=>{const f=setField('co_'+x[0],x[1],x[0]==='email'?'email':'text',x[0]==='tempo'?tempoHari(c):c[x[0]]||'');return ['alamat'].includes(x[0])?f.replace('class="field"','class="field full"'):f}).join('')}<div class="field full"><label for="co_logo">Logo perusahaan</label><div id="logoLihat"></div><input type="file" id="co_logo" accept="image/png,image/jpeg,image/webp" onchange="pilihLogo(this)"></div></div>`+tombolKanan('coMsg','<button onclick="saveCompany(this)">Simpan data perusahaan</button>');tampilLogo(c.logo);
