@@ -240,7 +240,7 @@ renderReports=d0=>{
   const nol=['omzet','piutang','nota'].includes(JENIS)?(d.invoices||[]).filter(x=>!(x.total>0)).length:0;
   $('reportResult').innerHTML=(nol?`<div class="lp-awas">⚠ <b>${nol} nota bernilai Rp 0</b>, kemungkinan harganya belum diisi. Periksa sebelum laporan diserahkan.</div>`:'')+
   htmlKartu(LAP.kartu)+
-  `<div class="lp-gulir"><div class="lp" id="lp_kertas"><div class="lp-kop"><b>${esc(CO.nama||'CV. MERDEKA JAYA')}</b>${esc(CO.alamat||'')}${CO.telp?'<br>Telp. '+esc(CO.telp):''}${CO.email?'<br>Email: '+esc(CO.email):''}</div>
+  `<div class="lp-gulir"><div class="lp" id="lp_kertas"><div class="lp-kop"><b>${esc(CO.nama||'CV. MERDEKA JAYA')}</b>${esc(CO.alamat||'')}${CO.telp?'<br>Telp. '+esc(CO.telp):''}${CO.email?' &nbsp; Email: '+esc(CO.email):''}</div>
   <h2>${LAP.judul}</h2><div class="lp-per">${esc(LAP.periode)}</div>${LAP.isi.map(b=>tabel(b)).join('')}</div></div>`;
 };
 

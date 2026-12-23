@@ -1248,7 +1248,7 @@ function kdReset(){KD_FLT=kdAwal();KD_PG.page=1;['kd_bkt','kd_ket','kd_deb','kd_
 function kdMuatUlang(){segarkan();const st=t=>{if($('kp_status'))$('kp_status').textContent=t};st('Memperbarui data...');
   piutangAmbil().then(d=>{if(!$('kd_rows'))return;const k=KP.pilih&&KP.pilih.k;KP.data=kpSusun(d,d.riwayat);KP.pilih=KP.data.find(c=>c.k===k)||KP.pilih;st('');kpIsiKartu()}).catch(e=>st('Gagal memperbarui: '+e.message))}
 async function kpCetak(){const c=await api('webPengaturan',TOKEN,'getCompany').catch(()=>({})),d=kdDari(),k=kdKe();
-  $('printBody').innerHTML=`<div class="pk"><b>${esc(c.nama||'CV. MERDEKA JAYA')}</b>${esc(c.alamat||'')}${c.telp?'<br>Telp. '+esc(c.telp):''}${c.email?'<br>Email: '+esc(c.email):''}</div><div class="pt">KARTU PIUTANG</div>
+  $('printBody').innerHTML=`<div class="pk"><b>${esc(c.nama||'CV. MERDEKA JAYA')}</b>${esc(c.alamat||'')}${c.telp?'<br>Telp. '+esc(c.telp):''}${c.email?' &nbsp; Email: '+esc(c.email):''}</div><div class="pt">KARTU PIUTANG</div>
   <div class="pinfo"><div>Pelanggan: <b>${esc(KP.pilih.nama)}</b></div><div>Periode: ${d?pTgl(d):'awal'} s/d ${k?pTgl(k):'sekarang'}</div></div>${kpTabel('pi')}`;
   $('printOverlay').classList.remove('hidden');document.body.classList.add('printing');$('printOverlay').scrollTop=0}
 let REPORT_DATA=null;
