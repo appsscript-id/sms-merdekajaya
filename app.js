@@ -1668,7 +1668,7 @@ const SET_MENU=[
 ['pw','pwPanel','Password','Ubah password','Gunakan minimal 8 karakter dan jangan dibagikan ke orang lain.','<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>'],
 ['ins','insPanel','Install Aplikasi','Install aplikasi','Pasang aplikasi di perangkat ini agar bisa dibuka langsung dari layar utama atau desktop.','<path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>']];
 /* --- Install aplikasi (PWA) --- */
-let INS_EVT=null;
+let INS_EVT=window.MJ_INS||null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INS_EVT=e;insSegar()});
 window.addEventListener('appinstalled',()=>{INS_EVT=null;insSegar()});
 const insTerpasang=()=>{try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: window-controls-overlay)').matches||navigator.standalone===true}catch(e){return false}};
