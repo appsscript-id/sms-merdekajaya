@@ -1,6 +1,6 @@
 :root{--navy:#172943;--blue:#2858c7;--bg:#f4f6fa;--line:#e4e9f1;--muted:#718096;--ink:#192536;--green:#16845b;--red:#bd3947}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px Arial,sans-serif}button,input,select,textarea{font:inherit}button{border:0;border-radius:8px;background:var(--blue);color:white;padding:10px 14px;font-weight:600;cursor:pointer}button.alt{background:#eaf0fa;color:#263953}button.danger{background:#fff0f0;color:#b42332}button:disabled{opacity:.5;cursor:wait}.hidden{display:none!important}
-.login{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#172943,#2858c7)}.loginbox{background:white;border-radius:18px;padding:30px;width:min(420px,100%);box-shadow:0 20px 60px #09182e55}.mark{width:46px;height:46px;border-radius:13px;background:#eaf0ff;color:#2858c7;display:grid;place-items:center;font-weight:bold;font-size:20px}.login h1{font-size:21px;margin:16px 0 5px}.muted{color:var(--muted)}.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:12px;font-weight:bold;color:#526176}input,select,textarea{width:100%;padding:10px 11px;border:1px solid #d7deea;border-radius:8px;background:white;min-width:0}textarea{min-height:70px}.error{color:var(--red);font-size:12px;min-height:18px}.login button{width:100%;margin-top:8px}
+.login{box-sizing:border-box;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,#172943,#2858c7)}.loginbox{background:white;border-radius:18px;padding:30px;width:min(420px,100%);box-shadow:0 20px 60px #09182e55}.mark{width:46px;height:46px;border-radius:13px;background:#eaf0ff;color:#2858c7;display:grid;place-items:center;font-weight:bold;font-size:20px}.login h1{font-size:21px;margin:16px 0 5px}.muted{color:var(--muted)}.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:12px;font-weight:bold;color:#526176}input,select,textarea{width:100%;padding:10px 11px;border:1px solid #d7deea;border-radius:8px;background:white;min-width:0}textarea{min-height:70px}.error{color:var(--red);font-size:12px;min-height:18px}.login button{width:100%;margin-top:8px}
 .app{min-height:100vh;display:grid;grid-template-columns:235px 1fr}.side{background:var(--navy);color:#dce6f4;padding:20px 14px;display:flex;flex-direction:column;gap:20px}.brand{display:flex;gap:10px;align-items:center;padding:0 6px}.brand .mark{background:#2c4261;color:white}.brand b{display:block;color:white;font-size:12px}.brand small{color:#aebdd0}.navlabel{font-size:10px;letter-spacing:1px;color:#91a4bd;padding:0 10px;margin-bottom:6px}.nav{display:grid;gap:5px}.nav button{background:transparent;color:#cbd6e5;text-align:left;font-weight:500}.nav button.active,.nav button:hover{background:#2a4263;color:white}.sidefoot{margin-top:auto;border-top:1px solid #344a68;padding:13px 6px;color:#aebdd0;font-size:11px}
 .main{min-width:0}.top{height:66px;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 25px;position:sticky;top:0;z-index:3}.top h2{font-size:17px}.content{padding:24px;max-width:1450px;margin:auto}.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}.head h1{font-size:23px;margin:0 0 5px}.head p{margin:0;color:var(--muted)}.panel,.metric{background:white;border:1px solid var(--line);border-radius:12px;padding:17px}.panel{margin-top:16px}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.metric small{color:var(--muted)}.metric strong{display:block;font-size:24px;margin-top:8px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.toolbar input{max-width:300px}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:9px}table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:12px}th{background:#f8faff;color:#5c6b80}tr:last-child td{border:0}.empty{text-align:center;padding:25px;color:var(--muted)}.badge{font-size:10px;padding:4px 8px;border-radius:20px;background:#edf2f8;color:#536277}.note{padding:11px;border-radius:8px;background:#eef7f2;color:#176849;font-size:12px;margin:12px 0}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}.full{grid-column:1/-1}.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}.itemrow{display:grid;grid-template-columns:3fr 1fr 1fr 1.5fr 40px;gap:8px;margin:8px 0}.itemrow button{padding:7px}.mobilemenu{display:none}.allocinput{max-width:135px}.paytotal{font-weight:bold;margin-top:12px;padding:12px;background:#f3f6fc;border-radius:8px}.status-open{color:#9a6700}.status-paid{color:#16845b}
 @media(max-width:850px){.app{grid-template-columns:195px 1fr}.metrics{grid-template-columns:repeat(2,1fr)}.content{padding:17px}}
@@ -450,3 +450,40 @@ html body #content .byr #p_cust_cari:disabled{cursor:default;opacity:.7}
 
 /* Laporan: kotak pelanggan berpencarian */
 html body #content #r_cust_cari{width:100%;text-align:left;cursor:pointer}
+
+/* ===== Login dua kolom korporat ===== */
+.login.dk:not(.hidden){display:grid;grid-template-columns:minmax(0,44%) 1fr;place-items:stretch;padding:0;background:#fff;box-sizing:border-box}
+.dk-kiri{background:#172943;color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:space-between;gap:24px;box-sizing:border-box}
+.dk-merek{display:flex;gap:14px;align-items:center;line-height:1.5}
+.dk-merek small{display:block;font-size:13px}
+.dk-logo{width:52px;height:52px;border-radius:14px;background:#fff;color:#2858c7;display:grid;place-items:center;font-weight:700;font-size:20px;flex:none}
+.dk-kiri h2{margin:0 0 16px;font-size:clamp(24px,3.2vw,40px);line-height:1.25;color:#fff}
+.dk-kiri p{margin:0;color:#c9d6f0}
+.dk-kiri .dk-hak{font-size:12px}
+.dk-kanan{display:flex;align-items:center;justify-content:center;padding:32px 24px}
+.dk-form{width:min(380px,100%);display:flex;flex-direction:column;gap:18px}
+.dk-form h1{margin:0 0 6px;font-size:28px}
+.dk-form .field{margin:0}
+.dk-form .field input{height:48px;box-sizing:border-box;width:100%}
+.dk-form .dk-lihat{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:400;cursor:pointer}
+.dk-form .dk-lihat input{width:16px;height:16px;margin:0;padding:0}
+.dk-form .error:empty{display:none}
+.dk-form #loginBtn{width:100%;height:50px;margin:0}
+@media (max-width:760px){.login.dk:not(.hidden){grid-template-columns:1fr;grid-template-rows:auto 1fr}
+.dk-kiri{padding:24px;justify-content:flex-start}.dk-kiri h2{margin-bottom:6px;font-size:22px}.dk-kiri p{font-size:13px}.dk-kiri .dk-hak{display:none}.dk-kanan{align-items:flex-start}}
+/* Login: scrollbar hanya muncul bila isi memang lebih tinggi dari layar */
+html:has(#loginScreen:not(.hidden)),body:has(#loginScreen:not(.hidden)){overflow-y:auto!important;scrollbar-gutter:auto!important}
+.login.dk:not(.hidden){min-height:100vh;min-height:100dvh}
+
+/* ===== Foto latar login ===== */
+#loginScreen.ada-foto,.lb-lihat.ada-foto{background-size:cover!important;background-position:center!important}
+#loginScreen.dk.ada-foto{position:relative;isolation:isolate}
+.lb-lapis{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.lb-lapis[data-area="kiri"]{right:56%}.lb-lapis[data-area="kanan"]{left:44%}
+.login.dk.ada-foto .dk-kiri{background:rgba(23,41,67,.35);text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.login.dk.ada-foto .dk-logo{text-shadow:none}
+.login.dk.ada-foto .dk-form{background:rgba(255,255,255,.95);padding:32px;border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+@media (max-width:760px){.lb-lapis[data-area]{left:0;right:0}.login.dk.ada-foto .dk-form{padding:22px}}
+.lb-lihat{position:relative;isolation:isolate;aspect-ratio:16/9;max-width:520px;border-radius:12px;overflow:hidden;background:#e8edf7;display:grid;place-items:center;margin-bottom:14px;color:#526176}
+.lb-lihat.ada-foto span{display:none}
+.lb-tombol{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
