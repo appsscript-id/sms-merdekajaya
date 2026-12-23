@@ -1317,10 +1317,18 @@ function siapkanCetak(type,ids){clearTimeout(SIAP_TUNDA);SIAP_TUNDA=setTimeout(a
   try{const m=await send('webPrintDocs',TOKEN,type,perlu);if(gen===GEN)perlu.forEach(id=>{if(m[id])SIAP.set(kunciCetak(type,id),m[id])})}
   catch(e){if(/webPrintDocs/.test(e.message))SIAP_MATI=true} // Code.gs lama: cetak tetap jalan seperti biasa
   finally{SIAP_JALAN=false}},600)}
+// No. SJ Pelanggan & No. PO Nota diambil dari Surat Jalan di dalamnya.
+async function lengkapiRef(doc){const h=doc.header||{};if(h.sj_customer&&(h.po||h.customer_po))return doc;
+  const m=await send('webList',TOKEN,SHEETS.deliveries).catch(()=>[]),rows=(Array.isArray(m)?m:m&&m.rows)||[];
+  const nama=(doc.customer||{}).nama,ds=[];
+  String(h.sj_list||'').split(/\s*[,;]\s*/).filter(Boolean).forEach(no=>{let c=rows.filter(x=>String(x.delivery_no).trim()===no&&x.customer_name===nama);
+    const th=c.filter(x=>dDate(x).slice(0,4)===String(h.tanggal).slice(0,4));if(th.length)c=th;if(c[0])ds.push(c[0])});
+  const gab=k=>[...new Set(ds.map(x=>String(x[k]||'').trim()).filter(Boolean))].join(', ');
+  return Object.assign({},doc,{header:Object.assign({},h,{sj_customer:h.sj_customer||gab('sj_customer'),po:h.po||h.customer_po||gab('customer_po')})})}
 async function cetak(btn){const d=btn.dataset,id=String(d.id);if(MENYIMPAN.has(id)){alert('Masih disimpan. Tunggu sebentar.');return}
   const urut=++CETAK_URUT,key=kunciCetak(d.type,id),lama=SIAP.get(key);
   const perusahaan=api('webPengaturan',TOKEN,'getCompany').catch(()=>({}));
-  const susun=async doc=>{const co=await perusahaan;return Object.assign({},doc,{company:Object.assign({},doc.company,Object.fromEntries(Object.entries(co||{}).filter(x=>x[1])))})};
+  const susun=async doc=>{const co=await perusahaan;if(d.type==='INVOICE')doc=await lengkapiRef(doc);return Object.assign({},doc,{company:Object.assign({},doc.company,Object.fromEntries(Object.entries(co||{}).filter(x=>x[1])))})};
   const kunciTombol=x=>{const c=document.querySelector('#printOverlay .ptool button');if(c)c.disabled=x;$('pdfBtn').disabled=x};
   const masihDibuka=()=>urut===CETAK_URUT&&!$('printOverlay').classList.contains('hidden');
   // Jendela cetak dibuka seketika, isinya menyusul bila belum siap.
@@ -1334,9 +1342,9 @@ async function cetak(btn){const d=btn.dataset,id=String(d.id);if(MENYIMPAN.has(i
     else if(pHtml(r)!==pHtml(await susun(lama))){showPrint(r);kabar('Dokumen diperbarui dengan data terbaru.')}
   }catch(e){if(!masihDibuka())return;if(lama){kabar('Data terbaru belum bisa diperiksa: '+e.message,null,8000)}else{closePrint();alert(e.message)}}}
 function showPrint(r){$('printBody').innerHTML=pHtml(r);$('printOverlay').classList.remove('hidden');document.body.classList.add('printing');$('printOverlay').scrollTop=0;luruskanPelanggan()}
-// Identitas pelanggan diluruskan dengan tepi kiri kolom Satuan (Surat Jalan) atau Qty (Nota) (dalam persen, agar sama di kertas dan PDF).
+// Identitas pelanggan diluruskan dengan tepi kiri kolom Satuan (dalam persen, agar sama di kertas dan PDF).
 function luruskanPelanggan(){const sj=$('printBody').querySelector('.sj');if(!sj)return;
-  const th=[...sj.querySelectorAll('table.pi th')].find(x=>x.textContent.trim()===(sj.classList.contains('nota')?'Qty':'Satuan')),info=sj.querySelector('.pinfo table:last-child');if(!th||!info)return;
+  const th=[...sj.querySelectorAll('table.pi th')].find(x=>x.textContent.trim()==='Satuan'),info=sj.querySelector('.pinfo table:last-child');if(!th||!info)return;
   const t=th.closest('table').getBoundingClientRect();if(!t.width)return;
   const sisa=(t.right-th.getBoundingClientRect().left)/t.width*100;
   info.style.cssText=`width:${sisa}%;max-width:${sisa}%;margin-left:auto;flex:none`}
@@ -1352,9 +1360,9 @@ function pHtml(r){
 const c=r.company||{},cu=r.customer||{},h=r.header||{},inv=r.type==='INVOICE',items=r.items||[],t=r.totals||{};
 const kiri=inv&&pref('mj_kop_inv')==='kiri';
 let x=`<div class="pk" style="position:relative${kiri?';text-align:left'+(c.logo?';padding-left:110px;min-height:50px':''):''}">${logoKop(c)}<b>${esc(c.nama)}</b>${esc(c.alamat)}<br>${c.telp?'Telp. '+esc(c.telp):''}${c.email?' &nbsp; Email: '+esc(c.email):''}${c.npwp?' &nbsp; NPWP: '+esc(c.npwp):''}</div><div class="pt">${inv?'NOTA / INVOICE':'SURAT JALAN'}</div>`;
-x+=`<div class="pinfo"><table><tr><td>No.</td><td><span class="ttk">:</span><b>${esc(h.no)}</b></td></tr>${pRow('Tanggal',(inv?pTgl:pTglPanjang)(h.tanggal))}${pRow('No. PO',h.po)}${pRow(inv?'No. SJ':'SJ Customer',inv?h.sj_list:h.sj_customer)}${pRow('Sopir',h.sopir)}${pRow('Wilayah',h.wilayah)}</table><table><tr><td>Kepada Yth.</td></tr><tr><td><b>${esc(cu.nama)}</b></td></tr><tr><td>${esc(cu.alamat)}</td></tr></table></div>`;
+x+=`<div class="pinfo"><table><tr><td>No.</td><td><span class="ttk">:</span><b>${esc(h.no)}</b></td></tr>${pRow('Tanggal',(inv?pTgl:pTglPanjang)(h.tanggal))}${inv?pRow('No. SJ Pelanggan',h.sj_customer||'-')+pRow('No. PO',h.po||h.customer_po||'-')+pRow('Sopir',h.sopir):pRow('No. PO',h.po)+pRow('SJ Customer',h.sj_customer)+pRow('Sopir',h.sopir)+pRow('Wilayah',h.wilayah)}</table><table><tr><td>Kepada Yth.</td></tr><tr><td><b>${esc(cu.nama)}</b></td></tr><tr><td>${esc(cu.alamat)}</td></tr></table></div>`;
 if(inv){
-x+=`<style>@media print{@page{size:9.5in 5.5in;margin:5mm 37mm 5mm 5mm}}</style><table class="pi"><thead><tr><th>No</th><th>No. SJ</th><th>Uraian</th><th>Ukuran</th><th>Qty</th><th>Satuan</th><th>Harga</th><th>Jumlah</th></tr></thead><tbody>`+items.map((i,n)=>`<tr><td class="c">${n+1}</td><td class="c">${esc(i.sj)}</td><td>${esc(i.uraian)}</td><td class="c">${esc(i.ukuran)}</td><td class="c">${pNum(i.qty)}</td><td class="c">${esc(i.satuan)}</td><td class="r">${pNum(i.harga)}</td><td class="r">${pNum(i.jumlah)}</td></tr>`).join('')+('<tr><td>&nbsp;</td>'+'<td></td>'.repeat(7)+'</tr>').repeat(Math.max(0,5-items.length))+`<tr><td colspan="7" class="c">Subtotal</td><td class="r">${pNum(t.subtotal)}</td></tr><tr><td colspan="7" class="c">PPN ${pNum(t.persen??11)}%</td><td class="r">${pNum(t.ppn)}</td></tr><tr><td colspan="7" class="c"><b>TOTAL</b></td><td class="r"><b>${pNum(t.total)}</b></td></tr></tbody></table><div class="nfoot"><div class="psign"><div>Hormat Kami<span></span>${esc(c.ttd_inv||c.ttd)}</div></div><div class="nket"><p>Terbilang: <i>${esc(pTerbilang(t.total))}</i></p>${c.bank?`<p>Pembayaran Mohon Ditransfer Ke Rekening BCA Nomer : ${esc(c.bank)} a/n : CV. Merdeka Jaya</p>`:''}${c.catatan?`<p style="white-space:pre-line">${esc(c.catatan)}</p>`:''}</div></div>`;
+x+=`<style>@media print{@page{size:9.5in 5.5in;margin:5mm 37mm 5mm 5mm}}</style><table class="pi"><thead><tr><th>No</th><th>No. SJ</th><th>Uraian</th><th>Ukuran</th><th>Qty</th><th>Satuan</th><th>Harga</th><th>Jumlah</th></tr></thead><tbody>`+items.map((i,n)=>`<tr><td class="c">${n+1}</td><td class="c">${esc(i.sj)}</td><td>${esc(i.uraian)}</td><td class="c">${esc(i.ukuran)}</td><td class="c">${pNum(i.qty)}</td><td class="c">${esc(i.satuan)}</td><td class="r">${pNum(i.harga)}</td><td class="r">${pNum(i.jumlah)}</td></tr>`).join('')+('<tr><td>&nbsp;</td>'+'<td></td>'.repeat(7)+'</tr>').repeat(Math.max(0,5-items.length))+`<tr><td colspan="7" class="c">Subtotal</td><td class="r">${pNum(t.subtotal)}</td></tr><tr><td colspan="7" class="c">PPN ${pNum(t.persen??11)}%</td><td class="r">${pNum(t.ppn)}</td></tr><tr><td colspan="7" class="c"><b>TOTAL</b></td><td class="r"><b>${pNum(t.total)}</b></td></tr></tbody></table><div class="nfoot"><div class="psign"><div>Hormat Kami<span></span>${esc(c.ttd_inv||c.ttd)}</div></div><div class="nket"><p>Terbilang: <i>${esc(pTerbilang(t.total).replace(/(^|\s)\S/g,h=>h.toUpperCase()))}</i></p>${c.bank?`<p>Pembayaran Mohon Ditransfer Ke Rekening BCA Nomer : ${esc(c.bank)} a/n : CV. Merdeka Jaya</p>`:''}${c.catatan?`<p style="white-space:pre-line">${esc(c.catatan)}</p>`:''}</div></div>`;
 }else{
 x+=`<style>@media print{@page{size:9.5in 5.5in;margin:5mm 37mm 5mm 5mm}}</style><table class="pi"><thead><tr><th>No</th><th>Uraian</th><th>Ukuran</th><th class="r">Qty</th><th>Satuan</th><th>Keterangan</th></tr></thead><tbody>`+items.map((i,n)=>`<tr><td class="c">${n+1}</td><td>${esc(i.uraian)}</td><td class="c">${esc(i.ukuran)}</td><td class="c">${pNum(i.qty)}</td><td class="c">${esc(i.satuan)}</td><td class="c">${esc(i.keterangan)}</td></tr>`).join('')+'<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>'.repeat(Math.max(0,5-items.length))+`</tbody></table><div class="psign"><div>Penerima<span></span></div><div>Hormat Kami<span></span>${esc(c.ttd)}</div></div>`;
 }
