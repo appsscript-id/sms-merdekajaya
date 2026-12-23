@@ -1732,7 +1732,7 @@ function saldoAwalForm(){const pel=((BOOT&&BOOT.customers)||[]).slice().sort((a,
   `<div class="panel"><div class="formgrid">
     <div class="field full" style="position:relative"><label for="sa_cari">Pelanggan</label><input type="hidden" id="sa_pel"><input id="sa_cari" type="text" autocomplete="off" role="combobox" aria-controls="sa_daftar" aria-expanded="false" placeholder="Ketik untuk mencari pelanggan" oninput="$('sa_pel').value='';saCari()" onfocus="saCari()" onkeydown="saTombol(event)" onblur="saTutup()">
       <div id="sa_daftar" role="listbox" class="hidden" style="position:absolute;left:0;right:0;top:100%;z-index:20;max-height:260px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px #17294326"></div></div>
-    <div class="field"><label for="sa_no">Nomor Nota lama</label><input id="sa_no" placeholder="Contoh: 2987 atau 2987A"></div>
+    <div class="field"><label for="sa_no">Nomor Nota lama (boleh dikosongkan)</label><input id="sa_no" maxlength="100" placeholder="Contoh: 3543, 3724, 3726"></div>
     <div class="field"><label for="sa_tgl">Tanggal Nota</label><input id="sa_tgl" type="date" max="${akhir}"></div>
     <div class="field full"><label for="sa_nilai">Sisa tagihan (Rp, sudah termasuk PPN)</label><input id="sa_nilai" inputmode="numeric" oninput="this.value=rapikan(this.value)"></div></div>
     <div style="display:flex;justify-content:flex-end;margin-top:16px"><button onclick="simpanSaldoAwal(this)">Simpan saldo awal</button></div></div></div>`}
@@ -1749,7 +1749,7 @@ function saTombol(e){const buka=!$('sa_daftar').classList.contains('hidden');
   else if(e.key==='Enter'&&buka){e.preventDefault();saPilih(SA_I)}
   else if(e.key==='Escape')saTutup()}
 async function simpanSaldoAwal(btn){const data={customer_id:$('sa_pel').value,invoice_no:$('sa_no').value.trim(),tanggal:$('sa_tgl').value,nilai:Math.round(angka($('sa_nilai').value))};
-  if(!data.customer_id||!data.invoice_no||!data.tanggal||!(data.nilai>0)){kabar('Lengkapi pelanggan, nomor Nota, tanggal, dan sisa tagihan.',null,6000);return}
+  if(!data.customer_id||!data.tanggal||!(data.nilai>0)){kabar('Lengkapi pelanggan, tanggal, dan sisa tagihan.',null,6000);return}
   btn.disabled=true;kabar('Menyimpan saldo awal...',null,600000);
   try{const r=await setApi('saldoAwal',data);kabar('Saldo awal Nota '+r.invoice_no+' ('+money(data.nilai)+') tersimpan.',null,8000);
     if(btn.isConnected){$('sa_no').value='';$('sa_nilai').value='';$('sa_no').focus()}}
