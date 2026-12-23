@@ -277,8 +277,8 @@ html body #printBody table th{background:#dce6f9!important;color:#0f1f3d!importa
 #printBody .sj.nota .psign{margin-top:4px;break-inside:avoid}
 #printBody .sj.nota .psign span{margin-top:65px}
 #printBody .sj.nota .pinfo table:last-child{max-width:34%;margin-left:auto}
-#printBody .sj.nota table.pi th:nth-child(7){width:15%}
-#printBody .sj.nota table.pi th:nth-child(8){width:16%}
+#printBody .sj.nota table.pi th:nth-child(7){width:11%}
+#printBody .sj.nota table.pi th:nth-child(8){width:13%}
 #printBody .sj.nota .nfoot{display:flex;gap:16px;align-items:flex-start;margin-top:6px;break-inside:avoid}
 #printBody .sj.nota .nfoot .psign{margin:0;justify-content:flex-start;flex:none}
 #printBody .sj.nota .nfoot .psign div{width:190px}
