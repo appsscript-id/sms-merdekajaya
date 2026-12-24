@@ -1322,13 +1322,13 @@ function siapkanCetak(type,ids){clearTimeout(SIAP_TUNDA);SIAP_TUNDA=setTimeout(a
 // No. SJ Pelanggan & No. PO Nota diambil dari Surat Jalan di dalamnya.
 // Hanya memakai salinan yang sudah ada, agar Nota langsung tampil tanpa menunggu server.
 const daftarSJ=()=>(CACHE.get(JSON.stringify(['webList',[TOKEN,SHEETS.deliveries]]))||{}).v;
-function lengkapiRef(doc){const h=doc.header||{};if(h.sj_customer&&(h.po||h.customer_po))return doc;
+function lengkapiRef(doc){const h=doc.header||{};if(h.sj_customer&&(h.po||h.customer_po)&&(h.sopir||h.sopirLama))return doc;
   const m=daftarSJ(),rows=(Array.isArray(m)?m:m&&m.rows)||[];
   const nama=(doc.customer||{}).nama,ds=[];
   String(h.sj_list||'').split(/\s*[,;]\s*/).filter(Boolean).forEach(no=>{let c=rows.filter(x=>String(x.delivery_no).trim()===no&&x.customer_name===nama);
     const th=c.filter(x=>dDate(x).slice(0,4)===String(h.tanggal).slice(0,4));if(th.length)c=th;if(c[0])ds.push(c[0])});
   const gab=k=>[...new Set(ds.map(x=>String(x[k]||'').trim()).filter(Boolean))].join(', ');
-  return Object.assign({},doc,{header:Object.assign({},h,{sj_customer:h.sj_customer||gab('sj_customer'),po:h.po||h.customer_po||gab('customer_po')})})}
+  return Object.assign({},doc,{header:Object.assign({},h,{sj_customer:h.sj_customer||gab('sj_customer'),po:h.po||h.customer_po||gab('customer_po'),sopirLama:gab('driver_name')})})}
 // Salinan data cetak di komputer ini, agar dokumen yang pernah disiapkan langsung tampil.
 const kunciArsip=()=>'mj_cetak_'+((USER&&USER.user_id)||'');
 function arsipCetak(){try{return JSON.parse(localStorage.getItem(kunciArsip()))||{}}catch(e){return {}}}
@@ -1379,7 +1379,43 @@ function pTerbilang(n){n=Math.round(Math.abs(Number(n)||0));const s=['','satu','
 function t(x){if(x<12)return s[x];if(x<20)return t(x-10)+' belas';if(x<100)return t(Math.floor(x/10))+' puluh '+t(x%10);if(x<200)return 'seratus '+t(x-100);if(x<1000)return t(Math.floor(x/100))+' ratus '+t(x%100);if(x<2000)return 'seribu '+t(x-1000);if(x<1e6)return t(Math.floor(x/1e3))+' ribu '+t(x%1e3);if(x<1e9)return t(Math.floor(x/1e6))+' juta '+t(x%1e6);if(x<1e12)return t(Math.floor(x/1e9))+' miliar '+t(x%1e9);return t(Math.floor(x/1e12))+' triliun '+t(x%1e12)}
 const w=n===0?'nol':t(n).replace(/\s+/g,' ').trim();return w.charAt(0).toUpperCase()+w.slice(1)+' rupiah'}
 function pRow(a,b){return b?`<tr><td>${a}</td><td><span class="ttk">:</span>${esc(b)}</td></tr>`:''}
+// Nota Versi Lama: kertas dan margin sama dengan Versi Baru.
+function notaLama(r){
+  const c=r.company||{},cu=r.customer||{},h=r.header||{},t=r.totals||{},items=r.items||[];
+  const tgl=h.tanggal?new Date(String(h.tanggal).slice(0,10)+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'';
+  const rp=v=>`<span class="rp"><span>Rp</span><span>${pDes(v)}</span></span>`;
+  const info=(l,v)=>`<tr><td>${l}</td><td>:</td><td>${v}</td></tr>`;
+  const bilang=pTerbilang(t.total).replace(/(^|\s)\S/g,x=>x.toUpperCase());
+  const css=`@media print{@page{size:9.5in 5.5in;margin:5mm 37mm 5mm 5mm}}
+#printBody .lama{font-family:'Times New Roman',Times,serif;color:#000;font-size:13px;line-height:1.3}
+#printBody .lama table{border-collapse:collapse;white-space:normal;min-width:0;margin:0}
+#printBody .lama th,#printBody .lama td{font-family:inherit;font-size:13px;color:#000!important;background:transparent!important;border:0;padding:1px 4px;text-align:left;vertical-align:top;text-transform:none;letter-spacing:0;font-weight:normal}
+#printBody .lama .atas td:first-child{white-space:nowrap}
+#printBody .lama .atas{display:flex;justify-content:space-between;gap:12px}
+#printBody .lama .nm{font-size:22px;font-weight:bold;margin-bottom:6px}
+#printBody .lama .judul{text-align:center;margin-top:4px;font-size:15px}
+#printBody .lama .brg{width:100%;margin-top:8px}
+#printBody .lama .brg th,#printBody .lama .brg td{border-left:1px solid #000;border-right:1px solid #000}
+#printBody .lama .brg th{border-top:1px solid #000;border-bottom:1px solid #000;text-align:center;padding:9px 3px}
+#printBody .lama .brg td{white-space:nowrap;padding-top:4px}
+#printBody .lama .brg td.n{white-space:normal}
+#printBody .lama .brg tr:last-child td{border-bottom:1px solid #000}
+#printBody .lama .rp{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+#printBody .lama .bawah{display:flex;gap:10px;align-items:flex-start;break-inside:avoid}
+#printBody .lama .jml{width:214px;flex:none}
+#printBody .lama .jml td{border:1px solid #000;padding:1px 6px}
+#printBody .lama .ttd{display:flex;gap:30px;align-items:flex-start;margin-top:6px}
+#printBody .lama .bayar{border:1px solid #000;padding:4px 8px;width:260px}`;
+  return `<div class="sj nota lama"><style>${css}</style>
+<div class="atas"><div style="flex:1"><div class="nm">${esc(c.nama)}</div><div style="max-width:340px">${esc(c.alamat)}</div>${c.telp?`<div>Telp. ${esc(c.telp)}</div>`:''}${c.npwp?`<div>NPWP : ${esc(c.npwp)}</div>`:''}
+<div class="judul"><b style="font-size:20px">Invoice</b><br>( No : ${esc(h.no)} )</div></div>
+<table style="width:42%;align-self:flex-start">${info('Tanggal',esc(tgl))}${info('Kepada',esc(cu.nama))}${info('Alamat',esc(cu.alamat))}${info('Nomer PO',esc(h.po||h.customer_po||''))}${info('SJ. Customer',esc(h.sj_customer||''))}${info('Sopir',esc(h.sopir||h.sopirLama||''))}</table></div>
+<table class="brg"><thead><tr><th style="width:4%">No</th><th>Nama Barang</th><th style="width:13%">Ukuran</th><th style="width:14%">Banyaknya</th><th style="width:13%">Harga Satuan</th><th style="width:16%">Jumlah</th></tr></thead><tbody>${items.map((i,n)=>`<tr><td style="text-align:right">${n+1}</td><td class="n">${esc(i.uraian)}</td><td style="text-align:center">${esc(i.ukuran)}</td><td><span class="rp"><span style="flex:1;text-align:right">${pDes(i.qty)}</span><span style="min-width:22px;text-align:right">${esc(i.satuan)}</span></span></td><td>${rp(i.harga)}</td><td>${rp(i.jumlah)}</td></tr>`).join('')}<tr><td style="height:${Math.max(20,170-items.length*22)}px"></td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table>
+<div class="bawah"><div style="flex:1"><div style="display:flex;gap:8px"><span>Terbilang :</span><span style="flex:1">${esc(bilang)}</span></div>
+<div class="ttd"><div style="text-align:center;min-width:110px;padding-left:40px">Hormat kami<div style="height:48px"></div>${esc(c.ttd_inv||c.ttd||'')}</div><div class="bayar">Pembayaran Mohon Ditransfer<br>Ke Rekening BCA Nomer : <span style="white-space:nowrap">${esc(c.bank)}</span></div></div>${c.catatan?`<div>${esc(c.catatan)}</div>`:''}</div>
+<table class="jml"><tr><td>Subtotal</td><td>${rp(Math.round(t.subtotal))}</td></tr><tr><td>PPN</td><td>${rp(Math.round(t.ppn))}</td></tr><tr><td>Total</td><td>${rp(Math.round(t.total))}</td></tr></table></div></div>`}
 function pHtml(r){
+if(r.type==='INVOICE'&&pref('mj_nota_model')==='lama')return notaLama(r);
 const c=r.company||{},cu=r.customer||{},h=r.header||{},inv=r.type==='INVOICE',items=r.items||[],t=r.totals||{};
 const kiri=inv&&pref('mj_kop_inv')==='kiri';
 let x=`<div class="pk" style="position:relative${kiri?';text-align:left'+(c.logo?';padding-left:110px;min-height:50px':''):''}">${logoKop(c)}<b>${esc(c.nama)}</b>${esc(c.alamat)}<br>${c.telp?'Telp. '+esc(c.telp):''}${c.email?' &nbsp; Email: '+esc(c.email):''}${c.npwp?' &nbsp; NPWP: '+esc(c.npwp):''}</div><div class="pt">${inv?'NOTA / INVOICE':'SURAT JALAN'}</div>`;
@@ -1790,11 +1826,11 @@ async function simpanSaldoAwal(btn){const data={customer_id:$('sa_pel').value,in
 const tombolKanan=(msg,tombol)=>`<div class="actions" style="align-items:center"><span id="${msg}" class="muted"></span>${tombol}</div>`;
 async function loadCompany(){const el=$('coPanel'),ct=$('ctPanel');try{const c=await setApi('getCompany');
 el.innerHTML=`<div class="formgrid">${CO.map(x=>{const f=setField('co_'+x[0],x[1],x[0]==='email'?'email':'text',x[0]==='tempo'?tempoHari(c):c[x[0]]||'');return ['alamat'].includes(x[0])?f.replace('class="field"','class="field full"'):f}).join('')}<div class="field full"><label for="co_logo">Logo perusahaan</label><div id="logoLihat"></div><input type="file" id="co_logo" accept="image/png,image/jpeg,image/webp" onchange="pilihLogo(this)"></div></div>`+tombolKanan('coMsg','<button onclick="saveCompany(this)">Simpan data perusahaan</button>');tampilLogo(c.logo);
-ct.innerHTML=`<div class="formgrid">${setField('ct_ttd','Penanda tangan Surat Jalan (Hormat Kami)','text',c.ttd||'')}${setField('ct_ttd_inv','Penanda tangan Invoice / Nota (Hormat Kami)','text',c.ttd_inv||'')}<div class="field full"><label for="ct_kop_inv">Posisi informasi perusahaan di Invoice / Nota</label><select id="ct_kop_inv"><option value="tengah">Rata tengah</option><option value="kiri"${pref('mj_kop_inv')==='kiri'?' selected':''}>Rata kiri</option></select><span class="muted">Berlaku di komputer / HP ini saja.</span></div><div class="field full"><label for="ct_catatan">Catatan di bawah Nota</label><textarea id="ct_catatan" maxlength="300">${esc(c.catatan||'')}</textarea></div></div>`+tombolKanan('ctMsg','<button onclick="saveCetak(this)">Simpan cetakan</button>')}catch(e){el.textContent=e.message;ct.textContent=e.message}}
+ct.innerHTML=`<div class="formgrid">${setField('ct_ttd','Penanda tangan Surat Jalan (Hormat Kami)','text',c.ttd||'')}${setField('ct_ttd_inv','Penanda tangan Invoice / Nota (Hormat Kami)','text',c.ttd_inv||'')}<div class="field full"><label for="ct_model">Model cetak Invoice / Nota</label><select id="ct_model"><option value="baru">Versi Baru</option><option value="lama"${pref('mj_nota_model')==='lama'?' selected':''}>Versi Lama</option></select><span class="muted">Berlaku di komputer / HP ini saja.</span></div><div class="field full"><label for="ct_kop_inv">Posisi informasi perusahaan di Invoice / Nota (Versi Baru)</label><select id="ct_kop_inv"><option value="tengah">Rata tengah</option><option value="kiri"${pref('mj_kop_inv')==='kiri'?' selected':''}>Rata kiri</option></select><span class="muted">Berlaku di komputer / HP ini saja.</span></div><div class="field full"><label for="ct_catatan">Catatan di bawah Nota</label><textarea id="ct_catatan" maxlength="300">${esc(c.catatan||'')}</textarea></div></div>`+tombolKanan('ctMsg','<button onclick="saveCetak(this)">Simpan cetakan</button>')}catch(e){el.textContent=e.message;ct.textContent=e.message}}
 function saveCompany(btn){const em=$('co_email');em.value=em.value.trim();if(em.value&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em.value)){kabar('Format email tidak valid. Contoh: nama@domain.com',null,6000);em.focus();return}
 const tp=$('co_tempo').value.trim();if(!/^\d{1,3}$/.test(tp)||Number(tp)>365){kabar('Jatuh tempo harus angka 0 sampai 365.',null,6000);$('co_tempo').focus();return}
 busy(btn,'coMsg',()=>setApi('saveCompany',Object.fromEntries(CO.map(x=>[x[0],$('co_'+x[0]).value]))))}
-function saveCetak(btn){pref('mj_kop_inv',$('ct_kop_inv').value);busy(btn,'ctMsg',()=>setApi('saveCompany',{ttd:$('ct_ttd').value,ttd_inv:$('ct_ttd_inv').value,catatan:$('ct_catatan').value}))}
+function saveCetak(btn){pref('mj_kop_inv',$('ct_kop_inv').value);pref('mj_nota_model',$('ct_model').value);busy(btn,'ctMsg',()=>setApi('saveCompany',{ttd:$('ct_ttd').value,ttd_inv:$('ct_ttd_inv').value,catatan:$('ct_catatan').value}))}
 /* Nomor awal dokumen */
 async function loadNomor(tahun){const el=$('noPanel'),kosong={diatur:'',berikutnya:'memuat...'};
 tampilNomor({tahun,SURAT_JALAN:kosong,INVOICE:kosong});el.querySelectorAll('input,button').forEach(x=>x.disabled=true);
