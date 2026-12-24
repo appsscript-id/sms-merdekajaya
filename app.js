@@ -1316,7 +1316,7 @@ function siapkanCetak(type,ids){clearTimeout(SIAP_TUNDA);SIAP_TUNDA=setTimeout(a
   if(SIAP_MATI||!TOKEN)return;if(SIAP_JALAN){siapkanCetak(type,ids);return}
   const perlu=ids.filter(id=>!SIAP.has(kunciCetak(type,id))&&!id.startsWith('TMP-')&&!MENYIMPAN.has(id)).slice(0,25);if(!perlu.length)return;
   const gen=GEN;SIAP_JALAN=true;
-  try{const m=await send('webPrintDocs',TOKEN,type,perlu);if(gen===GEN)perlu.forEach(id=>{if(m[id])SIAP.set(kunciCetak(type,id),m[id])})}
+  try{const m=await send('webPrintDocs',TOKEN,type,perlu);if(gen===GEN)perlu.forEach(id=>{if(m[id]){SIAP.set(kunciCetak(type,id),m[id]);simpanArsip({d:{[type+'|'+id]:m[id]}})}})}
   catch(e){if(/webPrintDocs/.test(e.message))SIAP_MATI=true} // Code.gs lama: cetak tetap jalan seperti biasa
   finally{SIAP_JALAN=false}},600)}
 // No. SJ Pelanggan & No. PO Nota diambil dari Surat Jalan di dalamnya.
@@ -1329,24 +1329,39 @@ function lengkapiRef(doc){const h=doc.header||{};if(h.sj_customer&&(h.po||h.cust
     const th=c.filter(x=>dDate(x).slice(0,4)===String(h.tanggal).slice(0,4));if(th.length)c=th;if(c[0])ds.push(c[0])});
   const gab=k=>[...new Set(ds.map(x=>String(x[k]||'').trim()).filter(Boolean))].join(', ');
   return Object.assign({},doc,{header:Object.assign({},h,{sj_customer:h.sj_customer||gab('sj_customer'),po:h.po||h.customer_po||gab('customer_po')})})}
+// Salinan data cetak di komputer ini, agar dokumen yang pernah disiapkan langsung tampil.
+const kunciArsip=()=>'mj_cetak_'+((USER&&USER.user_id)||'');
+function arsipCetak(){try{return JSON.parse(localStorage.getItem(kunciArsip()))||{}}catch(e){return {}}}
+function simpanArsip(isi){try{const a=arsipCetak(),d=a.d||{};Object.entries(isi.d||{}).forEach(([k,v])=>{delete d[k];d[k]=v});
+  Object.keys(d).slice(0,-150).forEach(k=>delete d[k]);localStorage.setItem(kunciArsip(),JSON.stringify({co:isi.co||a.co,d}))}catch(e){}}
+// Satu permintaan per dokumen: tombol Cetak memakai permintaan yang sudah berjalan.
+const MINTA_CETAK=new Map();
+function mintaCetak(type,id){const key=kunciCetak(type,id),k=GEN+'|'+key;
+  if(!MINTA_CETAK.has(k)){const gen=GEN;MINTA_CETAK.set(k,send('webPrintDoc',TOKEN,type,id)
+    .then(m=>{if(gen===GEN){SIAP.set(key,m);simpanArsip({d:{[type+'|'+id]:m}})}return m}).finally(()=>MINTA_CETAK.delete(k)))}
+  return MINTA_CETAK.get(k)}
 async function cetak(btn){const d=btn.dataset,id=String(d.id);if(MENYIMPAN.has(id)){alert('Masih disimpan. Tunggu sebentar.');return}
-  const urut=++CETAK_URUT,key=kunciCetak(d.type,id),lama=SIAP.get(key);
-  const perusahaan=api('webPengaturan',TOKEN,'getCompany').catch(()=>({}));
-  const susun=async doc=>{const co=await perusahaan;if(d.type==='INVOICE')doc=lengkapiRef(doc);return Object.assign({},doc,{company:Object.assign({},doc.company,Object.fromEntries(Object.entries(co||{}).filter(x=>x[1])))})};
+  const urut=++CETAK_URUT,siap=SIAP.get(kunciCetak(d.type,id)),arsip=arsipCetak(),lama=siap||(arsip.d||{})[d.type+'|'+id];
+  const minta=api('webPengaturan',TOKEN,'getCompany').then(co=>{simpanArsip({co});return co}).catch(()=>arsip.co||{});
+  const cepat=(CACHE.get(JSON.stringify(['webPengaturan',[TOKEN,'getCompany']]))||{}).v||arsip.co||minta;
+  const susun=async(doc,sumber)=>{const co=await sumber;if(d.type==='INVOICE')doc=lengkapiRef(doc);return Object.assign({},doc,{company:Object.assign({},doc.company,Object.fromEntries(Object.entries(co||{}).filter(x=>x[1])))})};
   const kunciTombol=x=>{const c=document.querySelector('#printOverlay .ptool button');if(c)c.disabled=x;$('pdfBtn').disabled=x};
   const masihDibuka=()=>urut===CETAK_URUT&&!$('printOverlay').classList.contains('hidden');
   // Jendela cetak dibuka seketika, isinya menyusul bila belum siap.
   $('printBody').innerHTML='<div class="muted" style="text-align:center;padding:40px">Memuat dokumen...</div>';
   $('printOverlay').classList.remove('hidden');document.body.classList.add('printing');$('printOverlay').scrollTop=0;kunciTombol(true);
-  try{let tampil='';
-    if(lama){const r=await susun(lama);if(!masihDibuka())return;showPrint(r);kunciTombol(false);tampil=$('printBody').innerHTML}
-    const gen=GEN,baru=await send('webPrintDoc',TOKEN,d.type,id);if(gen===GEN)SIAP.set(key,baru);
-    const r=await susun(baru);if(!masihDibuka())return;
-    if(!lama){showPrint(r);kunciTombol(false)}
-    else if(pHtml(r)!==pHtml(await susun(lama))){showPrint(r);kabar('Dokumen diperbarui dengan data terbaru.')}
+  let tayang=null;
+  const tampilkan=r=>{const h=pHtml(r);if(h!==tayang){showPrint(r);tayang=h;return true}return false};
+  try{
+    if(lama){const r=await susun(lama,cepat);if(!masihDibuka())return;tampilkan(r);
+      // Salinan dari sesi sebelumnya: boleh dilihat, tombol Cetak aktif setelah dipastikan terbaru.
+      if(siap)kunciTombol(false);else kabar('Memeriksa data terbaru, tombol Cetak segera aktif...',null,3000)}
+    const baru=await mintaCetak(d.type,id);
+    const r=await susun(baru,minta);if(!masihDibuka())return;
+    const berubah=tampilkan(r);kunciTombol(false);if(lama&&berubah)kabar('Dokumen diperbarui dengan data terbaru.');
     // Salinan Surat Jalan belum ada: nota sudah tampil, PO dan SJ Customer menyusul.
-    if(d.type==='INVOICE'&&!daftarSJ()){await api('webList',TOKEN,SHEETS.deliveries).catch(()=>{});const u=await susun(baru);if(masihDibuka()&&pHtml(u)!==pHtml(r))showPrint(u)}
-  }catch(e){if(!masihDibuka())return;if(lama){kabar('Data terbaru belum bisa diperiksa: '+e.message,null,8000)}else{closePrint();alert(e.message)}}}
+    if(d.type==='INVOICE'&&!daftarSJ()){await api('webList',TOKEN,SHEETS.deliveries).catch(()=>{});const u=await susun(baru,minta);if(masihDibuka())tampilkan(u)}
+  }catch(e){if(!masihDibuka())return;if(lama){kunciTombol(false);kabar('Data terbaru belum bisa diperiksa: '+e.message,null,8000)}else{closePrint();alert(e.message)}}}
 function showPrint(r){$('printBody').innerHTML=pHtml(r);$('printOverlay').classList.remove('hidden');document.body.classList.add('printing');$('printOverlay').scrollTop=0;luruskanPelanggan()}
 // Identitas pelanggan diluruskan dengan tepi kiri kolom Satuan (dalam persen, agar sama di kertas dan PDF).
 function luruskanPelanggan(){const sj=$('printBody').querySelector('.sj');if(!sj)return;
@@ -1459,7 +1474,8 @@ function aksiNota(page){NOTA_PILIH.clear();PILIH_HAL=page;const t=DOCS[page].typ
   return `<button class="dl-btn" id="nt_cetak" data-type="${t}" onclick="cetak(this)" disabled>Cetak</button><button class="dl-btn alt" id="nt_edit" data-type="${t}" onclick="notaEditPilih(this)" disabled>Edit</button>${page==='deliveries'?'<button class="dl-btn alt" id="nt_aktif" onclick="setDeliveryActive(this)" disabled>Nonaktifkan</button>':''}<button class="dl-btn danger" id="nt_hapus" onclick="notaHapus()" disabled>Hapus</button>`}
 const notaBaris=()=>((DOCSTATE[PILIH_HAL]&&DOCSTATE[PILIH_HAL].rows)||[]).filter(r=>NOTA_PILIH.has(String(r[DOCS[PILIH_HAL].id])));
 function notaTombol(){const c=$('nt_cetak');if(!c)return;const e=$('nt_edit'),h=$('nt_hapus'),t=$('nt_aktif'),cfg=DOCS[PILIH_HAL],p=notaBaris(),satu=p.length===1?p[0]:null;
-  c.disabled=e.disabled=!satu;h.disabled=!p.length;h.hidden=!(USER&&String(USER.role||'').toUpperCase()==='ADMIN');
+  c.disabled=e.disabled=!satu;
+  if(satu){const id=String(satu[cfg.id]);if(!id.startsWith('TMP-')&&!MENYIMPAN.has(id)&&!SIAP.has(kunciCetak(cfg.type,id)))mintaCetak(cfg.type,id).catch(()=>{})}h.disabled=!p.length;h.hidden=!(USER&&String(USER.role||'').toUpperCase()==='ADMIN');
   [c,e,t].forEach(b=>{if(!b)return;b.dataset.id=satu?satu[cfg.id]:'';b.dataset.no=satu?satu[cfg.no]:''});
   if(t){const st=satu?String(satu.status||'').toUpperCase().trim():'',non=st==='NONAKTIF';t.textContent=non?'Aktifkan':'Nonaktifkan';t.dataset.aktif=non?'1':'0';t.disabled=!(non||st==='DRAFT'||st==='FINAL_LEGACY')}
   const semua=document.querySelectorAll('#dRows .nt-ck'),n=NOTA_PILIH.size,a=$('nt_all');a.checked=!!n&&n===semua.length;a.indeterminate=n>0&&n<semua.length}
