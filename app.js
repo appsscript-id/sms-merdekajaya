@@ -1388,7 +1388,7 @@ const UKURAN_KERTAS={continuous:{page:'size:9.5in 5.5in;margin:5mm 37mm 5mm 5mm'
 const geser=(k,min,maks)=>Math.min(maks,Math.max(min,Number(pref(k))||0));
 const geserX=()=>geser('mj_nota_geser_x',-4,4),geserY=()=>geser('mj_nota_geser_y',-30,20);
 const ukuranNota=()=>{if(pref('mj_nota_ukuran')!=='hvs')return UKURAN_KERTAS.continuous;const kiri=8+geserX(),kanan=8-geserX();
-  const atas=Math.max(0,11+geserY());
+  const atas=Math.max(0,9+geserY());
   return {page:'size:auto;margin:'+atas+'mm '+kanan+'mm 4mm '+kiri+'mm',isi:'#printBody{min-height:0!important;height:auto!important;margin:0!important;padding:0!important}#printBody .sj.nota{min-height:0!important;margin:0!important;padding-top:0!important;padding-bottom:0!important}',
     margin:[atas,kiri,4,kanan],format:[215,165],arah:'landscape'}};
 // Nota Versi Lama: kertas dan margin sama dengan Versi Baru.
