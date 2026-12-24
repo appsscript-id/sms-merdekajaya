@@ -1449,7 +1449,7 @@ return `<div class="${inv?'sj nota':'sj'}"${!inv&&pref('mj_nota_ukuran')==='hvs'
 /* ===== Daftar Surat Jalan & Nota: terbaru di atas, filter, halaman ===== */
 const DOCS={
 deliveries:{title:'Surat Jalan',no:'delivery_no',id:'delivery_id',type:'SURAT_JALAN',add:'<button onclick="deliveryForm()">+ Buat Surat Jalan</button>',
- cols:['delivery_no','tanggal','customer_name','customer_po','driver_name','wilayah','status'],labels:['No. Surat Jalan','Tanggal','Customer','PO','Sopir','Wilayah','Status']},
+ cols:['delivery_no','tanggal','customer_name','sj_customer','customer_po','driver_name','status'],labels:['No. Surat Jalan','Tanggal','Customer','No. SJ Customer','PO','Sopir','Status']},
 invoices:{title:'Invoice / Nota',no:'invoice_no',id:'invoice_id',type:'INVOICE',add:'<button onclick="invoiceForm()">+ Buat Invoice / Nota</button>',
  cols:['invoice_no','sj','tanggal','customer_name','subtotal','sjpel','po','status'],labels:['No. Invoice','No. Surat Jalan','Tanggal','Customer','Subtotal','No. SJ Customer','PO','Status']}};
 const DOCSTATE={};
