@@ -1320,8 +1320,10 @@ function siapkanCetak(type,ids){clearTimeout(SIAP_TUNDA);SIAP_TUNDA=setTimeout(a
   catch(e){if(/webPrintDocs/.test(e.message))SIAP_MATI=true} // Code.gs lama: cetak tetap jalan seperti biasa
   finally{SIAP_JALAN=false}},600)}
 // No. SJ Pelanggan & No. PO Nota diambil dari Surat Jalan di dalamnya.
-async function lengkapiRef(doc){const h=doc.header||{};if(h.sj_customer&&(h.po||h.customer_po))return doc;
-  const m=await send('webList',TOKEN,SHEETS.deliveries).catch(()=>[]),rows=(Array.isArray(m)?m:m&&m.rows)||[];
+// Hanya memakai salinan yang sudah ada, agar Nota langsung tampil tanpa menunggu server.
+const daftarSJ=()=>(CACHE.get(JSON.stringify(['webList',[TOKEN,SHEETS.deliveries]]))||{}).v;
+function lengkapiRef(doc){const h=doc.header||{};if(h.sj_customer&&(h.po||h.customer_po))return doc;
+  const m=daftarSJ(),rows=(Array.isArray(m)?m:m&&m.rows)||[];
   const nama=(doc.customer||{}).nama,ds=[];
   String(h.sj_list||'').split(/\s*[,;]\s*/).filter(Boolean).forEach(no=>{let c=rows.filter(x=>String(x.delivery_no).trim()===no&&x.customer_name===nama);
     const th=c.filter(x=>dDate(x).slice(0,4)===String(h.tanggal).slice(0,4));if(th.length)c=th;if(c[0])ds.push(c[0])});
@@ -1330,7 +1332,7 @@ async function lengkapiRef(doc){const h=doc.header||{};if(h.sj_customer&&(h.po||
 async function cetak(btn){const d=btn.dataset,id=String(d.id);if(MENYIMPAN.has(id)){alert('Masih disimpan. Tunggu sebentar.');return}
   const urut=++CETAK_URUT,key=kunciCetak(d.type,id),lama=SIAP.get(key);
   const perusahaan=api('webPengaturan',TOKEN,'getCompany').catch(()=>({}));
-  const susun=async doc=>{const co=await perusahaan;if(d.type==='INVOICE')doc=await lengkapiRef(doc);return Object.assign({},doc,{company:Object.assign({},doc.company,Object.fromEntries(Object.entries(co||{}).filter(x=>x[1])))})};
+  const susun=async doc=>{const co=await perusahaan;if(d.type==='INVOICE')doc=lengkapiRef(doc);return Object.assign({},doc,{company:Object.assign({},doc.company,Object.fromEntries(Object.entries(co||{}).filter(x=>x[1])))})};
   const kunciTombol=x=>{const c=document.querySelector('#printOverlay .ptool button');if(c)c.disabled=x;$('pdfBtn').disabled=x};
   const masihDibuka=()=>urut===CETAK_URUT&&!$('printOverlay').classList.contains('hidden');
   // Jendela cetak dibuka seketika, isinya menyusul bila belum siap.
@@ -1342,6 +1344,8 @@ async function cetak(btn){const d=btn.dataset,id=String(d.id);if(MENYIMPAN.has(i
     const r=await susun(baru);if(!masihDibuka())return;
     if(!lama){showPrint(r);kunciTombol(false)}
     else if(pHtml(r)!==pHtml(await susun(lama))){showPrint(r);kabar('Dokumen diperbarui dengan data terbaru.')}
+    // Salinan Surat Jalan belum ada: nota sudah tampil, PO dan SJ Customer menyusul.
+    if(d.type==='INVOICE'&&!daftarSJ()){await api('webList',TOKEN,SHEETS.deliveries).catch(()=>{});const u=await susun(baru);if(masihDibuka()&&pHtml(u)!==pHtml(r))showPrint(u)}
   }catch(e){if(!masihDibuka())return;if(lama){kabar('Data terbaru belum bisa diperiksa: '+e.message,null,8000)}else{closePrint();alert(e.message)}}}
 function showPrint(r){$('printBody').innerHTML=pHtml(r);$('printOverlay').classList.remove('hidden');document.body.classList.add('printing');$('printOverlay').scrollTop=0;luruskanPelanggan()}
 // Identitas pelanggan diluruskan dengan tepi kiri kolom Satuan (dalam persen, agar sama di kertas dan PDF).
