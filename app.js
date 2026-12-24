@@ -1387,8 +1387,8 @@ const UKURAN_KERTAS={continuous:{page:'size:9.5in 5.5in;margin:5mm 37mm 5mm 5mm'
 // Nota mulai dari atas kertas dan tingginya mengikuti isi, agar tidak meluber ke halaman 2.
 const geser=(k,min,maks)=>Math.min(maks,Math.max(min,Number(pref(k))||0));
 const geserX=()=>geser('mj_nota_geser_x',-4,4),geserY=()=>geser('mj_nota_geser_y',-30,20);
-const ukuranNota=()=>{if(pref('mj_nota_ukuran')!=='hvs')return UKURAN_KERTAS.continuous;const kiri=4+geserX(),kanan=4-geserX();
-  const atas=Math.max(0,6+geserY());
+const ukuranNota=()=>{if(pref('mj_nota_ukuran')!=='hvs')return UKURAN_KERTAS.continuous;const kiri=8+geserX(),kanan=8-geserX();
+  const atas=Math.max(0,11+geserY());
   return {page:'size:auto;margin:'+atas+'mm '+kanan+'mm 4mm '+kiri+'mm',isi:'#printBody{min-height:0!important;height:auto!important;margin:0!important;padding:0!important}#printBody .sj.nota{min-height:0!important;margin:0!important;padding-top:0!important;padding-bottom:0!important}',
     margin:[atas,kiri,4,kanan],format:[215,165],arah:'landscape'}};
 // Nota Versi Lama: kertas dan margin sama dengan Versi Baru.
@@ -1413,8 +1413,8 @@ function notaLama(r){
 #printBody .lama .brg th{border-top:1px solid #000;border-bottom:1px solid #000;text-align:center;padding:9px 3px}
 #printBody .lama .brg td{white-space:nowrap;padding-top:4px}
 #printBody .lama .brg td.n{white-space:normal}
-#printBody .lama{padding-right:1px}
-#printBody .lama .brg tbody tr+tr td{padding-top:${items.length<=5?14:4}px}
+#printBody .lama{padding-right:1px${items.length>6?';zoom:.92':''}}
+#printBody .lama .brg tbody tr+tr td{padding-top:${items.length<=5?14:0}px}
 #printBody .lama .brg tr:last-child td{border-bottom:1px solid #000}
 #printBody .lama .rp{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
 #printBody .lama .bawah{display:flex;gap:0;align-items:flex-start;break-inside:avoid}
@@ -1427,10 +1427,10 @@ function notaLama(r){
 <div class="atas"><div style="flex:1"><div class="nm">${esc(nama)}</div><div>${esc(c.alamat).replace(/,?\s*(Kel\.)/,'<br>$1')}</div><div>${[c.telp?'Telp. '+esc(c.telp):'',c.email?'Email : '+esc(c.email):''].filter(Boolean).join(' , ')}</div>${c.npwp?'<div>NPWP : '+esc(c.npwp)+'</div>':''}
 <div class="judul"><b style="font-size:20px">Invoice</b><br>( No : ${esc(h.no)} )</div></div>
 <table style="width:42%;align-self:flex-start">${info('Tanggal',esc(tgl))}${info('Kepada',esc(cu.nama))}${info('Alamat',esc(cu.alamat))}${info('Nomer PO',esc(h.po||h.customer_po||''))}${info('SJ. Customer',esc(h.sj_customer||''))}${info('Sopir',esc(h.sopir||h.sopirLama||''))}</table></div>
-<table class="brg"><thead><tr><th style="width:5%">No</th><th>Nama Barang</th><th style="width:13%">Ukuran</th><th style="width:14%">Banyaknya</th><th style="width:13%">Harga Satuan</th><th style="width:16%">Jumlah</th></tr></thead><tbody>${items.map((i,n)=>`<tr><td style="text-align:center">${n+1}</td><td class="n">${esc(i.uraian)}</td><td style="text-align:center">${esc(i.ukuran)}</td><td><span class="rp"><span style="flex:1;text-align:right">${pDes(i.qty)}</span><span style="min-width:22px;text-align:right">${esc(i.satuan)}</span></span></td><td>${rp(i.harga)}</td><td>${rp(i.jumlah)}</td></tr>`).join('')}<tr><td style="height:${Math.max(20,170-items.length*(items.length<=5?32:22))}px"></td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table>
+<table class="brg"><thead><tr><th style="width:4%">No</th><th>Nama Barang</th><th style="width:12.5%">Ukuran</th><th style="width:11.5%">Banyaknya</th><th style="width:12.5%">Harga Satuan</th><th style="width:14.5%">Jumlah</th></tr></thead><tbody>${items.map((i,n)=>`<tr><td style="text-align:center">${n+1}</td><td class="n">${esc(i.uraian)}</td><td style="text-align:center">${esc(i.ukuran)}</td><td><span class="rp"><span style="flex:1;text-align:right">${pDes(i.qty)}</span><span style="min-width:22px;text-align:right">${esc(i.satuan)}</span></span></td><td>${rp(i.harga)}</td><td>${rp(i.jumlah)}</td></tr>`).join('')}<tr><td style="height:${Math.max(20,170-items.length*(items.length<=5?32:22))}px"></td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table>
 <div class="bawah"><div style="flex:1"><div style="display:flex;gap:8px;padding-right:10px"><span>Terbilang :</span><span style="flex:1">${esc(bilang)}</span></div>
 <div class="ttd"><div style="text-align:center;min-width:110px;padding-left:40px">Hormat kami<div style="height:48px"></div>${esc(c.ttd_inv||c.ttd||'')}</div><div class="bayar">Pembayaran Mohon Ditransfer<br>Ke Rekening BCA Nomer : <span style="white-space:nowrap">${esc(c.bank)}</span><br>a/n : CV.Merdeka Jaya</div></div>${c.catatan?`<div>${esc(c.catatan)}</div>`:''}</div>
-<table class="jml"><colgroup><col style="width:44.83%"><col style="width:55.17%"></colgroup><tr><td>Subtotal</td><td>${rp(Math.round(t.subtotal))}</td></tr><tr><td>PPN</td><td>${rp(Math.round(t.ppn))}</td></tr><tr><td>Total</td><td>${rp(Math.round(t.total))}</td></tr></table></div></div>`}
+<table class="jml"><colgroup><col style="width:46.3%"><col style="width:53.7%"></colgroup><tr><td>Subtotal</td><td>${rp(Math.round(t.subtotal))}</td></tr><tr><td>PPN</td><td>${rp(Math.round(t.ppn))}</td></tr><tr><td>Total</td><td>${rp(Math.round(t.total))}</td></tr></table></div></div>`}
 function pHtml(r){
 if(r.type==='INVOICE'&&pref('mj_nota_model')==='lama')return notaLama(r);
 const c=r.company||{},cu=r.customer||{},h=r.header||{},inv=r.type==='INVOICE',items=r.items||[],t=r.totals||{};
