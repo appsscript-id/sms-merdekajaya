@@ -1569,7 +1569,7 @@ function dCan(r,page){const st=String(r.status||'').toUpperCase().trim();
 /* Rincian barang Surat Jalan yang masih bisa diedit diambil di latar belakang. */
 let SJ_ITEM={};
 function muatSJ(rows){const ids=(rows||[]).filter(r=>!dCan(r,'deliveries')&&!SJ_ITEM[r.delivery_id]).map(r=>String(r.delivery_id)).slice(0,200);if(!ids.length)return;
-  api('webInvoiceHarga',TOKEN,{invoice_id:'@',delivery_ids:ids}).then(m=>ids.forEach(id=>{if(m&&m[id])SJ_ITEM[id]=m[id].items||[]})).catch(()=>{})}
+  api('webInvoiceHarga',TOKEN,{invoice_id:'@',delivery_ids:ids}).then(m=>ids.forEach(id=>{if(!m||!m[id])return;SJ_ITEM[id]=m[id].items||[];const r=rows.find(x=>String(x.delivery_id)===id);if(r&&m[id].keterangan!==undefined)r.keterangan=m[id].keterangan})).catch(()=>{})}
 function sidikSJ(doc){const h=doc.header;return JSON.stringify([['delivery_no','customer_id','driver_id','customer_po','sj_customer','wilayah','keterangan'].map(k=>String(h[k]||'')),String(h.tanggal||'').slice(0,10),
   doc.items.map(i=>[String(i.delivery_detail_id),String(i.uraian||''),String(i.ukuran||''),Number(i.qty||0),String(i.satuan||''),Number(i.harga_satuan||0),String(i.keterangan||'')])])}
 // Form tampil dari data yang sudah ada; Simpan aktif setelah dicocokkan dengan server.
