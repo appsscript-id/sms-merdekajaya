@@ -1381,11 +1381,11 @@ const w=n===0?'nol':t(n).replace(/\s+/g,' ').trim();return w.charAt(0).toUpperCa
 function pRow(a,b){return b?`<tr><td>${a}</td><td><span class="ttk">:</span>${esc(b)}</td></tr>`:''}
 // Ukuran kertas Nota (diatur di Pengaturan > Cetakan). Surat Jalan selalu continuous form.
 const UKURAN_KERTAS={continuous:{page:'size:9.5in 5.5in;margin:5mm 37mm 5mm 5mm',margin:[5,5,5,37],format:[241.3,139.7],arah:'landscape'}};
-// Setengah HVS = setengah F4 (215 x 165 mm). Untuk cetak, ukuran halaman TIDAK dipaksa (size:auto):
-// Nota mengikuti kertas yang dipilih di dialog cetak, sehingga tidak diperkecil.
+// Setengah HVS = setengah F4 (215 x 165 mm). Halaman dikunci 215 x 165 mm (landscape).
+// Di printer harus ada ukuran kertas yang sama (lebar 215 mm, tinggi 165 mm).
 const jarakKiri=()=>{const v=pref('mj_nota_kiri');return v==null||v===''?12:Math.min(25,Math.max(0,Number(v)||0))};
 const ukuranNota=()=>{if(pref('mj_nota_ukuran')!=='hvs')return UKURAN_KERTAS.continuous;const k=jarakKiri();
-  return {page:'size:auto;margin:6mm 6mm 6mm '+k+'mm',margin:[6,k,6,6],format:[215,165],arah:'landscape'}};
+  return {page:'size:215mm 165mm;margin:6mm 6mm 6mm '+k+'mm',margin:[6,k,6,6],format:[215,165],arah:'landscape'}};
 // Nota Versi Lama: kertas dan margin sama dengan Versi Baru.
 function notaLama(r){
   const c=r.company||{},cu=r.customer||{},h=r.header||{},t=r.totals||{},items=r.items||[];
