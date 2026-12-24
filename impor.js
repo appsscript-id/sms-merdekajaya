@@ -3,7 +3,7 @@
 const KOLOM=[ // kunci, label, wajib, nama judul kolom yang dikenali
   ['sj','No. Surat Jalan',1,['nosurat','nosuratjalan','nomorsuratjalan','suratjalan','nosj','nomorsj','sj']],
   ['tanggal','Tanggal SJ',1,['tanggal','tgl','tanggalsj','tglsj']],
-  ['nama','Pelanggan',1,['nama','pelanggan','namapelanggan','customer','namacustomer']],
+  ['nama','Customer',1,['nama','pelanggan','namapelanggan','customer','namacustomer']],
   ['uraian','Uraian barang',1,['uraian','namabarang','barang']],
   ['qty','Qty',1,['qty','jumlahbarang','banyaknya','kuantitas']],
   ['satuan','Satuan',0,['satuan','sat']],
@@ -250,7 +250,7 @@ async function periksa(){
 function banding(lama,baru,adaNota){
   const rapi=v=>String(v??'').trim().replace(/\s+/g,' '),teks=v=>rapi(v).toUpperCase(),tgl=t=>String(t).split('-').reverse().join('/');
   const ubah=[],kepala=new Set(),tandaLama=lama.items.map(()=>new Set()),tandaBaru=baru.items.map(()=>new Set());
-  [['nama','Pelanggan'],['tanggal','Tanggal'],['po','No. PO'],['sj_customer','SJ Customer']].forEach(([k,label])=>{
+  [['nama','Customer'],['tanggal','Tanggal'],['po','No. PO'],['sj_customer','SJ Customer']].forEach(([k,label])=>{
     // PO dan SJ Customer yang kosong di Excel tidak dianggap perubahan.
     if((k==='po'||k==='sj_customer')&&!baru[k])return;
     if(teks(lama[k])===teks(baru[k]))return;
@@ -293,8 +293,8 @@ function tampil(h,rows,bagian){
   isiHead.map((x,n)=>{const kosong=x.lama.items.map(()=>new Set()),kp=new Set(x.kepala),NM={po:'No. PO',sj_customer:'SJ Customer'};
     const ubah=x.kepala.map(k=>`${NM[k]}: ${esc(x.lama[k]||'-')} → ${esc(x.baru[k]||'-')}`);
     return `<div class="panel"><b>${x.nota?'Nota '+esc(x.nota)+' · ':''}Surat Jalan ${esc(x.sj)}: PO / SJ Customer berbeda antara aplikasi dan Excel</b><div style="background:#fff4d6;border-radius:8px;padding:10px 12px;margin:10px 0;line-height:1.7;overflow-wrap:anywhere"><b>Yang berubah (${x.kepala.length}):</b><br>${ubah.map(u=>'• '+u).join('<br>')}<br><span class="muted">Kolom yang kosong di Excel tidak dianggap perubahan.</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:10px 0">${sisi('Di aplikasi sekarang',x.lama,kp,kosong)}${sisi('Di Excel',x.baru,kp,x.baru.items.map(()=>new Set()))}</div><label style="display:flex;gap:8px;align-items:center;font-weight:bold"><input type="checkbox" data-pganti="${n}" style="width:auto"> Ubah dengan data Excel</label></div>`}).join('')+
-  (h.masalah.length?`<p class="error"><b>Perlu diperhatikan (${h.masalah.length}):</b><br>${h.masalah.slice(0,100).map(esc).join('<br>')+(h.masalah.length>100?'<br>dan '+(h.masalah.length-100)+' lainnya':'')}</p>`:'')+
-  konflik+`<p class="muted">Contoh ${Math.min(rows.length,10)} baris terakhir:</p><div class="tablewrap"><table><thead><tr><th>SJ</th><th>Tanggal</th><th>Pelanggan</th><th>Uraian</th><th>Qty</th><th>Harga</th><th>Nota</th></tr></thead><tbody>`+
+  (h.masalah.length?`<p class="error"><b>Perlu diperhatikan (${h.masalah.length}):</b><br>${h.masalah.slice(0,100).map(x=>esc(istilah(x))).join('<br>')+(h.masalah.length>100?'<br>dan '+(h.masalah.length-100)+' lainnya':'')}</p>`:'')+
+  konflik+`<p class="muted">Contoh ${Math.min(rows.length,10)} baris terakhir:</p><div class="tablewrap"><table><thead><tr><th>SJ</th><th>Tanggal</th><th>Customer</th><th>Uraian</th><th>Qty</th><th>Harga</th><th>Nota</th></tr></thead><tbody>`+
   rows.slice(-10).map(r=>`<tr><td>${esc(r.sj)}</td><td>${esc(r.tanggal==='SALAH'?'tidak terbaca':r.tanggal.split('-').reverse().join('/'))}</td><td>${esc(r.nama)}</td><td>${esc(r.uraian)}</td><td>${esc(angkaTeks(r.qty))}</td><td>${esc(angkaTeks(r.harga))}</td><td>${esc(r.faktur)}</td></tr>`).join('')+
   `</tbody></table></div>`+`<div class="actions"><button class="alt" id="im_batal" title="Batalkan impor dan kosongkan halaman ini">Batal</button>${ada?'<button id="im_simpan">4. Simpan ke Aplikasi</button>':''}</div>`;
   if(ada)$('im_simpan').onclick=()=>simpan(bagian);
