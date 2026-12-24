@@ -1405,9 +1405,10 @@ function notaLama(r){
 #printBody .lama .rp{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
 #printBody .lama .bawah{display:flex;gap:0;align-items:flex-start;break-inside:avoid}
 #printBody .lama .jml{width:29%;table-layout:fixed;flex:none}
-#printBody .lama .jml td{border:1px solid #000;padding:1px 6px}
+#printBody .lama .jml td{border:1px solid #000;padding:2px 6px}
+#printBody .lama .jml tr:first-child td{border-top:0}
 #printBody .lama .ttd{display:flex;gap:30px;align-items:flex-start;margin-top:6px}
-#printBody .lama .bayar{border:1px solid #000;padding:4px 8px;width:260px}`;
+#printBody .lama .bayar{border:1px solid #000;padding:4px 8px;width:260px;margin:12px 0 0 30px}`;
   return `<div class="sj nota lama"><style>${css}</style>
 <div class="atas"><div style="flex:1"><div class="nm">${esc(nama)}</div><div>${esc(c.alamat).replace(/,?\s*(Kel\.)/,'<br>$1')}</div><div>${[c.telp?'Telp. '+esc(c.telp):'',c.email?'Email : '+esc(c.email):''].filter(Boolean).join(' , ')}</div>
 <div class="judul"><b style="font-size:20px">Invoice</b><br>( No : ${esc(h.no)} )</div></div>
