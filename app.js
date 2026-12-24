@@ -2014,10 +2014,13 @@ async function simpanPdf(){
   try{
     await muatPdfLib();
     body.classList.add('pdfmode');body.classList.toggle('pdfsj',sj);
+    // PDF Setengah F4: Nota diletakkan di tengah atas-bawah (tinggi halaman 165 mm, margin 6 mm).
+    const tengah=kertas!==UKURAN_KERTAS.continuous&&body.querySelector('.sj.nota');
+    if(tengah)tengah.style.cssText='display:flex;flex-direction:column;justify-content:center;min-height:150mm';
     await html2pdf().set({margin:sj?kertas.margin:[12,8,12,8],filename:namaPdf(),image:{type:'jpeg',quality:.98},
       html2canvas:{scale:2,useCORS:true,scrollY:0,backgroundColor:'#ffffff'},
       jsPDF:{unit:'mm',format:sj?kertas.format:'a4',orientation:sj?kertas.arah:'portrait'},
       pagebreak:{mode:['css','legacy'],avoid:['tr','.psign']}}).from(body).save();
   }catch(e){alert((e&&e.message)||'Gagal membuat PDF.')}
-  finally{body.classList.remove('pdfmode','pdfsj');btn.textContent=teks;btn.disabled=false}
+  finally{const n=body.querySelector('.sj.nota');if(n)n.removeAttribute('style');body.classList.remove('pdfmode','pdfsj');btn.textContent=teks;btn.disabled=false}
 }
