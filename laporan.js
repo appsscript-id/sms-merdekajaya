@@ -162,7 +162,7 @@ function susun(d){
       baris:nomor(mt.map(([k,x])=>[k,x.length,n(jml(x,'nominal')),n(pot(x)),pct(jml(x,'nominal'),terima)])),kaki:['','JUMLAH',a.length,n(terima),n(pot(a)),terima?'100%':'-']};
       grafik=gTop(mt.map(([k,x])=>({l:k,v:jml(x,'nominal')})),'Uang Diterima per Metode')}
     else if(t==='mx'){judul='Laporan Pembayaran Customer per Bulan';b=matriks(a,'tanggal_bayar','nama_customer',x=>jml(x,'nominal'),'Uang Diterima Customer per Bulan');grafik=topMx(b)}
-    else{b={judul:'Rincian Penerimaan Pembayaran',kol:['No','No. Bukti','Tanggal','Customer','Metode','Referensi','Diterima','Potongan'],tengah:[0,1,2,4,5],angka:[6,7],
+    else{b={judul:'Rincian Penerimaan Pembayaran',kol:['No','No. Transaksi','Tanggal','Customer','Metode','Referensi','Diterima','Potongan'],tengah:[0,1,2,4,5],angka:[6,7],
       baris:nomor([...a].sort((p,q)=>String(p.tanggal_bayar).localeCompare(String(q.tanggal_bayar))).map(x=>[x.no_bukti||'-',pTgl(x.tanggal_bayar),x.nama_customer,x.metode||'-',x.referensi_bukti||'-',n(x.nominal),n(potongan(x))])),
       kaki:['','','','','','JUMLAH',n(terima),n(pot(a))]}}
 

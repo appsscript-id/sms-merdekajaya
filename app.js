@@ -229,7 +229,7 @@ customers:{name:'Data Customer',cols:[['Nama','nama'],['Alamat','alamat'],['Kelu
 drivers:{name:'Data Sopir',cols:[['Nama Sopir','nama_sopir'],['Status','status']],add:'driver'},
 deliveries:{name:'Surat Jalan',cols:[['No. Surat Jalan','delivery_no'],['Tanggal','tanggal'],['Customer','customer_name'],['PO','customer_po'],['Sopir','driver_name'],['Wilayah','wilayah'],['Status','status']]},
 invoices:{name:'Invoice / Nota',cols:[['No. Invoice','invoice_no'],['Tanggal','tanggal'],['Customer','customer_name'],['Jenis','jenis'],['Wilayah','wilayah'],['Status','status']]},
-payments:{name:'Pembayaran',cols:[['No. Bukti','no_bukti'],['Tanggal','tanggal_bayar'],['Customer','nama_customer'],['Metode','metode'],['Uang Diterima','nominal'],['Potongan / Selisih','potongan'],['Referensi','referensi_bukti'],['Status','status']]}
+payments:{name:'Pembayaran',cols:[['No. Transaksi','no_bukti'],['Tanggal','tanggal_bayar'],['Customer','nama_customer'],['Metode','metode'],['Uang Diterima','nominal'],['Potongan / Selisih','potongan'],['Referensi','referensi_bukti'],['Status','status']]}
 }[page];let btn=page==='deliveries'?`<button onclick="deliveryForm()">+ Buat Surat Jalan</button>`:page==='invoices'?`<button onclick="invoiceForm()">+ Buat Invoice / Nota</button>`:page==='payments'?`<div style="display:flex;gap:8px;flex-wrap:wrap">${USER&&USER.role==='ADMIN'?'<button class="alt" onclick="saldoAwalForm()">+ Saldo Awal</button>':''}<button onclick="paymentForm()">+ Catat Pembayaran</button></div>`:cfg.add?`<button onclick="masterForm('${cfg.add}')">+ Tambah ${cfg.add==='customer'?'Customer':'Sopir'}</button>`:'';let body=rows.slice(0,1000).map(r=>'<tr'+barisAttr(page,r)+'>'+cfg.cols.map(c=>`<td>${esc(c[1]==='nominal'?money(r[c[1]]):/^tanggal/.test(c[1])?pTgl(r[c[1]]):r[c[1]])}${c[1]==='delivery_no'?renumberButton('SURAT_JALAN',r.delivery_id,r.delivery_no)+printButton('SURAT_JALAN',r.delivery_id):c[1]==='invoice_no'?renumberButton('INVOICE',r.invoice_id,r.invoice_no)+printButton('INVOICE',r.invoice_id):c[1]==='aksi'?aksiBayar(r):''}</td>`).join('')+'</tr>').join('');$('content').innerHTML=header(cfg.name,`${rows.length.toLocaleString('id-ID')} data ditemukan.`,btn)+(page==='payments'?tabBayar():'')+`<div class="panel">${toolbarList(page)}<div class="tablewrap"><table><thead><tr>${cfg.cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr>${page==='payments'?barisFilter(cfg.cols.length):''}</thead><tbody id="rows">${body||`<tr><td class="empty" colspan="${cfg.cols.length}">Belum ada data.</td></tr>`}</tbody></table></div></div>`;if(page==='payments'){bayarInit();lebarTetap($('rows'))}}catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
 // Isian otomatis hanya dikirim bila user mengubahnya, agar server memilih nomor terbaru.
 // Nomor tampil seketika dari ingatan/daftar terakhir, lalu dicocokkan dengan server.
@@ -774,9 +774,9 @@ function muatUlangBayar(){rgTutup();segarkan();listPage('payments')}
 function resetBayar(){rgTutup();PAY_FLT={};PAY_SEL.clear();PAY_PG.page=1;
   ['f_no','f_pel','f_met','f_uang','f_ref'].forEach(id=>{const e=$(id);if(e)e.value=''});rgTampil();filterKolom();pilihBayar('')}
 const barisAttr=(page,r)=>page==='payments'?` data-id="${esc(r.payment_id)}" data-cust="${esc(r.customer_id)}" data-st="${esc(r.status)}" data-tgl="${esc(String(r.tanggal_bayar||'').slice(0,10))}"`:'';
-// Filter hanya untuk: No. Bukti, Tanggal (satu kotak: klik tanggal awal lalu tanggal akhir), Pelanggan, Metode (pilihan dari data), Referensi.
+// Filter hanya untuk: No. Transaksi, Tanggal (satu kotak: klik tanggal awal lalu tanggal akhir), Pelanggan, Metode (pilihan dari data), Referensi.
 const barisFilter=()=>{const teks=(id,nama)=>`<th><input class="cf-in" id="${id}" placeholder="Filter" autocomplete="off" aria-label="Filter ${nama}" oninput="filterKolom()"></th>`;
-  return `<tr class="cf"><th><div class="byr-pilih"><input type="checkbox" id="byr_all" title="Pilih semua baris di halaman ini" aria-label="Pilih semua baris di halaman ini" onchange="paySemua(this.checked)">${teks('f_no','No. Bukti').slice(4,-5)}</div></th><th class="cf-tg"><div class="rg"><textarea class="cf-in" id="f_tg" rows="2" readonly placeholder="Semua tanggal" aria-label="Filter Tanggal" onclick="rgBuka()"></textarea><button type="button" class="rg-x" id="f_tgx" title="Hapus filter tanggal" aria-label="Hapus filter tanggal" onclick="rgHapus()">×</button></div></th>`+
+  return `<tr class="cf"><th><div class="byr-pilih"><input type="checkbox" id="byr_all" title="Pilih semua baris di halaman ini" aria-label="Pilih semua baris di halaman ini" onchange="paySemua(this.checked)">${teks('f_no','No. Transaksi').slice(4,-5)}</div></th><th class="cf-tg"><div class="rg"><textarea class="cf-in" id="f_tg" rows="2" readonly placeholder="Semua tanggal" aria-label="Filter Tanggal" onclick="rgBuka()"></textarea><button type="button" class="rg-x" id="f_tgx" title="Hapus filter tanggal" aria-label="Hapus filter tanggal" onclick="rgHapus()">×</button></div></th>`+
     `${teks('f_pel','Customer')}<th><select class="cf-in" id="f_met" aria-label="Filter Metode" onchange="filterKolom()"></select></th>${teks('f_uang','Uang Diterima')}<th></th>${teks('f_ref','Referensi')}<th></th></tr>`};
 function filterKolom(tetap){
   const g=id=>{const e=$(id);return e?e.value.trim():''};
@@ -851,7 +851,7 @@ function payTandai(){
   const admin=!sedang&&!!USER&&USER.role==='ADMIN',bisa=pilih.filter(t=>t.dataset.st==='POSTED').length;
   b.forEach(x=>{x.dataset.id=tr?tr.dataset.id:'';x.dataset.cust=tr?tr.dataset.cust:''});
   b[0].disabled=!tr||sedang;b[1].disabled=!tr||!admin||!bisa;b[2].disabled=!admin||!bisa;
-  $('bb_info').textContent=!pilih.length?'Centang kotak di kiri No. Bukti untuk memilih baris.':sedang?'Menyimpan...':pilih.length>1?pilih.length+' baris dipilih':tr.cells[0].textContent.trim()+(tr.dataset.st!=='POSTED'?' · sudah dihapus':admin?'':' · edit dan hapus hanya untuk admin')}
+  $('bb_info').textContent=!pilih.length?'Centang kotak di kiri No. Transaksi untuk memilih baris.':sedang?'Menyimpan...':pilih.length>1?pilih.length+' baris dipilih':tr.cells[0].textContent.trim()+(tr.dataset.st!=='POSTED'?' · sudah dihapus':admin?'':' · edit dan hapus hanya untuk admin')}
 // Lebar kolom mengikuti isi terpanjang di SEMUA baris (termasuk yang disembunyikan filter/halaman),
 // dihitung sekali setelah data tampil. Jadi tabel tidak berubah ukuran saat filter diketik.
 // Bila lebih lebar dari layar, tabel bisa digeser ke kiri/kanan.
@@ -879,7 +879,7 @@ function lebarTetap(body){
 function bayarInit(){
   const r=$('rows');if(!r)return;rgTutup();
   const data=[...r.querySelectorAll('tr[data-id]')];
-  // Kotak kecil di kiri No. Bukti: klik = pilih baris.
+  // Kotak kecil di kiri No. Transaksi: klik = pilih baris.
   data.forEach(tr=>{const c=tr.cells[0];if(c&&!c.querySelector('.pil')){const k=document.createElement('input');k.type='checkbox';k.className='pil';k.title='Pilih baris';k.setAttribute('aria-label','Pilih baris');c.insertBefore(k,c.firstChild)}});
   if(data.length&&!$('byr_kosong'))r.insertAdjacentHTML('afterbegin',`<tr id="byr_kosong" style="display:none"><td class="empty" colspan="8">Tidak ada pembayaran yang cocok dengan filter.</td></tr>`);
   const tw=r.closest('.tablewrap');if(tw&&!$('byr_pg'))tw.insertAdjacentHTML('afterend','<div class="dl-pager byr-pager" id="byr_pg"></div>');
@@ -936,7 +936,7 @@ function pBukti(p,co,memuat){
   @media screen and (max-width:600px){.pr-kol{grid-template-columns:1fr!important}}</style>
   <div class="pr"><div class="pk" style="position:relative">${logoKop(c)}<b>${esc(c.nama)}</b>${esc(c.alamat||'')}<br>${c.telp?'Telp. '+esc(c.telp):''}${c.email?' &nbsp; Email: '+esc(c.email):''}${c.npwp?' &nbsp; NPWP: '+esc(c.npwp):''}</div>
   <div class="pt">RINCIAN PEMBAYARAN${batal?' (DIHAPUS)':''}</div>
-  <div class="pinfo"><table>${pRow('No. Bukti',p.no_bukti||p.payment_id)}${pRow('Tanggal',pTgl(p.tanggal_bayar))}${pRow('Metode',p.metode)}${pRow('Referensi',p.referensi_bukti)}</table><table><tr><td>Diterima dari</td></tr><tr><td><b>${esc(p.nama_customer)}</b></td></tr>${nota.length?`<tr><td>Jumlah nota: ${nota.length}</td></tr>`:''}</table></div>
+  <div class="pinfo"><table>${pRow('No. Transaksi',p.no_bukti||p.payment_id)}${pRow('Tanggal',pTgl(p.tanggal_bayar))}${pRow('Metode',p.metode)}${pRow('Referensi',p.referensi_bukti)}</table><table><tr><td>Diterima dari</td></tr><tr><td><b>${esc(p.nama_customer)}</b></td></tr>${nota.length?`<tr><td>Jumlah nota: ${nota.length}</td></tr>`:''}</table></div>
   ${nota.length?`<div class="pr-kol" style="grid-template-columns:repeat(${kolom},minmax(0,1fr))">${tabel}</div>`:`<p>${memuat?'Memuat daftar nota...':'Rincian nota sudah dilepas karena pembayaran dihapus.'}</p>`}
   <div class="pr-akhir pr-bawah"><div class="pr-total" style="order:2">${nota.length?baris('Total nota dibayar',total):''}${pot.map(x=>baris(esc(x[0]),x[1])).join('')}${baris('UANG DITERIMA',p.nominal,'tot')}</div>
   <div class="pr-ket" style="order:1"><p>Terbilang: <i>${esc(pTerbilang(p.nominal))}</i></p>
@@ -1211,7 +1211,7 @@ function kpMutasi(c,dari,ke){const semua=[...c.nota.map(x=>({tgl:String(x.tangga
   semua.forEach(m=>{if(ke&&m.tgl>ke)return;saldo=kpBulat(saldo+m.debit-m.kredit);if(dari&&m.tgl<dari){awal=saldo;return}debit=kpBulat(debit+m.debit);kredit=kpBulat(kredit+m.kredit);baris.push(Object.assign({saldo},m))});
   return {awal,baris,debit,kredit,akhir:saldo}}
 function kpTabel(kelas){const d=kdDari(),m=kpMutasi(KP.pilih,d,kdKe()),r='class="r" style="text-align:right"';
-  return `<table class="${kelas}"><thead><tr><th>Tanggal</th><th>No. Bukti</th><th>Keterangan</th><th>Debit (Nota)</th><th>Kredit (Bayar)</th><th>Saldo</th></tr></thead><tbody>
+  return `<table class="${kelas}"><thead><tr><th>Tanggal</th><th>No. Transaksi</th><th>Keterangan</th><th>Debit (Nota)</th><th>Kredit (Bayar)</th><th>Saldo</th></tr></thead><tbody>
   <tr><td class="c" style="text-align:center">${d?pTgl(d):''}</td><td></td><td><b>Saldo awal</b></td><td></td><td></td><td ${r}><b>${money(m.awal)}</b></td></tr>
   ${m.baris.map(x=>`<tr><td style="text-align:center">${x.sub?'':pTgl(x.tgl)}</td><td style="text-align:center">${esc(x.bukti)}</td><td style="white-space:normal">${esc(x.ket)}</td><td ${r}>${x.debit?money(x.debit):''}</td><td ${r}>${x.kredit?money(x.kredit):''}</td><td ${r}>${money(x.saldo)}</td></tr>`).join('')}
   <tr><td colspan="3" style="text-align:center"><b>Jumlah / Saldo akhir</b></td><td ${r}><b>${money(m.debit)}</b></td><td ${r}><b>${money(m.kredit)}</b></td><td ${r}><b>${money(m.akhir)}</b></td></tr></tbody></table>`}
@@ -1223,8 +1223,8 @@ function kdGambar(){rgTutup();
   const f=(id,nama)=>`<th><input class="cf-in" id="${id}" placeholder="Filter" autocomplete="off" aria-label="Filter ${nama}" oninput="kdFilter()"></th>`;
   $('content').innerHTML=header('Kartu Piutang',esc(KP.pilih.nama),'<div style="display:flex;gap:8px"><button class="alt" onclick="kpDaftar()">← Kembali</button><button onclick="kpCetak()">Cetak</button></div>')+
   `<div class="panel"><div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="kdMuatUlang()">${IKON_MUAT}</button><button class="alt" id="bb_reset" title="Kosongkan periode dan hapus semua filter" onclick="kdReset()">Reset</button><span class="kp-kanan"><span class="muted" id="kp_status"></span><span class="muted" id="bb_hit"></span></span></div>
-  <div id="kp_kartu"><div class="tablewrap"><table><thead><tr><th>Tanggal</th><th>No. Bukti</th><th>Keterangan</th><th>Debit (Nota)</th><th>Kredit (Bayar)</th><th>Saldo</th></tr>
-  <tr class="cf"><th class="cf-tg"><div class="rg"><textarea class="cf-in" id="f_tg" rows="2" readonly placeholder="Semua tanggal" aria-label="Periode tanggal" onclick="rgBuka()"></textarea><button type="button" class="rg-x" id="f_tgx" title="Hapus periode" aria-label="Hapus periode" onclick="rgHapus()">×</button></div></th>${f('kd_bkt','No. Bukti')}${f('kd_ket','Keterangan')}${f('kd_deb','Debit')}${f('kd_kre','Kredit')}<th></th></tr></thead><tbody id="kd_rows"></tbody><tfoot id="kd_foot"></tfoot></table></div><div class="dl-pager byr-pager" id="kd_pg"></div></div></div>`;
+  <div id="kp_kartu"><div class="tablewrap"><table><thead><tr><th>Tanggal</th><th>No. Transaksi</th><th>Keterangan</th><th>Debit (Nota)</th><th>Kredit (Bayar)</th><th>Saldo</th></tr>
+  <tr class="cf"><th class="cf-tg"><div class="rg"><textarea class="cf-in" id="f_tg" rows="2" readonly placeholder="Semua tanggal" aria-label="Periode tanggal" onclick="rgBuka()"></textarea><button type="button" class="rg-x" id="f_tgx" title="Hapus periode" aria-label="Hapus periode" onclick="rgHapus()">×</button></div></th>${f('kd_bkt','No. Transaksi')}${f('kd_ket','Keterangan')}${f('kd_deb','Debit')}${f('kd_kre','Kredit')}<th></th></tr></thead><tbody id="kd_rows"></tbody><tfoot id="kd_foot"></tfoot></table></div><div class="dl-pager byr-pager" id="kd_pg"></div></div></div>`;
   [['kd_bkt','bkt'],['kd_ket','ket'],['kd_deb','deb'],['kd_kre','kre']].forEach(([id,k])=>{$(id).value=KD_FLT[k]||''});
   $('kd_rows').closest('table').querySelectorAll('thead tr:not(.cf) th').forEach(th=>{th.style.setProperty('background','var(--navy)','important');th.style.setProperty('color','#fff','important')});
   kpIsiKartu()}
@@ -2020,7 +2020,7 @@ function muatPdfLib(){
 }
 function namaPdf(){
   const b=$('printBody'),judul=((b.querySelector('.pt')||{}).textContent||'Dokumen').trim(),
-    no=((b.textContent.match(/No\. Bukti\s*:\s*(\S+)/)||[])[1])||BUKTI_BUKA||((b.querySelector('.pinfo b')||{}).textContent||'').trim();
+    no=((b.textContent.match(/No\. Transaksi\s*:\s*(\S+)/)||[])[1])||BUKTI_BUKA||((b.querySelector('.pinfo b')||{}).textContent||'').trim();
   return (judul+' '+no).replace(/[\\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim()+'.pdf';
 }
 async function simpanPdf(){
