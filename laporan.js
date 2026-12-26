@@ -51,9 +51,13 @@ const nilai=v=>{const t=String(v??''),m=t.match(/^(?:(\d{2})\/)?(\d{2})\/(\d{4})
   if(b&&BLN.includes(b[1]))return (b[2].length===2?'20'+b[2]:b[2])+String(BLN.indexOf(b[1])+1).padStart(2,'0');
   return m?m[3]+m[2]+(m[1]||''):/^-?\d{1,3}(\.\d{3})*$/.test(t)?Number(t.replace(/\./g,'')):t};
 function urut(b,k){const u=SORT[k];b.k=k;if(!u)return b;
-  const banding=(x,y)=>{const a=nilai(x[u.i]),c=nilai(y[u.i]);return typeof a==='number'&&typeof c==='number'?a-c:String(a).localeCompare(String(c),'id',{numeric:true})};
+  const banding=(x,y)=>{const a=nilai(x[u.i]),c=nilai(y[u.i]);return typeof a==='number'&&typeof c==='number'?a-c:KOL.compare(String(a),String(c))};
   b.baris=[...b.baris].sort((x,y)=>u.arah*banding(x,y)).map((r,i)=>[i+1,...r.slice(1)]);return b}
-const n=v=>Math.round(Number(v||0)).toLocaleString('id-ID');
+// Pemformat dan pembanding dibuat sekali saja: jauh lebih cepat untuk ribuan baris.
+const NF=new Intl.NumberFormat('id-ID'),KOL=new Intl.Collator('id',{numeric:true});
+const BATAS=100;let SEMUA='';   // layar hanya memuat BATAS baris; SEMUA = filter yang minta seluruh baris
+const kunciFilter=()=>[JENIS,TAMPIL[JENIS],...['r_start','r_end','r_customer','r_status','r_cari'].map(i=>$(i)?$(i).value:'')].join('|');
+const n=v=>NF.format(Math.round(Number(v||0)));
 const rp=v=>'Rp '+n(v);
 const jml=(a,f)=>a.reduce((s,x)=>s+Number(x[f]||0),0);
 const hari=t=>Math.max(0,Math.round((new Date(dISO(new Date()))-new Date(String(t).slice(0,10)))/864e5))||0;
@@ -72,7 +76,7 @@ const sjKode=x=>String(x.status||'').toUpperCase().trim();
 const sjSudah=x=>['INVOICED','FINAL_LEGACY'].includes(sjKode(x)),sjNon=x=>sjKode(x)==='NONAKTIF';
 // Laporan per Nota: urut tahun lalu nomor Nota, kecil ke besar.
 const thNota=x=>Number(x.invoice_year)||Number(String(x.tanggal).slice(0,4))||0;
-const urutNota=a=>[...a].sort((x,y)=>thNota(x)-thNota(y)||String(x.invoice_no??'').localeCompare(String(y.invoice_no??''),'id',{numeric:true}));
+const urutNota=a=>[...a].sort((x,y)=>thNota(x)-thNota(y)||KOL.compare(String(x.invoice_no??''),String(y.invoice_no??'')));
 const fm=(v,u)=>u?{t:n(v)+' '+u,s:n(v)}:{t:rp(v),s:singkat(v)};
 const gBln=(rows,judul,u,ket)=>({judul,tegak:true,ket,items:rows.slice(-12).map(r=>({l:blP(r.k),v:r.v,v2:r.v2,...fm(r.v,u)}))});
 const gTop=(rows,judul,u)=>({judul,items:rows.filter(r=>r.v>0).slice(0,8).map(r=>({l:r.l,v:r.v,...fm(r.v,u)}))});
@@ -217,11 +221,11 @@ function susun(d){
 
 // Sel di kiri baris jumlah digabung menjadi satu, supaya tulisan JUMLAH tepat di tengah.
 const lebarJumlah=k=>{let i=k.indexOf('JUMLAH');if(i<0)return 0;i++;while(k[i]==='')i++;return i};
-const tabel=b=>{const tr=(r,k)=>`<tr class="${k}">${r.map((v,i)=>`<td class="${b.angka.includes(i)?'r':(b.tengah||[]).includes(i)?'c':''}">${esc(v)}</td>`).join('')}</tr>`;
+const tabel=(b,batas)=>{const tr=(r,k)=>`<tr class="${k}">${r.map((v,i)=>`<td class="${b.angka.includes(i)?'r':(b.tengah||[]).includes(i)?'c':''}">${esc(v)}</td>`).join('')}</tr>`;
   const kaki=k=>{const g=lebarJumlah(k),baris=tr(k,'jml');if(!g)return baris;
     return `<tr class="jml"><td class="c" colspan="${g}">JUMLAH</td>${k.slice(g).map((v,i)=>`<td class="${b.angka.includes(i+g)?'r':(b.tengah||[]).includes(i+g)?'c':''}">${esc(v)}</td>`).join('')}</tr>`};
   const kls=b.besar?'rk':(b.kecil||b.kol.length>8)?'sm':'';
-  return `<table${kls?` class="${kls}"`:''}><thead><tr>${b.kol.map((t,i)=>{const u=SORT[b.k];return `<th${b.k&&i?` data-k="${b.k}" data-i="${i}" title="Klik untuk mengurutkan"${u&&u.i===i?` data-arah="${u.arah}"`:''}`:''}>${t}</th>`}).join('')}</tr></thead><tbody>${b.baris.map(r=>tr(r,'')).join('')||`<tr><td colspan="${b.kol.length}" style="text-align:center">Tidak ada data.</td></tr>`}${b.kaki&&b.baris.length?kaki(b.kaki):''}</tbody></table>`};
+  return `<table${kls?` class="${kls}"`:''}><thead><tr>${b.kol.map((t,i)=>{const u=SORT[b.k];return `<th${b.k&&i?` data-k="${b.k}" data-i="${i}" title="Klik untuk mengurutkan"${u&&u.i===i?` data-arah="${u.arah}"`:''}`:''}>${t}</th>`}).join('')}</tr></thead><tbody>${(batas?b.baris.slice(0,batas):b.baris).map(r=>tr(r,'')).join('')||`<tr><td colspan="${b.kol.length}" style="text-align:center">Tidak ada data.</td></tr>`}${b.kaki&&b.baris.length?kaki(b.kaki):''}</tbody></table>`};
 
 const htmlKartu=k=>k&&k.length?`<div class="lp-kartu noprint">${k.map(c=>`<div class="${c.w||''}"><small>${esc(c.t)}</small><strong>${esc(c.v)}</strong>${c.s?`<em>${esc(c.s)}</em>`:''}</div>`).join('')}</div>`:'';
 // Pencarian dan status disaring di browser, tanpa mengambil data ulang.
@@ -237,11 +241,13 @@ function khusus(d){
 renderReports=d0=>{
   const f=d0.filters;if(!$('r_start')||f.start_date!==$('r_start').value||f.end_date!==$('r_end').value||f.customer_id!==$('r_customer').value)return;
   REPORT_DATA=d0;const d=khusus(d0);LAP=susun(d);
+  const batas=SEMUA===kunciFilter()?0:BATAS,banyak=Math.max(0,...LAP.isi.map(b=>b.baris.length));
   const nol=['omzet','piutang','nota'].includes(JENIS)?(d.invoices||[]).filter(x=>!(x.total>0)).length:0;
   $('reportResult').innerHTML=(nol?`<div class="lp-awas">⚠ <b>${nol} nota bernilai Rp 0</b>, kemungkinan harganya belum diisi. Periksa sebelum laporan diserahkan.</div>`:'')+
   htmlKartu(LAP.kartu)+
+  (batas&&banyak>batas?`<div class="lp-awas noprint" style="background:#eef3fc;color:#17306f">Menampilkan ${batas} dari ${n(banyak)} baris. Total, Cetak, dan PDF memakai semua baris. <button class="alt" id="lp_semua">Tampilkan semua</button></div>`:'')+
   `<div class="lp-gulir"><div class="lp" id="lp_kertas"><div class="lp-kop" style="position:relative">${logoKop(CO)}<b>${esc(CO.nama||'CV. MERDEKA JAYA')}</b>${esc(CO.alamat||'')}${CO.telp?'<br>Telp. '+esc(CO.telp):''}${CO.email?' &nbsp; Email: '+esc(CO.email):''}</div>
-  <h2>${LAP.judul}</h2><div class="lp-per">${esc(LAP.periode)}</div>${LAP.isi.map(b=>tabel(b)).join('')}</div></div>`;
+  <h2>${LAP.judul}</h2><div class="lp-per">${esc(LAP.periode)}</div>${LAP.isi.map(b=>tabel(b,batas)).join('')}</div></div>`;
 };
 
 /* Semua data diambil sekali (di latar belakang), lalu disaring di browser: klik laporan langsung tampil. */
@@ -304,7 +310,8 @@ reports=()=>{
     if(s.p)atur();else{$('r_start').value=s.a||'';$('r_end').value=s.z||''}
     loadReports(ambil)};
   tombol.forEach(b=>b.onclick=()=>pilih(b.dataset.jenis));
-  $('reportResult').onclick=e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k,i=+th.dataset.i,u=SORT[k];
+  $('reportResult').onclick=e=>{if(e.target.closest('#lp_semua')){SEMUA=kunciFilter();return renderReports(REPORT_DATA)}
+    const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k,i=+th.dataset.i,u=SORT[k];
     SORT[k]={i,arah:u&&u.i===i?-u.arah:1};renderReports(REPORT_DATA)};
   $('r_reset').onclick=()=>{$('r_cari').value='';$('r_customer').value='';$('r_cust_cari').value='';$('r_status').value='';delete PER[JENIS];TAMPIL[JENIS]=TAMPIL0[JENIS];
     Object.keys(SORT).forEach(k=>{if(k.startsWith(JENIS+'_'))delete SORT[k]});pilih(JENIS)};
@@ -314,7 +321,8 @@ reports=()=>{
 };
 
 function cetakLap(){if(!$('lp_kertas'))return kabar('Laporan belum siap.');
-  $('printBody').innerHTML=$('lp_kertas').outerHTML.replace('id="lp_kertas"','');
+  const k=$('lp_kertas').cloneNode(true);k.removeAttribute('id');k.querySelectorAll('table').forEach(t=>t.remove());
+  k.insertAdjacentHTML('beforeend',LAP.isi.map(b=>tabel(b)).join(''));$('printBody').innerHTML=k.outerHTML;
   $('printOverlay').classList.remove('hidden');document.body.classList.add('printing');window.print()}
 
 const muat=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no(new Error('Gagal memuat pembuat PDF. Periksa internet.'))};document.head.appendChild(s)});
