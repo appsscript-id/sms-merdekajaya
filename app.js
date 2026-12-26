@@ -1115,7 +1115,14 @@ function kpUmur(tgl){return tgl?Math.max(0,Math.round((new Date(dISO(new Date())
 const PT_SIMPAN='mj_piutang';
 let PT={data:null,gen:-1,t:0,janji:null,janjiGen:-1};
 try{PT.data=JSON.parse(store(PT_SIMPAN))}catch(e){}
-function piutangKosongkan(){PT={data:null,gen:-1,t:0,janji:null,janjiGen:-1};store(PT_SIMPAN,null)}
+// Salinan di IndexedDB: data besar tidak muat di sessionStorage, dan tetap ada setelah browser ditutup.
+function ptDb(mode,kerja){return new Promise((ok,no)=>{const q=indexedDB.open('mj_data',1);
+  q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onerror=()=>no(q.error);
+  q.onsuccess=()=>{const db=q.result,tx=db.transaction('kv',mode),r=kerja(tx.objectStore('kv'));
+    tx.oncomplete=()=>{db.close();ok(r.result)};tx.onerror=tx.onabort=()=>{db.close();no(tx.error)}}})}
+function ptSimpanTetap(d){ptDb('readwrite',s=>d?s.put(d,PT_SIMPAN):s.delete(PT_SIMPAN)).catch(()=>{})}
+if(!PT.data){const awal=PT;ptDb('readonly',s=>s.get(PT_SIMPAN)).then(d=>{if(d&&awal===PT&&!PT.data)PT.data=d}).catch(()=>{})}
+function piutangKosongkan(){PT={data:null,gen:-1,t:0,janji:null,janjiGen:-1};store(PT_SIMPAN,null);ptSimpanTetap(null)}
 function piutangSegar(){return !!PT.data&&PT.gen===GEN&&Date.now()-PT.t<SEGAR_MS}
 function piutangAmbil(){
   if(PT.janji&&PT.janjiGen===GEN)return PT.janji;
@@ -1127,7 +1134,7 @@ function piutangAmbil(){
       const bukti={};(Array.isArray(daftar)?daftar:(daftar&&daftar.rows)||[]).forEach(p=>{if(p&&p.payment_id&&p.no_bukti)bukti[p.payment_id]=p.no_bukti});
       const sjx={};(Array.isArray(daftarSJ)?daftarSJ:(daftarSJ&&daftarSJ.rows)||[]).forEach(p=>{if(!p)return;const v={customer_po:p.customer_po||'',sj_customer:p.sj_customer||''};if(p.delivery_id)sjx[p.delivery_id]=v;if(p.delivery_no)sjx['no:'+p.delivery_no]=v});
       const data={bukti,sjx,invoices:r.invoices||[],payments:r.payments||[],deliveries:r.deliveries||[],riwayat:(riwayat||[]).map(p=>({payment_id:p.payment_id,no_bukti:p.no_bukti||'',allocations:p.allocations}))};
-      Object.assign(PT,{data,gen,t:Date.now()});store(PT_SIMPAN,null);store(PT_SIMPAN,JSON.stringify(data));return data})
+      Object.assign(PT,{data,gen,t:Date.now()});store(PT_SIMPAN,null);store(PT_SIMPAN,JSON.stringify(data));ptSimpanTetap(data);return data})
     .finally(()=>{if(wadah.janji===janji)wadah.janji=null});
   PT.janji=janji;PT.janjiGen=gen;return janji}
 function kartuPiutang(){PL_TAB='piutang';KP={data:PT.data?kpSusun(PT.data,PT.data.riwayat):[],pilih:null};kpDaftar();

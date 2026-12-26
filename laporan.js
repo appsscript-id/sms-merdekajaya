@@ -254,13 +254,14 @@ function saring(d){
   return {filters:{start_date:a,end_date:z,customer_id:c,customer_name:pel?pel.nama:''},
     invoices:d.invoices.filter(cocok('tanggal')),payments:d.payments.filter(cocok('tanggal_bayar')).map(x=>x.no_bukti?x:Object.assign({},x,{no_bukti:bukti[x.payment_id]||''})),deliveries:d.deliveries.filter(cocok('tanggal')).map(x=>{const v=sjx[x.delivery_id]||sjx['no:'+x.delivery_no]||{};return Object.assign({},x,{customer_po:x.customer_po||v.customer_po||'',sj_customer:x.sj_customer||v.sj_customer||''})})};
 }
-loadReports=()=>{
+// ambil=true hanya saat menu Laporan dibuka; mengganti filter tidak menghubungi server.
+loadReports=ambil=>{
   if(!$('r_start'))return;
   PER[JENIS]={p:$('r_periode').value,a:$('r_start').value,z:$('r_end').value};
   const a=$('r_start').value,z=$('r_end').value;
   if(a&&z&&a>z){$('reportResult').innerHTML='<div class="panel error">Tanggal mulai tidak boleh melewati tanggal akhir.</div>';return}
   const tampil=()=>{if(store('mj_page')!=='reports'||!$('r_start'))return;const x=$('r_start').value,y=$('r_end').value;if(!x||!y||x<=y)renderReports(saring(PT.data))};
-  if(lengkap()){tampil();if(piutangSegar())return}
+  if(lengkap()){tampil();if(ambil!==true||piutangSegar())return}
   else $('reportResult').innerHTML='<div class="panel muted">Mengambil data laporan...</div>';
   // Data PT lama (tanpa Surat Jalan) dianggap basi agar diambil ulang.
   if(!lengkap())PT.gen=-1;
@@ -295,13 +296,13 @@ reports=()=>{
   $('r_tampil').onchange=e=>{TAMPIL[JENIS]=e.target.value;ulang()};
   $('r_status').onchange=ulang;$('r_cari').oninput=ulang;
   const tombol=[...document.querySelectorAll('[data-jenis]')];
-  const pilih=j=>{JENIS=j;const p=PILIHAN[j],so=STATUS_OPSI[j];
+  const pilih=(j,ambil)=>{JENIS=j;const p=PILIHAN[j],so=STATUS_OPSI[j];
     tombol.forEach(b=>b.classList.toggle('on',b.dataset.jenis===j));
     $('r_tampil').innerHTML=opsi(p);$('r_tampil').value=TAMPIL[j];
     $('r_statusbox').style.display=so?'':'none';$('r_status').innerHTML=so?opsi(so):'';
     const s=PER[j]||{p:DEF[j]};$('r_periode').value=s.p;
     if(s.p)atur();else{$('r_start').value=s.a||'';$('r_end').value=s.z||''}
-    loadReports()};
+    loadReports(ambil)};
   tombol.forEach(b=>b.onclick=()=>pilih(b.dataset.jenis));
   $('reportResult').onclick=e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k,i=+th.dataset.i,u=SORT[k];
     SORT[k]={i,arah:u&&u.i===i?-u.arah:1};renderReports(REPORT_DATA)};
@@ -309,7 +310,7 @@ reports=()=>{
     Object.keys(SORT).forEach(k=>{if(k.startsWith(JENIS+'_'))delete SORT[k]});pilih(JENIS)};
   $('r_cetak').onclick=cetakLap;$('r_pdf').onclick=simpanPdf;
   api('webPengaturan',TOKEN,'getCompany').then(c=>{CO=c||{};if($('lp_kertas'))renderReports(REPORT_DATA)}).catch(()=>{});
-  pilih(JENIS);
+  pilih(JENIS,true);
 };
 
 function cetakLap(){if(!$('lp_kertas'))return kabar('Laporan belum siap.');
