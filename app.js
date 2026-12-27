@@ -258,7 +258,9 @@ function masterForm(type){if(type==='customer')return formPelanggan();$('content
 /* ===== Simpan cepat: tampil langsung di daftar, kirim ke server di latar belakang ===== */
 function simpanCepat(o){
   const token=TOKEN,key=kunci('webList',o.sheet),pend=String(o.pend||''),
-    lama=(CACHE.get(key)&&CACHE.get(key).v)||(DOCSTATE[o.page]&&DOCSTATE[o.page].rows)||null;
+    lama=(CACHE.get(key)&&CACHE.get(key).v)||(DOCSTATE[o.page]&&DOCSTATE[o.page].rows)||
+      // Ingatan sudah dikosongkan: pakai tabel pembayaran terakhir agar baris baru tetap langsung tampil.
+      (o.sheet===SHEETS.payments&&PAY_ROWS.length?PAY_ROWS:null);
   if(pend)MENYIMPAN.add(pend);
   tandaiLama();
   if(lama)isiCache(key,o.ubah(lama.map(r=>Object.assign({},r))));
