@@ -710,9 +710,23 @@ function updatePaymentAllocationTotal(){
   if(!el.dataset.manual&&document.activeElement!==el){const h=paymentHitung(),v=h.tampil-Math.round(h.pot);el.value=v>0?angkaTeks(v):''}
   const h=paymentHitung(),baris=(a,b,k='')=>`<div class="${k}"><span>${a}</span><b>${b}</b></div>`;
   const status=!h.nota?baris('Centang nota yang dibayar','','info'):h.pas?baris('✓ Pas, siap disimpan','','pas'):
-    h.beda>0?`<div class="kurang"><span>Uang kurang <b>${money(h.beda)}</b></span><button type="button" onclick="paymentSelisih()">Jadikan selisih</button></div><small>Atau kecilkan angka "Dibayar Sekarang" jika baru dibayar sebagian.</small>`:
+    h.beda>0?`<div class="kurang"><span>Uang kurang <b>${money(h.beda)}</b></span><button type="button" onclick="paymentSelisih()">Jadikan selisih</button></div><div class="byr-bagi"><button type="button" onclick="paymentBagi()">Bagikan otomatis</button></div><small>Klik <b>Bagikan otomatis</b> jika baru dibayar sebagian: uang diisikan dari nota paling lama.</small>`:
     `<div class="kurang"><span>Uang lebih <b>${money(-h.beda)}</b></span><button type="button" onclick="paymentSelisih()">Jadikan selisih</button></div><small>Atau centang nota lain jika uang ini untuk nota tersebut.</small>`;
   $('p_hitung').innerHTML=baris(`Nota dipilih (${h.jumlah})`,money(h.tampil))+baris(h.pot<0?'Selisih / potongan (menambah)':'Selisih / potongan',(h.pot<0?'+ ':'− ')+money(Math.abs(h.pot)))+baris('Uang diterima',money(h.uang),'tot')+status;
+}
+// Bayar sebagian: uang (+ potongan) diisikan ke nota tercentang dari yang paling atas (paling lama).
+// Nota terakhir terisi sebagian; yang tidak kebagian dilepas centangnya.
+function paymentBagi(){
+  const h=paymentHitung();let sisa=Math.round(h.uang+h.pot),lunas=0,sebagian='',lepas=0;
+  if(sisa<=0)return kabar('Ketik dulu Uang diterima.');
+  document.querySelectorAll('.p_check:checked').forEach(ch=>{
+    const input=ch.closest('tr').querySelector('.p_alloc'),inv=PAYMENT_INVOICES.find(x=>String(x.invoice_id)===ch.value),tagih=Math.max(1,Math.round(inv.balance));
+    if(sisa>=tagih){input.dataset.exact=inv.balance;input.value=angkaTeks(tagih);sisa-=tagih;lunas++}
+    else if(sisa>0){delete input.dataset.exact;input.value=angkaTeks(sisa);sisa=0;sebagian=inv.invoice_no}
+    else{ch.checked=false;lepas++}
+  });
+  paymentSelectionChanged();
+  kabar(lunas+' nota lunas'+(sebagian?', nota '+sebagian+' dibayar sebagian':'')+(lepas?', '+lepas+' nota belum dibayar (centang dilepas)':'')+'.',null,8000);
 }
 // Alokasi pembayaran lama bisa bersen. Bila hampir sama dengan sisa tagihan Nota (selisih di bawah Rp 1), pakai sisa tagihan penuh;
 // selain itu dibulatkan. Dengan begitu mengedit pembayaran lama tidak menimbulkan selisih otomatis.
