@@ -16,14 +16,12 @@ const CSS=`
 #content:has(.bayar-mark) .dl-chips button{background:transparent;color:#5b6b85;border-radius:10px;padding:9px 20px;font-size:13px;font-weight:700;transition:.2s}
 #content:has(.bayar-mark) .dl-chips button.on{background:#fff;color:var(--blue);box-shadow:0 3px 10px #1729431f}
 /* kartu ringkasan */
-.by-kpi,#content:has(.bayar-mark) .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:0 0 20px}
+#content:has(.bayar-mark) .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:0 0 20px}
 #content:has(.bayar-mark) .metrics{grid-template-columns:repeat(2,1fr)}
-.by-kpi>div,#content:has(.bayar-mark) .metric{position:relative;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px 16px 22px;box-shadow:0 8px 24px #17294310}
-.by-kpi>div::before,#content:has(.bayar-mark) .metric::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c,var(--blue))}
-.by-kpi small,#content:has(.bayar-mark) .metric small{display:block;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.3px;margin-bottom:6px}
-.by-kpi strong,#content:has(.bayar-mark) .metric strong{font-size:21px;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.by-kpi span{display:block;margin-top:4px;font-size:12px;color:var(--muted)}
-.by-kpi>div{--c:#c9d4ea}
+#content:has(.bayar-mark) .metric{position:relative;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px 16px 22px;box-shadow:0 8px 24px #17294310}
+#content:has(.bayar-mark) .metric::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c,var(--blue))}
+#content:has(.bayar-mark) .metric small{display:block;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.3px;margin-bottom:6px}
+#content:has(.bayar-mark) .metric strong{font-size:21px;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 /* panel + toolbar */
 #content:has(.bayar-mark)>.panel{border-radius:18px;box-shadow:0 10px 30px #17294312;padding:20px 22px}
 #content:has(.bayar-mark) .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
@@ -57,8 +55,7 @@ html body #content:has(.bayar-mark) table th{background:#f1f5fb!important;color:
 #content:has(.bayar-mark) .byr-tabel{border:1px solid var(--line);border-radius:14px}
 #content:has(.bayar-mark) .byr .actions{justify-content:flex-end;gap:10px}
 #content:has(.bayar-mark) .byr .actions button:not(.alt){background:linear-gradient(135deg,#3b6fe0,#2858c7);box-shadow:0 8px 18px #2858c744;padding:13px 26px}
-@media(max-width:900px){.by-kpi{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:520px){.by-kpi,#content:has(.bayar-mark) .metrics{grid-template-columns:1fr}#content:has(.bayar-mark) .dl-chips{display:flex}#content:has(.bayar-mark) .dl-chips button{flex:1;padding:9px 8px}}`;
+@media(max-width:520px){#content:has(.bayar-mark) .metrics{grid-template-columns:1fr}#content:has(.bayar-mark) .dl-chips{display:flex}#content:has(.bayar-mark) .dl-chips button{flex:1;padding:9px 8px}}`;
 const st=document.createElement('style');st.id='bayarCss';st.textContent=CSS;document.head.appendChild(st);
 
 function tandai(){const c=$('content');if(c&&!c.querySelector('.bayar-mark'))c.insertAdjacentHTML('afterbegin','<i class="bayar-mark" hidden></i>')}
@@ -67,10 +64,10 @@ function tandai(){const c=$('content');if(c&&!c.querySelector('.bayar-mark'))c.i
    Isi tabel dan pembagian halaman tetap diurus app.js (bayarInit, filterKolom, payHalaman). */
 function hias(){
   const c=$('content');if(!c||!$('rows')||c.querySelector('.by-kpi'))return;
-  const kpi=`<div class="by-kpi"><div class="h"><small>JUMLAH PEMBAYARAN</small><strong></strong><span>tercatat</span></div>
-    <div class="u"><small>UANG DITERIMA</small><strong></strong><span></span></div>
-    <div class="p"><small>POTONGAN / SELISIH</small><strong></strong><span>ikut melunasi Nota</span></div>
-    <div class="b"><small>TOTAL PELUNASAN</small><strong></strong><span>uang diterima + potongan</span></div></div>`;
+  const kpi=`<div class="kps by-kpi"><div class="kps-k h"><div class="kps-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></div><div class="kps-t"><small>Jumlah pembayaran</small><strong></strong><span>tercatat</span></div></div>
+    <div class="kps-k u"><div class="kps-i"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg></div><div class="kps-t"><small>Uang diterima</small><strong></strong><span></span></div></div>
+    <div class="kps-k p"><div class="kps-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg></div><div class="kps-t"><small>Potongan / selisih</small><strong></strong><span>ikut melunasi Nota</span></div></div>
+    <div class="kps-k b kps-total"><div class="kps-i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></div><div class="kps-t"><small>Total pelunasan</small><strong></strong><span>uang diterima + potongan</span></div></div></div>`;
   const panel=c.querySelector(':scope>.panel');if(panel)panel.insertAdjacentHTML('beforebegin',kpi);
   ringkas();
   c.querySelectorAll('#rows td').forEach(td=>{const t=td.textContent.trim().toUpperCase();

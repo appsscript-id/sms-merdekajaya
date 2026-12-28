@@ -1163,17 +1163,46 @@ function kartuPiutang(){PL_TAB='piutang';KP={data:PT.data?kpSusun(PT.data,PT.dat
     if($('kp_rows'))return kpIsi();
     KP.pilih=KP.data.find(c=>c.k===dipilih)||null;KP.pilih?kpIsiKartu():kpDaftar()})
     .catch(e=>{if(masihDibuka())status('Gagal memperbarui data: '+e.message)})}
+/* Gaya kartu ringkasan menu Pembayaran (Riwayat dan Kartu Piutang). */
+if(typeof document!=='undefined'&&document.head)document.head.insertAdjacentHTML('beforeend',`<style id="kpsCss">.kps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 4px}
+.kps-k{position:relative;overflow:hidden;display:flex;gap:16px;align-items:center;min-height:118px;padding:20px 22px;border-radius:20px;background:#fff;border:1px solid var(--line);box-shadow:0 10px 28px #17294312;transition:transform .18s,box-shadow .18s}
+.kps-k:hover{transform:translateY(-3px);box-shadow:0 16px 34px #17294322}
+.kps-total::after{content:"";position:absolute;right:-34px;top:-44px;width:130px;height:130px;border-radius:50%}
+.kps-i{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;color:#2858c7;background:#e9f0fd}
+.kps-i svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.kps-t{min-width:0;flex:1}
+.kps-t small{display:block;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+.kps-t strong{display:block;margin:6px 0 4px;font-size:clamp(18px,2.1vw,27px);line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kps-t span{display:block;font-size:12px;color:var(--muted)}
+.kps-total{border:0;background:linear-gradient(125deg,#172943,#2858c7)}
+.kps-total::after{background:#fff;opacity:.08}
+.kps-total .kps-i{background:#ffffff26;color:#fff}
+.kps-total .kps-t small,.kps-total .kps-t span{color:#cfdcf5}.kps-total .kps-t strong{color:#fff}
+.kps-lewat .kps-i{background:#fdecee;color:#bd3947}.kps-lewat .kps-t strong{color:#bd3947}
+.kps-jalur{height:6px;margin:2px 0 6px;border-radius:9px;background:#fbe7e9;overflow:hidden}
+.kps-jalur i{display:block;height:100%;width:0;border-radius:9px;background:#bd3947;transition:width .5s}
+@media(max-width:900px){.kps{grid-template-columns:1fr;gap:10px}.kps-k{min-height:0;padding:14px 16px}}
+/* Riwayat Pembayaran: 4 kartu */
+.kps.by-kpi{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 4px}
+.by-kpi .kps-k{gap:12px;padding:18px 16px}
+.by-kpi .kps-i{width:42px;height:42px;border-radius:13px}.by-kpi .kps-i svg{width:21px;height:21px}
+.by-kpi .kps-t strong{font-size:clamp(16px,1.55vw,22px)}
+.by-kpi .kps-t small{letter-spacing:.4px}
+@media(max-width:1000px){.kps.by-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.kps.by-kpi{grid-template-columns:1fr}}</style>`);
 /* ===== Kartu Piutang (daftar pelanggan): tampilan sama seperti Riwayat Pembayaran ===== */
 let KP_FLT={},KP_SEL='',KP_SEMUA=false,KP_PG={page:1,size:0};
 function kpDaftar(){KP.pilih=null;rgTutup();
   // Tabel daftar customer selalu pas selebar kotaknya (tidak terpotong). Di layar sempit (HP) baru bisa digeser.
-  const gayaKp=`<style>#content table:has(#kp_rows){display:table!important;table-layout:fixed!important;width:100%!important;min-width:860px!important;margin:0!important}
+  const gayaKp=`<style>#content table:has(#kp_rows){display:table!important;table-layout:fixed!important;width:100%!important;min-width:980px!important;margin:0!important}
 `+[26,14,14,14,13,10,9].map((w,i)=>`#content table:has(#kp_rows) thead tr:not(.cf) th:nth-child(${i+1}){width:${w}%}`).join('')+`
 html body #content table:has(#kp_rows) thead tr:not(.cf) th{white-space:normal!important}
 #content table:has(#kp_rows) tbody td{white-space:normal;overflow-wrap:anywhere}
 #content table:has(#kp_rows) tr.cf input{width:100%;min-width:0;box-sizing:border-box}</style>`;
   $('content').innerHTML=gayaKp+header('Pembayaran','Centang customer, lalu klik ikon mata untuk melihat kartu piutangnya.')+tabBayar()+
-  `<div class="metrics"><div class="metric"><small>Total piutang</small><strong id="kp_total"></strong></div><div class="metric"><small>Customer berpiutang</small><strong id="kp_jumlah"></strong></div><div class="metric"><small>Lewat jatuh tempo</small><strong id="kp_lewat"></strong></div></div>
+  `<div class="kps"><div class="kps-k kps-total"><div class="kps-i"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 15h2"/></svg></div><div class="kps-t"><small>Total piutang</small><strong id="kp_total"></strong><span>Sisa tagihan seluruh customer</span></div></div>
+  <div class="kps-k kps-cust"><div class="kps-i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 8M18 15c2.5.8 4 3 4 6"/></svg></div><div class="kps-t"><small>Customer berpiutang</small><strong id="kp_jumlah"></strong><span>Masih punya sisa tagihan</span></div></div>
+  <div class="kps-k kps-lewat"><div class="kps-i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div><div class="kps-t"><small>Lewat jatuh tempo</small><strong id="kp_lewat"></strong><div class="kps-jalur"><i id="kp_bar"></i></div><span id="kp_persen"></span></div></div></div>
   <div class="panel"><div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="kpMuatUlang()">${IKON_MUAT}</button>`+
   `<button class="alt" id="bb_lihat" title="Lihat kartu piutang" aria-label="Lihat kartu piutang" onclick="kpLihat()" disabled>${IKON_MATA}</button><button class="alt" id="bb_reset" title="Hapus semua filter dan pilihan baris" onclick="kpReset()">Reset</button>`+
   `<label class="kp-semua"><input type="checkbox" id="kp_semua" onchange="KP_SEMUA=this.checked;kpIsi()"> Tampilkan yang sudah lunas</label><span class="kp-kanan"><span class="muted" id="kp_status"></span><span class="muted" id="bb_hit"></span></span></div>
@@ -1189,7 +1218,10 @@ function kpIsi(){const semua=$('kp_semua').checked,n='style="text-align:right"';
   $('kp_total').textContent=PT.data?money(KP.data.reduce((s,c)=>s+c.sisa,0)):'...';
   $('kp_jumlah').textContent=PT.data?KP.data.filter(c=>c.sisa>0.009).length:'...';
   const hari=tempoHari(),lewat=c=>hari?c.nota.reduce((s,x)=>s+(x.balance>0.009&&kpUmur(String(x.tanggal).slice(0,10))>hari?Number(x.balance):0),0):0;
-  $('kp_lewat').textContent=PT.data?money(KP.data.reduce((s,c)=>s+lewat(c),0)):'...';
+  const nLewat=KP.data.reduce((s,c)=>s+lewat(c),0),nTotal=KP.data.reduce((s,c)=>s+c.sisa,0),persen=nTotal>0?Math.min(100,Math.max(0,nLewat/nTotal*100)):0;
+  $('kp_lewat').textContent=PT.data?money(nLewat):'...';
+  $('kp_bar').style.width=(PT.data?persen:0)+'%';
+  $('kp_persen').textContent=!PT.data?'':hari?Math.round(persen)+'% dari total piutang':'Jatuh tempo belum diatur';
   const baris=KP.data.map((c,i)=>semua||c.sisa>0.009?`<tr data-i="${i}" data-k="${esc(c.k)}"><td><input type="checkbox" class="pil" title="Pilih baris" aria-label="Pilih baris"><span class="dl-no">${esc(c.nama)}</span></td><td ${n}>${money(c.total)}</td><td ${n}>${money(c.dibayar)}</td><td ${n}><b>${money(c.sisa)}</b></td><td ${n}>${lewat(c)?`<b style="color:#b42332">${money(lewat(c))}</b>`:'-'}</td><td style="text-align:center">${c.belum}</td><td style="text-align:center">${c.tertua?kpUmur(c.tertua)+' hari':'-'}</td></tr>`:'').join('');
   $('kp_rows').innerHTML=(baris?`<tr id="kp_kosong" style="display:none"><td class="empty" colspan="7">Tidak ada customer yang cocok dengan filter.</td></tr>`+baris:`<tr><td class="empty" colspan="7">${PT.data?'Tidak ada piutang.':'Sedang mengambil data...'}</td></tr>`);
   kpFilter(true);kpPilih(KP.data.some(c=>String(c.k)===KP_SEL)&&document.querySelector(`#kp_rows tr[data-k="${CSS.escape(KP_SEL)}"]`)?KP_SEL:'')}
