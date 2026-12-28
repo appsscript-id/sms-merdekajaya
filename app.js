@@ -1166,7 +1166,13 @@ function kartuPiutang(){PL_TAB='piutang';KP={data:PT.data?kpSusun(PT.data,PT.dat
 /* ===== Kartu Piutang (daftar pelanggan): tampilan sama seperti Riwayat Pembayaran ===== */
 let KP_FLT={},KP_SEL='',KP_SEMUA=false,KP_PG={page:1,size:0};
 function kpDaftar(){KP.pilih=null;rgTutup();
-  $('content').innerHTML=header('Pembayaran','Centang customer, lalu klik ikon mata untuk melihat kartu piutangnya.')+tabBayar()+
+  // Tabel daftar customer selalu pas selebar kotaknya (tidak terpotong). Di layar sempit (HP) baru bisa digeser.
+  const gayaKp=`<style>#content table:has(#kp_rows){display:table!important;table-layout:fixed!important;width:100%!important;min-width:860px!important;margin:0!important}
+`+[26,14,14,14,13,10,9].map((w,i)=>`#content table:has(#kp_rows) thead tr:not(.cf) th:nth-child(${i+1}){width:${w}%}`).join('')+`
+html body #content table:has(#kp_rows) thead tr:not(.cf) th{white-space:normal!important}
+#content table:has(#kp_rows) tbody td{white-space:normal;overflow-wrap:anywhere}
+#content table:has(#kp_rows) tr.cf input{width:100%;min-width:0;box-sizing:border-box}</style>`;
+  $('content').innerHTML=gayaKp+header('Pembayaran','Centang customer, lalu klik ikon mata untuk melihat kartu piutangnya.')+tabBayar()+
   `<div class="metrics"><div class="metric"><small>Total piutang</small><strong id="kp_total"></strong></div><div class="metric"><small>Customer berpiutang</small><strong id="kp_jumlah"></strong></div><div class="metric"><small>Lewat jatuh tempo</small><strong id="kp_lewat"></strong></div></div>
   <div class="panel"><div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="kpMuatUlang()">${IKON_MUAT}</button>`+
   `<button class="alt" id="bb_lihat" title="Lihat kartu piutang" aria-label="Lihat kartu piutang" onclick="kpLihat()" disabled>${IKON_MATA}</button><button class="alt" id="bb_reset" title="Hapus semua filter dan pilihan baris" onclick="kpReset()">Reset</button>`+
@@ -1186,7 +1192,7 @@ function kpIsi(){const semua=$('kp_semua').checked,n='style="text-align:right"';
   $('kp_lewat').textContent=PT.data?money(KP.data.reduce((s,c)=>s+lewat(c),0)):'...';
   const baris=KP.data.map((c,i)=>semua||c.sisa>0.009?`<tr data-i="${i}" data-k="${esc(c.k)}"><td><input type="checkbox" class="pil" title="Pilih baris" aria-label="Pilih baris"><span class="dl-no">${esc(c.nama)}</span></td><td ${n}>${money(c.total)}</td><td ${n}>${money(c.dibayar)}</td><td ${n}><b>${money(c.sisa)}</b></td><td ${n}>${lewat(c)?`<b style="color:#b42332">${money(lewat(c))}</b>`:'-'}</td><td style="text-align:center">${c.belum}</td><td style="text-align:center">${c.tertua?kpUmur(c.tertua)+' hari':'-'}</td></tr>`:'').join('');
   $('kp_rows').innerHTML=(baris?`<tr id="kp_kosong" style="display:none"><td class="empty" colspan="7">Tidak ada customer yang cocok dengan filter.</td></tr>`+baris:`<tr><td class="empty" colspan="7">${PT.data?'Tidak ada piutang.':'Sedang mengambil data...'}</td></tr>`);
-  kpFilter(true);kpPilih(KP.data.some(c=>String(c.k)===KP_SEL)&&document.querySelector(`#kp_rows tr[data-k="${CSS.escape(KP_SEL)}"]`)?KP_SEL:'');lebarTetap($('kp_rows'))}
+  kpFilter(true);kpPilih(KP.data.some(c=>String(c.k)===KP_SEL)&&document.querySelector(`#kp_rows tr[data-k="${CSS.escape(KP_SEL)}"]`)?KP_SEL:'')}
 function kpFilter(tetap){
   const g=id=>{const e=$(id);return e?e.value.trim():''};
   const F=Object.assign(KP_FLT,{pel:g('kf_pel')});
