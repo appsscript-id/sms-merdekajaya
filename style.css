@@ -488,3 +488,11 @@ html:has(#loginScreen:not(.hidden)),body:has(#loginScreen:not(.hidden)){overflow
 .lb-lihat{position:relative;isolation:isolate;aspect-ratio:16/9;max-width:520px;border-radius:12px;overflow:hidden;background:#e8edf7;display:grid;place-items:center;margin-bottom:14px;color:#526176}
 .lb-lihat.ada-foto span{display:none}
 .lb-tombol{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+
+/* ===== HP: login di tengah atas-bawah; saat keyboard muncul kepala halaman diringkas ===== */
+@media (max-width:760px){.login.dk:not(.hidden) .dk-kanan{align-items:center}
+html.kb .login.dk:not(.hidden) .dk-kiri{padding:12px 24px}
+html.kb .dk-kiri>div:not(.dk-merek){display:none}
+html.kb .dk-logo{width:40px;height:40px;font-size:16px}
+html.kb .dk-kanan{padding-top:14px;padding-bottom:14px}
+html.kb .dk-form{gap:12px}html.kb .dk-form h1,html.kb .dk-form h1+.muted{display:none}}

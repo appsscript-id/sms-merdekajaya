@@ -2160,3 +2160,19 @@ async function simpanPdf(){
   }catch(e){alert((e&&e.message)||'Gagal membuat PDF.')}
   finally{body.classList.remove('pdfmode','pdfsj');btn.textContent=teks;btn.disabled=false}
 }
+
+/* HP: saat keyboard muncul, kotak yang sedang diisi digeser ke bagian layar yang masih terlihat. */
+(function(){const vv=window.visualViewport;if(!vv||!matchMedia('(pointer:coarse)').matches)return;
+  const h=document.documentElement;let penuh=innerHeight,lebar=innerWidth,jeda;
+  const isian=el=>!!el&&el.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]):not([type=range]):not([type=color])');
+  function geser(){const el=document.activeElement;if(!isian(el)||!h.classList.contains('kb'))return;
+    el.scrollIntoView({block:'center'});
+    const r=el.getBoundingClientRect(),sisa=r.top+r.height/2-(vv.offsetTop+vv.height/2);
+    if(Math.abs(sisa)>40)scrollBy(0,sisa)}
+  function atur(){if(innerWidth!==lebar){lebar=innerWidth;penuh=innerHeight}else penuh=Math.max(penuh,innerHeight);
+    const buka=penuh-vv.height>150&&vv.scale<1.1;h.classList.toggle('kb',buka);
+    // iPhone tidak mengecilkan halaman, jadi diberi ruang kosong di bawah setinggi keyboard.
+    document.body.style.paddingBottom=buka&&innerHeight-vv.height>150?(innerHeight-vv.height)+'px':'';
+    clearTimeout(jeda);if(buka)jeda=setTimeout(geser,120)}
+  vv.addEventListener('resize',atur);
+  document.addEventListener('focusin',e=>{if(isian(e.target)){clearTimeout(jeda);jeda=setTimeout(geser,300)}})})();
