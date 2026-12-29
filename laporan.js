@@ -88,7 +88,7 @@ function matriks(a,fT,fN,fV,judul,unit){
   const isi=a.filter(x=>bs.includes(bulanDari(x,fT)));
   const baris=perNama(isi,fN).map(([k,arr])=>{const per=bs.map(m=>fV(arr.filter(x=>bulanDari(x,fT)===m)));return {k,per,tot:per.reduce((s,v)=>s+v,0)}})
     .sort((p,q)=>q.tot-p.tot||p.k.localeCompare(q.k,'id'));
-  const f=v=>v?n(v):'-',kol=['No','Customer',...bs.map(blP),'Total'],sum=bs.map((m,i)=>baris.reduce((s,r)=>s+r.per[i],0));
+  const f=v=>v?n(v):'-',kol=['No','Customer',...bs.map(blP),'Jumlah'],sum=bs.map((m,i)=>baris.reduce((s,r)=>s+r.per[i],0));
   return {judul:judul+(potong?' (8 bulan terakhir)':''),kol,tengah:[0],angka:kol.map((_,i)=>i).slice(2),kecil:true,unit,
     baris:baris.map((r,i)=>[i+1,r.k,...r.per.map(f),f(r.tot)]),kaki:['','TOTAL',...sum.map(f),f(sum.reduce((s,v)=>s+v,0))],
     _baris:baris}}
@@ -108,7 +108,7 @@ function susun(d){
     kartu=[{t:'Total DPP',v:rp(dpp),s:'Omzet + PPN '+rp(total),w:'biru'},{t:'Jumlah Nota',v:n(inv.length),s:pel.length+' customer'},
       {t:'PPN',v:rp(jml(inv,'ppn'))},{t:'Rata-rata DPP per Nota',v:rp(inv.length?dpp/inv.length:0)}];
     grafik=t==='bln'?gBln(bln.map(([k,a])=>({k,v:jml(a,'total')})),'Omzet per Bulan'):gTop(pel.map(([k,a])=>({l:k,v:jml(a,'total')})),'Omzet Customer Teratas');
-    if(t==='nota'){judul='Laporan Omzet - Rincian Nota';b={judul:'Rincian Nota',kol:['No','No. Nota','Tanggal','Customer','DPP','PPN','Total'],tengah:[0,1,2],angka:[4,5,6],
+    if(t==='nota'){judul='Laporan Omzet - Rincian Nota';b={judul:'Rincian Nota',kol:['No','No. Nota','Tanggal','Customer','DPP','PPN','Jumlah'],tengah:[0,1,2],angka:[4,5,6],
       baris:nomor(urutNota(inv).map(x=>[x.invoice_no,pTgl(x.tanggal),x.customer_name,n(x.subtotal),n(x.ppn),n(x.total)])),kaki:['','','','TOTAL',...rpA(inv)]}}
     else if(t==='bln'){judul='Laporan Omzet per Bulan';b={judul:'Omzet per Bulan',kol:['No','Bulan','Jml Nota','DPP','PPN','Jumlah','Naik/Turun'],tengah:[0,1,2,6],angka:[3,4,5],
       baris:nomor(bln.map(([k,a],i)=>[bl(k),a.length,...rpA(a),i?naik(jml(a,'total'),jml(bln[i-1][1],'total')):'-'])),kaki:['','TOTAL',inv.length,...rpA(inv),'']}}
@@ -126,20 +126,20 @@ function susun(d){
       {t:'Lewat 90 Hari',v:rp(u[3]),s:pct(u[3],sisa)+' dari piutang',w:u[3]>0?'merah':''},
       {t:'Sudah Terbayar',v:pct(dibayar,total),s:rp(dibayar)+' dari '+rp(total),w:'hijau'},
       {t:'Piutang Tertua',v:tua?hari(tua.tanggal)+' hari':'-',s:tua?'Nota '+tua.invoice_no+' · '+tua.customer_name:''}];
-    if(t==='nota'){judul='Rincian Nota Belum Lunas';b={judul,kol:['No','No. Nota','Tanggal','Customer','Umur (hari)','Total','Dibayar','Sisa','Status'],tengah:[0,1,2,4,8],angka:[5,6,7],
+    if(t==='nota'){judul='Rincian Nota Belum Lunas';b={judul,kol:['No','No. Nota','Tanggal','Customer','Umur (hari)','Jumlah','Dibayar','Sisa','Status'],tengah:[0,1,2,4,8],angka:[5,6,7],
       baris:nomor(urutNota(belum).map(x=>[x.invoice_no,pTgl(x.tanggal),x.customer_name,hari(x.tanggal),n(x.total),n(x.paid),n(x.balance),LBL[stat(x)]])),
       kaki:['','','','TOTAL','',n(jml(belum,'total')),n(jml(belum,'paid')),n(sisa),'']};
       grafik=gTop(pel.map(([k,a])=>({l:k,v:jml(a,'balance')})),'Piutang Customer Teratas')}
-    else if(t==='bln'){judul='Laporan Sisa Piutang per Bulan';b={judul:'Sisa Piutang per Bulan Nota',kol:['No','Bulan','Jml Nota','Belum Lunas','Total Nota','Dibayar','Sisa Piutang','% Terbayar'],tengah:[0,1,2,3,7],angka:[4,5,6],
+    else if(t==='bln'){judul='Laporan Sisa Piutang per Bulan';b={judul:'Sisa Piutang per Bulan Nota',kol:['No','Bulan','Jml Nota','Belum Lunas','Jumlah','Dibayar','Sisa Piutang','% Terbayar'],tengah:[0,1,2,3,7],angka:[4,5,6],
       baris:nomor(bln.map(([k,a])=>[bl(k),a.length,a.filter(x=>x.balance>0.009).length,n(jml(a,'total')),n(jml(a,'paid')),n(jml(a,'balance')),pct(jml(a,'paid'),jml(a,'total'))])),
       kaki:['','TOTAL',inv.length,belum.length,n(total),n(dibayar),n(sisa),pct(dibayar,total)]};
       grafik=gBln(bln.map(([k,a])=>({k,v:jml(a,'balance'),v2:jml(a,'total')})),'Total Nota vs Sisa Piutang per Bulan',null,['Total Nota','Sisa Piutang'])}
-    else if(t==='pel'){judul='Laporan Sisa Piutang per Customer';b={judul:'Sisa Piutang per Customer',kol:['No','Customer','Nota Belum Lunas','Total Nota','Dibayar','Sisa Piutang','Porsi','Nota Tertua','Umur Tertua'],tengah:[0,2,6,7,8],angka:[3,4,5],
+    else if(t==='pel'){judul='Laporan Sisa Piutang per Customer';b={judul:'Sisa Piutang per Customer',kol:['No','Customer','Nota Belum Lunas','Jumlah','Dibayar','Sisa Piutang','Porsi','Nota Tertua','Umur Tertua'],tengah:[0,2,6,7,8],angka:[3,4,5],
       baris:nomor(pel.map(([k,a])=>{const tg=a.map(x=>String(x.tanggal).slice(0,10)).sort()[0];return [k,a.length,n(jml(a,'total')),n(jml(a,'paid')),n(jml(a,'balance')),pct(jml(a,'balance'),sisa),pTgl(tg),hari(tg)+' hari']})),
       kaki:['','TOTAL',belum.length,n(jml(belum,'total')),n(jml(belum,'paid')),n(sisa),sisa?'100%':'-','','']};
       grafik=gTop(pel.map(([k,a])=>({l:k,v:jml(a,'balance')})),'Piutang Customer Teratas')}
     else if(t==='mx'){judul='Laporan Sisa Piutang Customer per Bulan';b=matriks(belum,'tanggal','customer_name',a=>jml(a,'balance'),'Sisa Piutang Customer per Bulan Nota');grafik=topMx(b)}
-    else{judul='Laporan Umur Piutang';b={judul:'Umur Piutang per Customer',kol:['No','Customer','Jml Nota','0-30 hari','31-60 hari','61-90 hari','> 90 hari','Total Piutang'],tengah:[0,2],angka:[3,4,5,6,7],
+    else{judul='Laporan Umur Piutang';b={judul:'Umur Piutang per Customer',kol:['No','Customer','Jml Nota','0-30 hari','31-60 hari','61-90 hari','> 90 hari','Jumlah Piutang'],tengah:[0,2],angka:[3,4,5,6,7],
       baris:nomor(pel.map(([k,a])=>[k,a.length,...umur(a),n(jml(a,'balance'))])),kaki:['','TOTAL',belum.length,...umur(belum),n(sisa)]};
       grafik={judul:'Piutang menurut Umur',tegak:true,items:['0-30 hari','31-60 hari','61-90 hari','> 90 hari'].map((l,i)=>({l,v:u[i],...fm(u[i])}))}}
 
@@ -151,10 +151,10 @@ function susun(d){
     kartu=[{t:'Uang Diterima',v:rp(terima),s:a.length+' pembayaran',w:'hijau'},{t:'Potongan / Selisih',v:rp(pot(a)),s:pct(pot(a),lunas)+' dari pelunasan'},
       {t:'Total Pelunasan',v:rp(lunas),s:'diterima + potongan',w:'biru'},{t:'Rata-rata per Pembayaran',v:rp(a.length?terima/a.length:0),s:pel.length+' customer membayar'}];
     grafik=t==='bln'?gBln(bln.map(([k,x])=>({k,v:jml(x,'nominal')})),'Uang Diterima per Bulan'):gTop(pel.map(([k,x])=>({l:k,v:jml(x,'nominal')})),'Pembayaran Customer Teratas');
-    if(t==='pel'){judul='Laporan Pembayaran per Customer';b={judul:'Pembayaran per Customer',kol:['No','Customer','Jml Bayar','Diterima','Potongan','Total Pelunasan','Porsi','Terakhir Bayar'],tengah:[0,2,6,7],angka:[3,4,5],
+    if(t==='pel'){judul='Laporan Pembayaran per Customer';b={judul:'Pembayaran per Customer',kol:['No','Customer','Jml Bayar','Diterima','Potongan','Jumlah Pelunasan','Porsi','Terakhir Bayar'],tengah:[0,2,6,7],angka:[3,4,5],
       baris:nomor(pel.map(([k,x])=>[k,x.length,n(jml(x,'nominal')),n(pot(x)),n(jml(x,'nominal')+pot(x)),pct(jml(x,'nominal'),terima),pTgl(tglMax(x,'tanggal_bayar'))])),
       kaki:['','TOTAL',a.length,n(terima),n(pot(a)),n(lunas),terima?'100%':'-','']}}
-    else if(t==='bln'){judul='Laporan Pembayaran per Bulan';b={judul:'Pembayaran per Bulan',kol:['No','Bulan','Jml Bayar','Diterima','Potongan','Total Pelunasan','Naik/Turun'],tengah:[0,1,2,6],angka:[3,4,5],
+    else if(t==='bln'){judul='Laporan Pembayaran per Bulan';b={judul:'Pembayaran per Bulan',kol:['No','Bulan','Jml Bayar','Diterima','Potongan','Jumlah Pelunasan','Naik/Turun'],tengah:[0,1,2,6],angka:[3,4,5],
       baris:nomor(bln.map(([k,x],i)=>[bl(k),x.length,n(jml(x,'nominal')),n(pot(x)),n(jml(x,'nominal')+pot(x)),i?naik(jml(x,'nominal'),jml(bln[i-1][1],'nominal')):'-'])),
       kaki:['','TOTAL',a.length,n(terima),n(pot(a)),n(lunas),'']}}
     else if(t==='metode'){judul='Laporan Pembayaran per Metode';const mt=perNama(a.map(x=>({...x,metode:x.metode||'-'})),'metode').sort((p,q)=>jml(q[1],'nominal')-jml(p[1],'nominal'));
@@ -198,16 +198,16 @@ function susun(d){
       {t:'Terbayar',v:rp(dibayar),s:pct(dibayar,total)+' · '+lunas+' nota lunas',w:'hijau'},{t:'Sisa Piutang',v:rp(sisa),s:(inv.length-lunas)+' nota belum lunas',w:sisa>0?'merah':''}];
     grafik=t==='bln'?gBln(bln.map(([k,a])=>({k,v:jml(a,'balance'),v2:jml(a,'total')})),'Total Nota vs Sisa Piutang per Bulan',null,['Total Nota','Sisa Piutang']):gTop(pel.map(([k,a])=>({l:k,v:jml(a,'total')})),'Nilai Nota Customer Teratas');
     const rl=a=>[a.filter(x=>stat(x)==='Lunas').length,a.filter(x=>stat(x)!=='Lunas').length,n(jml(a,'total')),n(jml(a,'paid')),n(jml(a,'balance'))];
-    if(t==='status'){judul='Laporan Nota per Status Pembayaran';b={judul:'Nota per Status Pembayaran',kol:['No','Status','Jml Nota','Total Nota','Dibayar','Sisa','Porsi'],tengah:[0,2,6],angka:[3,4,5],
+    if(t==='status'){judul='Laporan Nota per Status Pembayaran';b={judul:'Nota per Status Pembayaran',kol:['No','Status','Jml Nota','Jumlah','Dibayar','Sisa','Porsi'],tengah:[0,2,6],angka:[3,4,5],
       baris:nomor(['Lunas','Sebagian','Belum Bayar'].map(s=>{const x=inv.filter(y=>stat(y)===s);return [LBL[s],x.length,n(jml(x,'total')),n(jml(x,'paid')),n(jml(x,'balance')),pct(x.length,inv.length)]})),
       kaki:['','TOTAL',inv.length,n(total),n(dibayar),n(sisa),inv.length?'100%':'-']};
       grafik={judul:'Nilai Nota menurut Status',items:['Lunas','Sebagian','Belum Bayar'].map(s=>{const v=jml(inv.filter(y=>stat(y)===s),'total');return {l:LBL[s],v,...fm(v)}}).filter(i=>i.v>0)}}
-    else if(t==='pel'){judul='Laporan Nota per Customer';b={judul:'Nota per Customer',kol:['No','Customer','Jml Nota','Lunas','Belum Lunas','Total Nota','Dibayar','Sisa'],tengah:[0,2,3,4],angka:[5,6,7],
+    else if(t==='pel'){judul='Laporan Nota per Customer';b={judul:'Nota per Customer',kol:['No','Customer','Jml Nota','Lunas','Belum Lunas','Jumlah','Dibayar','Sisa'],tengah:[0,2,3,4],angka:[5,6,7],
       baris:nomor(pel.map(([k,a])=>[k,a.length,...rl(a)])),kaki:['','TOTAL',inv.length,lunas,inv.length-lunas,n(total),n(dibayar),n(sisa)]}}
-    else if(t==='bln'){judul='Laporan Nota per Bulan';b={judul:'Nota per Bulan',kol:['No','Bulan','Jml Nota','Lunas','Belum Lunas','Total Nota','Dibayar','Sisa'],tengah:[0,1,2,3,4],angka:[5,6,7],
+    else if(t==='bln'){judul='Laporan Nota per Bulan';b={judul:'Nota per Bulan',kol:['No','Bulan','Jml Nota','Lunas','Belum Lunas','Jumlah','Dibayar','Sisa'],tengah:[0,1,2,3,4],angka:[5,6,7],
       baris:nomor(bln.map(([k,a])=>[bl(k),a.length,...rl(a)])),kaki:['','TOTAL',inv.length,lunas,inv.length-lunas,n(total),n(dibayar),n(sisa)]}}
     else if(t==='mx'){judul='Laporan Nilai Nota Customer per Bulan';b=matriks(inv,'tanggal','customer_name',a=>jml(a,'total'),'Nilai Nota Customer per Bulan');grafik=topMx(b)}
-    else{b={judul:'Rincian Nota',kol:['No','No. Nota','No. SJ','Tanggal','Customer','Total','Dibayar','Sisa','Status'],tengah:[0,1,3,8],angka:[5,6,7],
+    else{b={judul:'Rincian Nota',kol:['No','No. Nota','No. SJ','Tanggal','Customer','Jumlah','Dibayar','Sisa','Status'],tengah:[0,1,3,8],angka:[5,6,7],
       baris:nomor(urutNota(inv).map(x=>[x.invoice_no,gabungSj(x),pTgl(x.tanggal),x.customer_name,n(x.total),n(x.paid),n(x.balance),LBL[stat(x)]])),
       kaki:['','','','','TOTAL',n(total),n(dibayar),n(sisa),'']}}
   }
