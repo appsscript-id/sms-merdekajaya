@@ -154,7 +154,7 @@ async function login(){ $('loginError').textContent='';$('loginBtn').disabled=tr
 async function restoreSession(){const t=store('mj_token');if(!t)return;TOKEN=t;$('loginBtn').disabled=true;$('loginError').textContent='Memulihkan sesi...';try{await enterApp(store('mj_page')||'dashboard');$('loginError').textContent=''}catch(e){if(/sesi/i.test(e.message))showLogin(e.message);else $('loginError').textContent=e.message+' Refresh halaman untuk mencoba lagi.'}finally{$('loginBtn').disabled=false;document.documentElement.classList.remove('memulihkan')}}
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 async function logout(){try{await api('webLogout',TOKEN)}catch(e){}showLogin()}
-async function go(page,btn){rgTutup();if(page==='customers'){PL_FLT={};PL_PG.page=1;PL_SEL=''}if(page==='payments'){PAY_FLT={};PAY_SEL=new Set();PAY_PG.page=1;KP_FLT={};KP_SEL='';KP_SEMUA=false;KP_PG.page=1}document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');$('title').textContent=TITLES[page];$('sidebar').classList.remove('open');store('mj_page',page);if(window.resetLaporan)resetLaporan();window.scrollTo(0,0);if(page==='settings')return settings();if(page==='dashboard')return dashboard();if(page==='reports')return reports();return listPage(page)}
+async function go(page,btn){rgTutup();if(page==='customers'){PL_FLT={};PL_PG.page=1;PL_SEL=new Set()}if(page==='payments'){PAY_FLT={};PAY_SEL=new Set();PAY_PG.page=1;KP_FLT={};KP_SEL='';KP_SEMUA=false;KP_PG.page=1}document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');$('title').textContent=TITLES[page];$('sidebar').classList.remove('open');store('mj_page',page);if(window.resetLaporan)resetLaporan();window.scrollTo(0,0);if(page==='settings')return settings();if(page==='dashboard')return dashboard();if(page==='reports')return reports();return listPage(page)}
 function header(title,desc,button=''){return `<div class="head"><div><h1>${title}</h1><p>${desc}</p></div>${button}</div>`}
 /* ===== Dashboard ===== */
 // Grafik dan daftar memakai data Laporan 6 bulan terakhir (bulan berjalan + 5 bulan sebelumnya).
@@ -339,7 +339,7 @@ function simpanPelanggan(id){
   if(Object.entries(rec).some(([k,x])=>k!=='no_telp'&&/^[=+@]/.test(x)))return msg('Isian tidak boleh diawali tanda = + atau @.');
   if(rec.kodepos&&!/^[0-9]{5}$/.test(rec.kodepos))return msg('Kode pos harus 5 angka.');
   if(rec.no_telp&&!/^[0-9+()\-\s\/.,;]+$/.test(rec.no_telp))return msg('Nomor telepon hanya boleh berisi angka dan tanda + - ( ) / , ;');
-  PL_SEL=''; // centang baris di Data Pelanggan dilepas otomatis setelah simpan
+  PL_SEL=new Set(); // centang baris di Data Pelanggan dilepas otomatis setelah simpan
   const sn={};['m_name','m_address','m_kel','m_kec','m_city','m_prov','m_pos','m_npwp','m_kontak','m_telp'].forEach(i=>sn[i]=$(i).value);
   const pulih=lama=>{formPelanggan(lama);Object.keys(sn).forEach(i=>{if($(i))$(i).value=sn[i]});pratinjauPelanggan()};
   if(!id){const tmp='TMP-'+Date.now();
@@ -1964,7 +1964,7 @@ const semuaBaris=semua=>Object.keys(HAL).forEach(id=>halRender(id,semua));
 addEventListener('beforeprint',()=>semuaBaris(true));addEventListener('afterprint',()=>semuaBaris(false));
 
 /* ===== Data Pelanggan ===== */
-let PELANGGAN=[],PL_FLT={},PL_PG={page:1,size:0},PL_SEL='';
+let PELANGGAN=[],PL_FLT={},PL_PG={page:1,size:0},PL_SEL=new Set();
 const PL_TEKS=['nama','alamat','kelurahan','kecamatan','kota','provinsi','kodepos','npwp','kontak'];
 // Tampilan sama seperti Riwayat Pembayaran: tombol di bar atas, filter di bawah judul kolom, halaman di bawah tabel.
 // Centang kotak di kiri nama (atau klik baris), lalu pakai tombol Edit / Nonaktifkan. Klik dua kali = Edit.
@@ -1979,20 +1979,21 @@ async function listPelanggan(){$('content').innerHTML='<div class="muted">Mengam
 html body #content table:has(#pl_rows) thead tr:not(.cf) th{height:44px;padding-top:0!important;padding-bottom:0!important;white-space:nowrap!important;line-height:1.2;box-sizing:border-box}
 #content table:has(#pl_rows) tbody td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:46px}
 #pl_rows .pl-nol{color:var(--muted)}#pl_rows .pl-sisa{font-weight:700;color:var(--red)}
-#pl_rows tr:hover td{background:#f6f9ff}</style>`+
+#pl_rows tr:hover td{background:#f6f9ff}
+html body #content #pl_all{flex:none;width:18px;height:18px;min-height:0;margin:0 0 0 3px!important;padding:0;accent-color:var(--blue);cursor:pointer}</style>`+
     header('Data Customer','<span id="pl_info"></span>',`<button onclick="masterForm('customer')">+ Tambah Customer</button>`)+
     `<div class="kps"><div class="kps-k kps-total"><div class="kps-i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 8M18 15c2.5.8 4 3 4 6"/></svg></div><div class="kps-t"><small>Total customer</small><strong id="pl_semua"></strong><span>Semua data di daftar</span></div></div>
     <div class="kps-k"><div class="kps-i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 11l2 2 4-4"/></svg></div><div class="kps-t"><small>Customer aktif</small><strong id="pl_total"></strong><span>Bisa dipilih di Surat Jalan</span></div></div>
     <div class="kps-k"><div class="kps-i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 9l5 5M22 9l-5 5"/></svg></div><div class="kps-t"><small>Nonaktif</small><strong id="pl_non"></strong><span>Tidak muncul di Surat Jalan baru</span></div></div></div>
-    <div class="panel"><div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="plMuatUlang()">${IKON_MUAT}</button><button class="alt" id="pl_edit" onclick="plEdit()" disabled>Edit</button><button class="danger" id="pl_stat" onclick="plStatus()" disabled>Nonaktifkan</button><button class="alt" id="bb_reset" title="Hapus semua filter dan pilihan baris" onclick="plReset()">Reset</button><span class="muted" id="bb_info"></span><span class="kp-kanan"><span class="muted" id="bb_hit"></span></span></div>
+    <div class="panel"><div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="plMuatUlang()">${IKON_MUAT}</button><button class="alt" id="pl_edit" onclick="plEdit()" disabled>Edit</button>${USER&&USER.role==='ADMIN'?'<button class="danger" id="pl_hapus" onclick="plHapus()" disabled>Hapus</button>':''}<button class="danger" id="pl_stat" onclick="plStatus()" disabled>Nonaktifkan</button><button class="alt" id="bb_reset" title="Hapus semua filter dan pilihan baris" onclick="plReset()">Reset</button><span class="muted" id="bb_info"></span><span class="kp-kanan"><span class="muted" id="bb_hit"></span></span></div>
     <div class="tablewrap"><table><thead><tr><th>Nama</th><th>NPWP</th><th>Alamat</th><th>Kelurahan</th><th>Kecamatan</th><th>Kota</th><th>Provinsi</th><th>Kode Pos</th><th>Kontak</th><th>Status</th></tr>
-    <tr class="cf">${f('nama','Nama')}${f('npwp','NPWP')}${f('alamat','Alamat')}${f('kelurahan','Kelurahan')}${f('kecamatan','Kecamatan')}${f('kota','Kota')}${f('provinsi','Provinsi')}${f('kodepos','Kode Pos')}${f('kontak','Kontak')}<th><select class="cf-in" id="pl_f_status" aria-label="Filter Status" onchange="plSaring()"></select></th></tr></thead><tbody id="pl_rows"></tbody></table></div>
+    <tr class="cf"><th><div class="byr-pilih"><input type="checkbox" id="pl_all" title="Centang semua" aria-label="Centang semua customer" onchange="plSemua(this.checked)"><input class="cf-in" id="pl_f_nama" placeholder="Filter" autocomplete="off" aria-label="Filter Nama" oninput="plSaring()"></div></th>${f('npwp','NPWP')}${f('alamat','Alamat')}${f('kelurahan','Kelurahan')}${f('kecamatan','Kecamatan')}${f('kota','Kota')}${f('provinsi','Provinsi')}${f('kodepos','Kode Pos')}${f('kontak','Kontak')}<th><select class="cf-in" id="pl_f_status" aria-label="Filter Status" onchange="plSaring()"></select></th></tr></thead><tbody id="pl_rows"></tbody></table></div>
     <div class="dl-pager byr-pager" id="pl_pg"></div></div>`;
     PL_TEKS.forEach(k=>{$('pl_f_'+k).value=PL_FLT[k]||''});
     const b=$('pl_rows');
     b.onclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;
-      if(e.target.classList.contains('pil'))pilihPel(e.target.checked?tr.dataset.id:'');else pilihPel(tr.dataset.id)};
-    b.ondblclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr||e.target.classList.contains('pil'))return;pilihPel(tr.dataset.id);plEdit()};
+      pilihPel(tr.dataset.id,e.target.classList.contains('pil')?e.target.checked:!PL_SEL.has(tr.dataset.id))};
+    b.ondblclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr||e.target.classList.contains('pil'))return;PL_SEL=new Set([tr.dataset.id]);pilihTampil();plEdit()};
     plIsi(rows)}
   catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
 function plIsi(rows){PELANGGAN=[...rows].map(r=>Object.assign(r,pelWil(r),{kontak:[r.nama_kontak,r.no_telp].map(x=>String(x??'').trim()).filter(Boolean).join(' ')})).sort((a,b)=>String(a.nama||'').localeCompare(String(b.nama||''),'id'));
@@ -2041,16 +2042,45 @@ function plSaring(tetap){if(!$('pl_rows'))return;
   $('pl_pg').innerHTML=`<span>Menampilkan ${n?f(awal+1):0}–${f(Math.min(awal+s.size,n))} dari ${f(n)}</span><div>Baris <select onchange="plSize(this.value)">${[10,25,50,100].map(v=>`<option${v===s.size?' selected':''}>${v}</option>`).join('')}</select><button class="alt" ${s.page<=1?'disabled':''} onclick="plGo(-1)">‹ Sebelumnya</button><span>Hal. ${s.page} / ${pages}</span><button class="alt" ${s.page>=pages?'disabled':''} onclick="plGo(1)">Berikutnya ›</button></div>`;
   const hit=$('bb_hit');if(hit)hit.textContent=[...PL_TEKS,'status'].some(c=>F[c])?n+' dari '+PELANGGAN.length+' baris':'';
   if($('pl_info'))$('pl_info').textContent=f(PELANGGAN.length)+' data · '+f(n)+' sesuai filter';
-  pilihPel(PELANGGAN.some(x=>String(x.customer_id)===PL_SEL)?PL_SEL:'')}
-// Pilihan baris bertahan walau pindah halaman; tombol Edit dan Nonaktifkan mengikuti pelanggan yang dipilih.
-function pilihPel(id){PL_SEL=id||'';
-  document.querySelectorAll('#pl_rows tr[data-id]').forEach(t=>{const on=t.dataset.id===PL_SEL;t.classList.toggle('sel',on);const c=t.querySelector('.pil');if(c)c.checked=on});
-  const e=$('pl_edit'),s=$('pl_stat');if(!e)return;
-  const c=PL_SEL?PELANGGAN.find(x=>String(x.customer_id)===PL_SEL):null,sedang=!!c&&(MENYIMPAN.has(PL_SEL)||PL_SEL.startsWith('TMP-')),non=!!c&&pelNon(c);
-  e.disabled=s.disabled=!c||sedang;s.textContent=non?'Aktifkan':'Nonaktifkan';s.className=non?'alt':'danger';
-  $('bb_info').textContent=!c?'Centang kotak di kiri nama untuk mengedit atau menonaktifkan.':sedang?'Menyimpan...':c.nama+(non?' · nonaktif':'')}
-function plEdit(){const c=PELANGGAN.find(x=>String(x.customer_id)===PL_SEL);if(!c||MENYIMPAN.has(PL_SEL)||PL_SEL.startsWith('TMP-'))return;formPelanggan(c);window.scrollTo(0,0)}
-function plStatus(){const c=PELANGGAN.find(x=>String(x.customer_id)===PL_SEL);if(!c||MENYIMPAN.has(PL_SEL)||PL_SEL.startsWith('TMP-'))return;pelStatus(PL_SEL,pelNon(c))}
+  // Yang tidak lolos filter dilepas, supaya tidak ikut terhapus tanpa terlihat.
+  plCocok=rows.map(r=>String(r.customer_id));const ada=new Set(plCocok);PL_SEL=new Set([...PL_SEL].filter(id=>ada.has(id)));pilihTampil()}
+// Bisa memilih banyak baris; pilihan bertahan walau pindah halaman.
+let plCocok=[],PL_SIBUK='';
+const plSibuk=id=>MENYIMPAN.has(id)||id.startsWith('TMP-');
+const plDipilih=()=>PELANGGAN.filter(x=>PL_SEL.has(String(x.customer_id)));
+function pilihPel(id,on){on?PL_SEL.add(id):PL_SEL.delete(id);pilihTampil()}
+function plSemua(on){PL_SEL=new Set(on?plCocok:[]);pilihTampil()}
+function pilihTampil(){
+  document.querySelectorAll('#pl_rows tr[data-id]').forEach(t=>{const on=PL_SEL.has(t.dataset.id);t.classList.toggle('sel',on);const c=t.querySelector('.pil');if(c)c.checked=on});
+  const e=$('pl_edit'),s=$('pl_stat'),h=$('pl_hapus'),a=$('pl_all');if(!e)return;
+  const p=plDipilih(),n=p.length,satu=n===1?p[0]:null,sedang=!!PL_SIBUK||p.some(c=>plSibuk(String(c.customer_id))),non=n>0&&p.every(pelNon);
+  if(a){a.checked=n>0&&n===plCocok.length;a.indeterminate=n>0&&n<plCocok.length}
+  e.disabled=!satu||sedang;s.disabled=!n||sedang;if(h)h.disabled=!n||sedang;
+  s.textContent=non?'Aktifkan':'Nonaktifkan';s.className=non?'alt':'danger';
+  $('bb_info').textContent=PL_SIBUK||(!n?'Centang kotak di kiri nama untuk mengedit, menghapus, atau menonaktifkan.':sedang?'Menyimpan...':satu?satu.nama+(non?' · nonaktif':''):n.toLocaleString('id-ID')+' customer dipilih')}
+function plEdit(){const p=plDipilih(),c=p.length===1?p[0]:null;if(!c||plSibuk(String(c.customer_id)))return;formPelanggan(c);window.scrollTo(0,0)}
+const plNama=p=>p.slice(0,8).map(c=>'• '+c.nama).join('\n')+(p.length>8?'\n• ... dan '+(p.length-8)+' lainnya':'');
+const plGagal=e=>/tidak diizinkan: webHapusPelanggan|belum terpasang/.test(e.message)?'Perbarui Code.gs di Apps Script, lalu deploy versi baru.':e.message;
+async function plStatus(){const p=plDipilih();if(!p.length||PL_SIBUK||p.some(c=>plSibuk(String(c.customer_id))))return;
+  if(p.length===1)return pelStatus(String(p[0].customer_id),pelNon(p[0]));
+  const aktif=p.every(pelNon),sasaran=p.filter(c=>pelNon(c)===aktif),kata=aktif?'Aktifkan':'Nonaktifkan';
+  if(!await konfirmasi(kata+' '+sasaran.length+' customer?\n\n'+plNama(sasaran)))return;
+  let jadi=0;
+  try{for(const c of sasaran){PL_SIBUK='Menyimpan '+(jadi+1)+' dari '+sasaran.length+'...';pilihTampil();
+      await api('webStatusPelanggan',TOKEN,String(c.customer_id),aktif);jadi++;
+      BOOT.customers=(BOOT.customers||[]).map(x=>String(x.customer_id)===String(c.customer_id)?Object.assign({},x,{status:aktif?'AKTIF':'NONAKTIF'}):x)}
+    kabar(jadi+' customer di'+(aktif?'aktifkan':'nonaktifkan')+'.')}
+  catch(e){kabar('Berhenti setelah '+jadi+' customer: '+e.message)}
+  PL_SIBUK='';PL_SEL=new Set();if(store('mj_page')==='customers')listPelanggan()}
+async function plHapus(){const p=plDipilih();if(!p.length||PL_SIBUK||p.some(c=>plSibuk(String(c.customer_id))))return;
+  if(!await konfirmasi('Hapus '+p.length+' customer?\n\n'+plNama(p)+'\n\nCustomer yang sudah punya Surat Jalan, Nota, atau pembayaran tidak akan dihapus.\nPenghapusan tidak dapat dibatalkan.'))return;
+  PL_SIBUK='Menghapus...';pilihTampil();
+  try{const r=await api('webHapusPelanggan',TOKEN,p.map(c=>String(c.customer_id))),hilang=new Set(r.dihapus.map(String));
+    BOOT.customers=(BOOT.customers||[]).filter(x=>!hilang.has(String(x.customer_id)));PL_SEL=new Set();PL_SIBUK='';
+    const t=r.ditolak||[];
+    kabar(r.dihapus.length+' customer dihapus.'+(t.length?' '+t.length+' tidak dihapus karena sudah punya transaksi: '+t.slice(0,5).join(', ')+(t.length>5?', ...':'')+'. Gunakan Nonaktifkan.':''),null,12000);
+    if(store('mj_page')==='customers')listPelanggan()}
+  catch(e){PL_SIBUK='';pilihTampil();kabar('Gagal menghapus: '+plGagal(e),null,12000)}}
 // Nonaktif: tidak muncul di pilihan Surat Jalan baru. Data, Nota, dan piutang tetap ada, dan pembayaran tetap bisa dicatat.
 async function pelStatus(id,aktif){
   const c=PELANGGAN.find(x=>String(x.customer_id)===id);if(!c)return;
@@ -2066,7 +2096,7 @@ async function pelStatus(id,aktif){
     kirim:t=>send('webStatusPelanggan',t,id,aktif)})}
 function plGo(n){PL_PG.page+=n;plSaring(true)}
 function plSize(v){pref('mj_size',v);PL_PG.size=Number(v);PL_PG.page=1;plSaring(true)}
-function plReset(){PL_FLT={};PL_SEL='';PL_PG.page=1;PL_TEKS.forEach(c=>{const e=$('pl_f_'+c);if(e)e.value=''});plSaring()}
+function plReset(){PL_FLT={};PL_SEL=new Set();PL_PG.page=1;PL_TEKS.forEach(c=>{const e=$('pl_f_'+c);if(e)e.value=''});plSaring()}
 function plMuatUlang(){segarkan();listPelanggan()}
 
 restoreSession();
