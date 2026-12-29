@@ -248,7 +248,7 @@ async function suggestNumber(type,inputId,dateId){const el=$(inputId);if(el.valu
     NOMOR[k]=n;if($(dateId)&&$(dateId).value===tgl)isi(n)}catch(e){el.placeholder='Otomatis'}}
 function numberValue(id){const el=$(id);return el.value===el.dataset.auto?'':el.value.trim()}
 function renumberButton(type,id,no){return ` <button class="alt" style="padding:3px 7px;font-size:10px" data-type="${type}" data-id="${esc(id)}" data-no="${esc(no)}" onclick="renumber(this)">Ubah</button>`}
-async function renumber(btn){const d=btn.dataset,no=await tanya('Nomor baru:',d.no);if(no===null||no.trim()===d.no)return;try{btn.disabled=true;await api('webRenumber',TOKEN,d.type,d.id,no);await listPage(d.type==='INVOICE'?'invoices':'deliveries')}catch(e){alert(e.message);btn.disabled=false}}
+async function renumber(btn){const d=btn.dataset,no=await tanya('Nomor baru:',d.no);if(no===null||no.trim()===d.no)return;try{btn.disabled=true;kabar('Menyimpan nomor baru...');await api('webRenumber',TOKEN,d.type,d.id,no);kabar('Nomor baru tersimpan.');await listPage(d.type==='INVOICE'?'invoices':'deliveries')}catch(e){kabar('GAGAL menyimpan nomor: '+e.message,null,10000);alert(e.message);btn.disabled=false}}
 function filterRows(){let q=$('q').value.toLowerCase();document.querySelectorAll('#rows tr').forEach(r=>r.style.display=r.innerText.toLowerCase().includes(q)?'':'none')}
 function masterForm(type){if(type==='customer')return formPelanggan();$('content').innerHTML=`<div class="fp">${header('Tambah Sopir','Isi data sopir baru. Kolom bertanda * wajib diisi.')}
   <div class="panel"><div class="fm-kop"><b>Data sopir</b><span>Nama ini tampil di pilihan sopir pada Surat Jalan</span></div>
@@ -1729,9 +1729,31 @@ function bacaHarga(){return [...document.querySelectorAll('.iv_price')].map(x=>(
 /* Simpan di latar belakang: layar langsung kembali ke daftar. */
 const MENYIMPAN=new Set(),DRAFT={};
 window.addEventListener('beforeunload',e=>{if(MENYIMPAN.size){e.preventDefault();e.returnValue=''}});
-function kabar(teks,aksi,ms){let el=$('kabar');if(!el){el=document.createElement('div');el.id='kabar';el.className='noprint';el.setAttribute('role','status');document.body.appendChild(el)}
-  clearTimeout(el.timer);el.textContent=teks;el.classList.remove('hidden');
+/* Notifikasi: proses = ikon berputar + garis mengisi; berhasil = centang hijau; gagal = merah. */
+(function(){const st=document.createElement('style');st.textContent=`
+#kabar{display:flex;align-items:center;gap:12px;overflow:hidden;min-width:min(300px,calc(100% - 32px));padding:14px 18px}
+#kabar .kb-ikon{flex:none;width:22px;height:22px;box-sizing:border-box;display:grid;place-items:center;border-radius:50%;font-weight:700;font-size:13px}
+#kabar .kb-teks{flex:1;line-height:1.45}#kabar button{flex:none}
+#kabar.k-proses .kb-ikon{border:3px solid #ffffff33;border-top-color:#7fb0ff;animation:kbPutar .8s linear infinite}
+#kabar.k-berhasil .kb-ikon{background:#1f9d6c;animation:kbMuncul .3s ease-out}
+#kabar.k-gagal{background:#8f2733}#kabar.k-gagal .kb-ikon{background:#fff;color:#8f2733}
+#kabar.k-info .kb-ikon{display:none}
+#kabar .kb-garis{position:absolute;left:0;bottom:0;height:4px;width:0}
+#kabar.k-proses .kb-garis{background:#7fb0ff;animation:kbIsi 9s cubic-bezier(.1,.7,.3,1) forwards}
+#kabar.k-berhasil .kb-garis{background:#4fd09a;width:100%;animation:kbTuntas .35s ease-out}
+@keyframes kbPutar{to{transform:rotate(360deg)}}@keyframes kbMuncul{from{transform:scale(.3)}}
+@keyframes kbIsi{from{width:0}to{width:92%}}@keyframes kbTuntas{from{width:60%}}`;document.head.appendChild(st)})();
+const kbJenis=t=>/gagal|^Berhenti|berhenti sebelum/i.test(t)?'gagal':/^(Menyimpan|Menghapus|Membuat backup|Mencoba mengirim)|(Menyimpan|Menghapus)\.\.\./.test(t)?'proses':
+  /tersimpan|terhapus|terkirim|berhasil|selesai\.|dihapus|diaktifkan|dinonaktifkan|ditandai lunas/i.test(t)?'berhasil':'info';
+function kabar(teks,aksi,ms){let el=$('kabar');if(!el){el=document.createElement('div');el.id='kabar';el.setAttribute('role','status');document.body.appendChild(el)}
+  clearTimeout(el.timer);const jenis=kbJenis(teks);
+  // Saat prosesnya masih berjalan (mis. "2 dari 5"), hanya teksnya diganti supaya garis tidak mengulang dari awal.
+  if(jenis==='proses'&&el.classList.contains('k-proses')&&!el.classList.contains('hidden'))el.querySelector('.kb-teks').textContent=teks;
+  else{el.className='noprint k-'+jenis;
+    el.innerHTML='<span class="kb-ikon" aria-hidden="true">'+(jenis==='berhasil'?'✓':jenis==='gagal'?'!':'')+'</span><span class="kb-teks"></span><i class="kb-garis" aria-hidden="true"></i>';
+    el.querySelector('.kb-teks').textContent=teks}
   if(aksi){const b=document.createElement('button');b.textContent='Buka lagi';b.onclick=()=>{el.classList.add('hidden');aksi()};el.appendChild(b)}
+  else if(jenis==='proses')el.timer=setTimeout(()=>el.classList.add('hidden'),120000);
   else if(!MENYIMPAN.size)el.timer=setTimeout(()=>el.classList.add('hidden'),ms||3000)}
 const kunci=(fn,arg)=>JSON.stringify([fn,[TOKEN,arg]]);
 function isiCache(key,v){CACHE.set(key,{t:Date.now(),v,p:Promise.resolve(v)})}
@@ -1782,7 +1804,7 @@ async function setDeliveryActive(btn){const d=btn.dataset,aktif=d.aktif==='1',id
   if(!INVOICE_DELIVERIES.length)$('iv_delivery_list').innerHTML='<div class="empty">Tidak ada Surat Jalan yang belum punya Nota.</div>';
   if(terpilih)updateInvoiceSelection();
  }
- kabar(nama+(aktif?' diaktifkan kembali.':' dinonaktifkan.'));
+ kabar('Menyimpan status '+nama+'...');
  send('webSetDeliveryActive',token,id,aktif).then(()=>{
   MENYIMPAN.delete(id);if(token!==TOKEN)return;
   tandaiLama();siapkanData();kabar(nama+(aktif?' diaktifkan kembali.':' dinonaktifkan.'));
@@ -2066,7 +2088,7 @@ async function plStatus(){const p=plDipilih();if(!p.length||PL_SIBUK||p.some(c=>
   const aktif=p.every(pelNon),sasaran=p.filter(c=>pelNon(c)===aktif),kata=aktif?'Aktifkan':'Nonaktifkan';
   if(!await konfirmasi(kata+' '+sasaran.length+' customer?\n\n'+plNama(sasaran)))return;
   let jadi=0;
-  try{for(const c of sasaran){PL_SIBUK='Menyimpan '+(jadi+1)+' dari '+sasaran.length+'...';pilihTampil();
+  try{for(const c of sasaran){PL_SIBUK='Menyimpan '+(jadi+1)+' dari '+sasaran.length+'...';pilihTampil();kabar(PL_SIBUK);
       await api('webStatusPelanggan',TOKEN,String(c.customer_id),aktif);jadi++;
       BOOT.customers=(BOOT.customers||[]).map(x=>String(x.customer_id)===String(c.customer_id)?Object.assign({},x,{status:aktif?'AKTIF':'NONAKTIF'}):x)}
     kabar(jadi+' customer di'+(aktif?'aktifkan':'nonaktifkan')+'.')}
@@ -2074,7 +2096,7 @@ async function plStatus(){const p=plDipilih();if(!p.length||PL_SIBUK||p.some(c=>
   PL_SIBUK='';PL_SEL=new Set();if(store('mj_page')==='customers')listPelanggan()}
 async function plHapus(){const p=plDipilih();if(!p.length||PL_SIBUK||p.some(c=>plSibuk(String(c.customer_id))))return;
   if(!await konfirmasi('Hapus '+p.length+' customer?\n\n'+plNama(p)+'\n\nCustomer yang sudah punya Surat Jalan, Nota, atau pembayaran tidak akan dihapus.\nPenghapusan tidak dapat dibatalkan.'))return;
-  PL_SIBUK='Menghapus...';pilihTampil();
+  PL_SIBUK='Menghapus...';pilihTampil();kabar('Menghapus '+p.length+' customer... jangan tutup halaman ini.');
   try{const r=await api('webHapusPelanggan',TOKEN,p.map(c=>String(c.customer_id))),hilang=new Set(r.dihapus.map(String));
     BOOT.customers=(BOOT.customers||[]).filter(x=>!hilang.has(String(x.customer_id)));PL_SEL=new Set();PL_SIBUK='';
     const t=r.ditolak||[];

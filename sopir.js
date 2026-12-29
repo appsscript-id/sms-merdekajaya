@@ -56,8 +56,9 @@ function modal(isi,label,aksi){const m=document.createElement('div');m.className
   m.innerHTML=`<div class="box">${isi}<div class="error"></div><div class="btns"><button class="alt">${aksi?'Batal':'Tutup'}</button>${aksi?`<button>${label}</button>`:''}</div></div>`;
   document.body.appendChild(m);const [batal,ok]=m.querySelectorAll('.btns button');batal.onclick=()=>m.remove();
   if(ok)ok.onclick=async()=>{ok.disabled=batal.disabled=true;ok.textContent='Menyimpan...';
-    try{await aksi(m);m.remove();if(buka())halaman()}
-    catch(e){m.querySelector('.error').textContent=/tidak diizinkan: web|belum terpasang/.test(e.message)?'Pasang dulu Sopir.gs di Apps Script, lalu deploy ulang.':e.message;ok.disabled=batal.disabled=false;ok.textContent=label}}}
+    const hapus=label==='Hapus';kabar((hapus?'Menghapus':'Menyimpan')+' data sopir...');
+    try{await aksi(m);kabar('Data sopir '+(hapus?'dihapus.':'tersimpan.'));m.remove();if(buka())halaman()}
+    catch(e){kabar('GAGAL '+(hapus?'menghapus':'menyimpan')+' data sopir.',null,6000);m.querySelector('.error').textContent=/tidak diizinkan: web|belum terpasang/.test(e.message)?'Pasang dulu Sopir.gs di Apps Script, lalu deploy ulang.':e.message;ok.disabled=batal.disabled=false;ok.textContent=label}}}
 
 window.spCari=v=>{Q=v;kartu()};
 window.spSaring=f=>{F=f;gambar()};
