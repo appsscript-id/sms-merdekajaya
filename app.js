@@ -1729,24 +1729,33 @@ function bacaHarga(){return [...document.querySelectorAll('.iv_price')].map(x=>(
 /* Simpan di latar belakang: layar langsung kembali ke daftar. */
 const MENYIMPAN=new Set(),DRAFT={};
 window.addEventListener('beforeunload',e=>{if(MENYIMPAN.size){e.preventDefault();e.returnValue=''}});
-/* Notifikasi: proses = ikon berputar + garis mengisi; berhasil = centang hijau; gagal = merah. */
+/* Notifikasi: proses = ikon berputar + garis mengisi; berhasil = centang biru; gagal = merah. */
 (function(){const st=document.createElement('style');st.textContent=`
 #kabar{display:flex;align-items:center;gap:12px;overflow:hidden;min-width:min(300px,calc(100% - 32px));padding:14px 18px}
 #kabar .kb-ikon{flex:none;width:22px;height:22px;box-sizing:border-box;display:grid;place-items:center;border-radius:50%;font-weight:700;font-size:13px}
 #kabar .kb-teks{flex:1;line-height:1.45}#kabar button{flex:none}
 #kabar.k-proses .kb-ikon{border:3px solid #ffffff33;border-top-color:#7fb0ff;animation:kbPutar .8s linear infinite}
-#kabar.k-berhasil .kb-ikon{background:#1f9d6c;animation:kbMuncul .3s ease-out}
+#kabar.k-berhasil .kb-ikon{background:var(--blue);animation:kbMuncul .3s ease-out}
 #kabar.k-gagal{background:#8f2733}#kabar.k-gagal .kb-ikon{background:#fff;color:#8f2733}
 #kabar.k-info .kb-ikon{display:none}
 #kabar .kb-garis{position:absolute;left:0;bottom:0;height:4px;width:0}
 #kabar.k-proses .kb-garis{background:#7fb0ff;animation:kbIsi 9s cubic-bezier(.1,.7,.3,1) forwards}
-#kabar.k-berhasil .kb-garis{background:#4fd09a;width:100%;animation:kbTuntas .35s ease-out}
+#kabar.k-berhasil .kb-garis{background:#7fb0ff;width:100%;animation:kbTuntas .35s ease-out}
 @keyframes kbPutar{to{transform:rotate(360deg)}}@keyframes kbMuncul{from{transform:scale(.3)}}
 @keyframes kbIsi{from{width:0}to{width:92%}}@keyframes kbTuntas{from{width:60%}}`;document.head.appendChild(st)})();
 const kbJenis=t=>/gagal|^Berhenti|berhenti sebelum/i.test(t)?'gagal':/^(Menyimpan|Menghapus|Membuat backup|Mencoba mengirim)|(Menyimpan|Menghapus)\.\.\./.test(t)?'proses':
   /tersimpan|terhapus|terkirim|berhasil|selesai\.|dihapus|diaktifkan|dinonaktifkan|ditandai lunas/i.test(t)?'berhasil':'info';
+// Kalimat notifikasi dibuat pendek. Pesan gagal tetap menyebut sebabnya.
+function kbRingkas(t,jenis){
+  const hapus=/Menghapus|menghapus|dihapus|terhapus/.test(t);
+  if(jenis==='gagal')return t.replace(/^GAGAL (menyimpan|menghapus)[^:]*:/i,'Gagal $1:');
+  if(jenis==='proses'){const x=t.replace(' jangan tutup halaman ini.','');return x.length<=32?x:hapus?'Menghapus...':'Menyimpan...'}
+  if(jenis!=='berhasil')return t;
+  const m=t.match(/^(\d+) customer dihapus\. (\d+) tidak dihapus/);
+  if(m)return m[1]+' dihapus, '+m[2]+' tidak bisa (ada transaksi).';
+  return t.length<=32?t:hapus?'Berhasil dihapus.':/dinonaktifkan/.test(t)?'Berhasil dinonaktifkan.':/diaktifkan/.test(t)?'Berhasil diaktifkan.':'Berhasil disimpan.'}
 function kabar(teks,aksi,ms){let el=$('kabar');if(!el){el=document.createElement('div');el.id='kabar';el.setAttribute('role','status');document.body.appendChild(el)}
-  clearTimeout(el.timer);const jenis=kbJenis(teks);
+  clearTimeout(el.timer);const jenis=kbJenis(teks);teks=kbRingkas(teks,jenis);
   // Saat prosesnya masih berjalan (mis. "2 dari 5"), hanya teksnya diganti supaya garis tidak mengulang dari awal.
   if(jenis==='proses'&&el.classList.contains('k-proses')&&!el.classList.contains('hidden'))el.querySelector('.kb-teks').textContent=teks;
   else{el.className='noprint k-'+jenis;
