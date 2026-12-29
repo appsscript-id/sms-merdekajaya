@@ -490,7 +490,12 @@ html:has(#loginScreen:not(.hidden)),body:has(#loginScreen:not(.hidden)){overflow
 .lb-tombol{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
 
 /* ===== HP: login di tengah atas-bawah; saat keyboard muncul kepala halaman diringkas ===== */
-@media (max-width:760px){.login.dk:not(.hidden) .dk-kanan{align-items:center}
+@media (max-width:760px){.login.dk:not(.hidden){height:100vh;height:100dvh;min-height:0;overflow-y:auto}
+/* Sisa ruang dibagi 1 di atas : 2 di bawah, supaya kotak tidak terlalu turun. */
+.login.dk:not(.hidden) .dk-kanan{flex-direction:column;justify-content:flex-start;align-items:center;padding:12px 24px}
+.dk-kanan::before{content:'';flex:1 0 0}.dk-kanan::after{content:'';flex:2 0 0}
+.dk-kanan .dk-form{flex:none;gap:13px}.dk-form h1{font-size:24px;margin-bottom:2px}
+.login.dk .dk-kiri{padding:18px 24px;gap:14px}
 html.kb .login.dk:not(.hidden) .dk-kiri{padding:12px 24px}
 html.kb .dk-kiri>div:not(.dk-merek){display:none}
 html.kb .dk-logo{width:40px;height:40px;font-size:16px}
