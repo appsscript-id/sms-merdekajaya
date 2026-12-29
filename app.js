@@ -1552,8 +1552,8 @@ async function listDocs(page){const cfg=DOCS[page];$('content').innerHTML='<div 
 try{const rows=dSort(await api('webList',TOKEN,SHEETS[page]));DOC_TG={tga:'',tgz:''};DOCSTATE[page]={rows,f:{col:{},noKey:cfg.no},page:1,size:Number(pref('mj_size'))||25};
 if(page==='deliveries')muatSJ(rows);
 const tgTh='<th class="cf-tg"><div class="rg"><textarea class="cf-in" id="f_tg" rows="2" readonly placeholder="Semua tanggal" aria-label="Filter Tanggal" onclick="rgBuka()"></textarea><button type="button" class="rg-x" id="f_tgx" title="Hapus filter tanggal" aria-label="Hapus filter tanggal" onclick="rgHapus()">×</button></div></th>';
-$('content').innerHTML=header(cfg.title,'<span id="dCount"></span>',cfg.add)+`<div class="panel dl">
-<div id="sj_kartu" class="sj-kartu"></div><div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="segarkan();listDocs('${page}')">${IKON_MUAT}</button>${aksiNota(page)}<button class="alt" id="bb_reset" title="Hapus semua filter" onclick="dReset('${page}')">Reset</button></div>
+$('content').innerHTML=header(cfg.title,'<span id="dCount"></span>',cfg.add)+`<div id="sj_kartu" class="kps by-kpi"></div><div class="panel dl">
+<div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="segarkan();listDocs('${page}')">${IKON_MUAT}</button>${aksiNota(page)}<button class="alt" id="bb_reset" title="Hapus semua filter" onclick="dReset('${page}')">Reset</button></div>
 <div class="tablewrap"><table class="dl-table dl-inv${page==='deliveries'?' dl-srt':''}">${page==='invoices'?'<colgroup><col style="width:42px"><col style="width:98px"><col style="width:98px"><col style="width:104px"><col><col style="width:124px"><col style="width:132px"><col style="width:132px"><col style="width:88px"></colgroup>':'<colgroup><col style="width:42px"><col style="width:116px"><col style="width:112px"><col><col style="width:110px"><col style="width:130px"><col style="width:120px"><col style="width:112px"></colgroup>'}<thead><tr><th class="ck"></th>${cfg.labels.map(l=>`<th>${l}</th>`).join('')}</tr>
 <tr class="cf"><th class="ck"><input type="checkbox" id="nt_all" aria-label="Pilih semua baris di halaman ini" onchange="notaSemua(this.checked)"></th>${cfg.cols.map((k,i)=>k==='tanggal'?tgTh:k==='subtotal'?'<th></th>':`<th><input class="cf-in" id="df_${k}" placeholder="Filter" autocomplete="off" aria-label="Filter ${cfg.labels[i]}" oninput="dChange('${page}')"></th>`).join('')}</tr></thead><tbody id="dRows"></tbody></table></div>
 <div class="dl-pager" id="dPager"></div></div>`;rgTampil();dChange(page);
@@ -1600,9 +1600,14 @@ function notaTombol(){const c=$('nt_cetak');if(!c)return;const e=$('nt_edit'),h=
 function kartuSJ(){const k=$('sj_kartu');if(!k)return;
   const rows=(DOCSTATE.deliveries&&DOCSTATE.deliveries.rows)||[],bln=dISO(new Date()).slice(0,7),st=r=>String(r.status||'').toUpperCase().trim();
   const n=f=>rows.filter(f).length,f=x=>x.toLocaleString('id-ID');
-  k.innerHTML=[['Total Surat Jalan',f(rows.length),'tercatat'],['Bulan Ini',f(n(r=>dDate(r).slice(0,7)===bln)),'bertanggal bulan ini'],['Draft',f(n(r=>st(r)==='DRAFT')),'belum diinvoice'],['Sudah Diinvoice',f(n(r=>st(r)==='INVOICED')),'sudah masuk Nota']]
+  k.innerHTML=[['Total Surat Jalan',f(rows.length),'tercatat','truk',1],['Bulan Ini',f(n(r=>dDate(r).slice(0,7)===bln)),'bertanggal bulan ini','kalender'],['Draft',f(n(r=>st(r)==='DRAFT')),'belum diinvoice','draf'],['Sudah Diinvoice',f(n(r=>st(r)==='INVOICED')),'sudah masuk Nota','cek']]
   .map(kartuHtml).join('')}
-const kartuHtml=x=>`<div><small>${x[0]}</small><b>${x[1]}</b><span>${x[2]}</span></div>`;
+const IKON_KARTU={truk:'<path d="M2 6h11v10H2zM13 10h4l4 3v3h-8"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+  kalender:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  draf:'<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',cek:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  nota:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',uang:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>'};
+// [judul, angka, keterangan, ikon, kartu utama]
+const kartuHtml=x=>`<div class="kps-k${x[4]?' kps-total':''}"><div class="kps-i"><svg viewBox="0 0 24 24" aria-hidden="true">${IKON_KARTU[x[3]]}</svg></div><div class="kps-t"><small>${x[0]}</small><strong>${x[1]}</strong><span>${x[2]}</span></div></div>`;
 function kartuNota(){const k=$('sj_kartu');if(!k)return;
   const rows=(DOCSTATE.invoices&&DOCSTATE.invoices.rows)||[],bln=dISO(new Date()).slice(0,7),R=CACHE.get(kunci('webInvoiceHarga',{invoice_id:'#'}))?.v,f=x=>x.toLocaleString('id-ID');
   // Dibulatkan per Nota (sama dengan Dashboard), baru dijumlahkan.
@@ -1610,7 +1615,7 @@ function kartuNota(){const k=$('sj_kartu');if(!k)return;
   const ini=rows.filter(r=>dDate(r).slice(0,7)===bln);
   // Hitungannya sama dengan daftar di form Buat Nota.
   const sj=CACHE.get(kunci('webList',SHEETS.deliveries))?.v,ditagih=CACHE.get(kunci('webInvoiceHarga',{invoice_id:'+'}))?.v;
-  k.innerHTML=[['Total Invoice / Nota',f(rows.length),'tercatat'],['Jumlah Nota Bulan Ini',f(ini.length),'bertanggal bulan ini'],['Nilai Bulan Ini',rp(ini),''],['Surat Jalan Belum Dinotakan',sj&&ditagih?f(susunSJ(sj,ditagih).length):'…','siap dibuatkan Nota']]
+  k.innerHTML=[['Total Invoice / Nota',f(rows.length),'tercatat','nota'],['Jumlah Nota Bulan Ini',f(ini.length),'bertanggal bulan ini','kalender'],['Nilai Bulan Ini',rp(ini),'jumlah Nota bulan ini','uang',1],['Surat Jalan Belum Dinotakan',sj&&ditagih?f(susunSJ(sj,ditagih).length):'…','siap dibuatkan Nota','truk']]
   .map(kartuHtml).join('')}
 function notaPilih(id,on){on?NOTA_PILIH.add(id):NOTA_PILIH.delete(id);notaTombol()}
 function notaSemua(on){document.querySelectorAll('#dRows .nt-ck').forEach(x=>{x.checked=on;on?NOTA_PILIH.add(x.dataset.id):NOTA_PILIH.delete(x.dataset.id)});notaTombol()}
