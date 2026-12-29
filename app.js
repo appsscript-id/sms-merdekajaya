@@ -1976,7 +1976,9 @@ html body #content table:has(#pl_rows) thead tr:not(.cf) th{height:44px;padding-
 #pl_rows .pl-nol{color:var(--muted)}#pl_rows .pl-sisa{font-weight:700;color:var(--red)}
 #pl_rows tr:hover td{background:#f6f9ff}</style>`+
     header('Data Customer','<span id="pl_info"></span>',`<button onclick="masterForm('customer')">+ Tambah Customer</button>`)+
-    `<div class="metrics"><div class="metric"><small>Customer aktif</small><strong id="pl_total"></strong></div><div class="metric"><small>Nonaktif</small><strong id="pl_non"></strong></div></div>
+    `<div class="kps"><div class="kps-k kps-total"><div class="kps-i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 8M18 15c2.5.8 4 3 4 6"/></svg></div><div class="kps-t"><small>Total customer</small><strong id="pl_semua"></strong><span>Semua data di daftar</span></div></div>
+    <div class="kps-k"><div class="kps-i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 11l2 2 4-4"/></svg></div><div class="kps-t"><small>Customer aktif</small><strong id="pl_total"></strong><span>Bisa dipilih di Surat Jalan</span></div></div>
+    <div class="kps-k"><div class="kps-i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 9l5 5M22 9l-5 5"/></svg></div><div class="kps-t"><small>Nonaktif</small><strong id="pl_non"></strong><span>Tidak muncul di Surat Jalan baru</span></div></div></div>
     <div class="panel"><div class="toolbar byr-bar"><button class="alt" id="bb_muat" title="Muat ulang data" aria-label="Muat ulang data" onclick="plMuatUlang()">${IKON_MUAT}</button><button class="alt" id="pl_edit" onclick="plEdit()" disabled>Edit</button><button class="danger" id="pl_stat" onclick="plStatus()" disabled>Nonaktifkan</button><button class="alt" id="bb_reset" title="Hapus semua filter dan pilihan baris" onclick="plReset()">Reset</button><span class="muted" id="bb_info"></span><span class="kp-kanan"><span class="muted" id="bb_hit"></span></span></div>
     <div class="tablewrap"><table><thead><tr><th>Nama</th><th>NPWP</th><th>Alamat</th><th>Kelurahan</th><th>Kecamatan</th><th>Kota</th><th>Provinsi</th><th>Kode Pos</th><th>Kontak</th><th>Status</th></tr>
     <tr class="cf">${f('nama','Nama')}${f('npwp','NPWP')}${f('alamat','Alamat')}${f('kelurahan','Kelurahan')}${f('kecamatan','Kecamatan')}${f('kota','Kota')}${f('provinsi','Provinsi')}${f('kodepos','Kode Pos')}${f('kontak','Kontak')}<th><select class="cf-in" id="pl_f_status" aria-label="Filter Status" onchange="plSaring()"></select></th></tr></thead><tbody id="pl_rows"></tbody></table></div>
@@ -1992,6 +1994,7 @@ function plIsi(rows){PELANGGAN=[...rows].map(r=>Object.assign(r,pelWil(r),{konta
   const st=$('pl_f_status');if(st){const pilih=PL_FLT.status||'',nilai=[...new Set(PELANGGAN.map(r=>String(r.status||'').trim()).filter(Boolean))].sort();
     st.innerHTML='<option value="">Semua</option>'+nilai.map(v=>`<option${v===pilih?' selected':''}>${esc(v)}</option>`).join('')}
   const aktif=PELANGGAN.filter(r=>!pelNon(r));
+  $('pl_semua').textContent=PELANGGAN.length.toLocaleString('id-ID');
   $('pl_total').textContent=aktif.length.toLocaleString('id-ID');
   $('pl_non').textContent=(PELANGGAN.length-aktif.length).toLocaleString('id-ID');
   plSaring(true);plLebar()}
