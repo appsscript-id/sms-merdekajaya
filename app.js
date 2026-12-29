@@ -2176,3 +2176,8 @@ async function simpanPdf(){
     clearTimeout(jeda);if(buka)jeda=setTimeout(geser,120)}
   vv.addEventListener('resize',atur);
   document.addEventListener('focusin',e=>{if(isian(e.target)){clearTimeout(jeda);jeda=setTimeout(geser,300)}})})();
+
+/* HP: sidebar terbuka ditutup lagi bila menyentuh di luarnya. Sentuhan itu tidak ikut menekan tombol di belakangnya. */
+document.addEventListener('click',e=>{const s=document.getElementById('sidebar');
+  if(!s||!s.classList.contains('open')||s.contains(e.target)||e.target.closest('.mobilemenu'))return;
+  s.classList.remove('open');e.preventDefault();e.stopPropagation()},true);
