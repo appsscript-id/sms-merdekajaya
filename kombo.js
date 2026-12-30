@@ -71,7 +71,7 @@ function gambar(){
   var cari=norm(q.value).toLowerCase(),semua=sumber(aktif);
   var cocok=semua.filter(function(t){return !cari||t.toLowerCase().indexOf(cari)>=0});
   var tampil=cocok.slice(0,200),html='';
-  if(norm(aktif.value)&&aktif.id!=='p_cust_cari')html+='<div class="kb-opt semua" data-v="">(Semua)</div>';
+  if(norm(aktif.value)&&aktif.id!=='p_cust_cari'&&aktif.id!=='d_cust_cari')html+='<div class="kb-opt semua" data-v="">(Semua)</div>';
   html+=tampil.map(function(t){return '<div class="kb-opt" role="option" title="'+esc(t)+'" data-v="'+esc(t)+'">'+esc(t)+'</div>'}).join('');
   if(!tampil.length)html+='<div class="kb-kosong">'+(semua.length?'Tidak ada yang cocok':'Belum ada data')+'</div>';
   if(cocok.length>tampil.length)html+='<div class="kb-kosong">Ketik untuk mempersempit ('+cocok.length+' data)</div>';
@@ -88,12 +88,17 @@ function hitungLebar(){
 }
 function letak(){
   var r=aktif.getBoundingClientRect(),kiri=Math.max(4,Math.min(r.left,window.innerWidth-lebar-4));
+  if(aktif.id==='d_cust_cari')lebar=Math.min(r.width,window.innerWidth-8),kiri=Math.max(4,Math.min(r.left,window.innerWidth-lebar-4));
   panel.style.width=lebar+'px';panel.style.left=kiri+'px';
   var tinggi=Math.min(330,panel.offsetHeight||330);
   if(window.innerHeight-r.bottom<tinggi+8&&r.top>tinggi+8){panel.style.top='';panel.style.bottom=(window.innerHeight-r.top+4)+'px'}
   else{panel.style.bottom='';panel.style.top=(r.bottom+4)+'px'}
 }
+var hp=window.matchMedia('(pointer:coarse)').matches,lebarLayar=window.innerWidth;
 function buka(inp){
+  // Di HP kotak dinaikkan dulu, supaya daftar pilihan tidak tertutup keyboard.
+  if(hp&&inp.id==='d_cust_cari')window.scrollBy(0,inp.getBoundingClientRect().top-90);
+  lebarLayar=window.innerWidth;
   buatPanel();aktif=inp;q.value='';gambar();
   panel.hidden=false;hitungLebar();letak();inp.classList.add('kb-buka');
   q.focus({preventScroll:true});
@@ -141,8 +146,9 @@ function pindai(akar){
 document.addEventListener('mousedown',function(e){
   if(aktif&&panel&&!panel.contains(e.target)&&e.target!==aktif)tutup();
 },true);
-window.addEventListener('scroll',function(e){if(aktif&&panel&&!panel.contains(e.target))tutup()},true);
-window.addEventListener('resize',tutup);
+/* Di HP, munculnya keyboard menggeser dan mengecilkan layar: panel dipindah mengikuti, bukan ditutup. */
+window.addEventListener('scroll',function(e){if(!aktif||!panel||panel.contains(e.target))return;if(hp&&document.activeElement===q)letak();else tutup()},true);
+window.addEventListener('resize',function(){if(aktif&&hp&&window.innerWidth===lebarLayar)letak();else tutup()});
 function mulai(){
   pindai(document.body);
   var tunggu=false;
