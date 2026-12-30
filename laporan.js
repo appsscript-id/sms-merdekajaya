@@ -4,7 +4,7 @@ const css=document.createElement('style');css.textContent=`
 .lp-tab button{font-size:14px;padding:8px 18px}
 .lf{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;max-width:210mm;margin:0 auto 14px;box-shadow:0 4px 14px #1729430a}
 .lf label{flex:1 1 130px;display:grid;gap:4px;font-size:13px;font-weight:bold;color:#526176}.lf input,.lf select,.lf .ddshow{height:42px;font-size:14px;font-weight:normal;color:var(--ink);opacity:1}
-.lf-aksi{display:flex;gap:8px;margin-left:auto}
+.lf-aksi{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
 .lp-awas{max-width:210mm;margin:0 auto 14px;background:#fff4d6;color:#8a6100;border-radius:10px;padding:11px 14px}
 .lp-kartu{max-width:210mm;margin:0 auto 14px}
 .lp-kartu{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
@@ -287,7 +287,7 @@ reports=()=>{
     <label style="flex-basis:220px">Customer<input class="cf-in" id="r_cust_cari" data-sel="r_customer" type="text" autocomplete="off" aria-label="Customer"><select id="r_customer" hidden><option value="">Semua Customer</option>${(BOOT.customers||[]).map(c=>`<option value="${esc(c.customer_id)}">${esc(c.nama)}</option>`).join('')}</select></label>
     <label id="r_statusbox" style="flex-basis:160px">Status<select id="r_status"></select></label>
     <label style="flex-basis:200px">Cari<input id="r_cari" type="search" placeholder="Nota / customer / sopir..." autocomplete="off"></label>
-    <div class="lf-aksi"><button class="alt" id="r_reset" title="Kembalikan semua filter tab ini ke awal">↺ Reset</button><button class="alt" id="r_cetak">🖨 Cetak</button><button id="r_pdf">⬇ Simpan PDF</button></div></div><div id="reportResult"></div>`;
+    <div class="lf-aksi"><button class="alt" id="r_reset" title="Kembalikan semua filter tab ini ke awal">↺ Reset</button><button class="alt" id="r_cetak">🖨 Cetak</button><button class="alt" id="r_excel">📗 Excel</button><button id="r_pdf">⬇ Simpan PDF</button></div></div><div id="reportResult"></div>`;
   const atur=()=>{const p=$('r_periode').value;if(!p)return;const t=new Date(),y=t.getFullYear(),m=t.getMonth();
     $('r_start').value={ini:dISO(new Date(y,m,1)),lalu:dISO(new Date(y,m-1,1)),tahun:y+'-01-01',semua:''}[p];
     $('r_end').value={ini:dISO(t),lalu:dISO(new Date(y,m,0)),tahun:dISO(t),semua:''}[p]};
@@ -315,7 +315,7 @@ reports=()=>{
     SORT[k]={i,arah:u&&u.i===i?-u.arah:1};renderReports(REPORT_DATA)};
   $('r_reset').onclick=()=>{$('r_cari').value='';$('r_customer').value='';$('r_cust_cari').value='';$('r_status').value='';delete PER[JENIS];TAMPIL[JENIS]=TAMPIL0[JENIS];
     Object.keys(SORT).forEach(k=>{if(k.startsWith(JENIS+'_'))delete SORT[k]});pilih(JENIS)};
-  $('r_cetak').onclick=cetakLap;$('r_pdf').onclick=simpanPdf;
+  $('r_cetak').onclick=cetakLap;$('r_excel').onclick=simpanExcel;$('r_pdf').onclick=simpanPdf;
   api('webPengaturan',TOKEN,'getCompany').then(c=>{CO=c||{};if($('lp_kertas'))renderReports(REPORT_DATA)}).catch(()=>{});
   pilih(JENIS,true);
 };
@@ -347,6 +347,49 @@ async function simpanPdf(){if(!$('lp_kertas'))return kabar('Laporan belum siap.'
     const hal=pdf.getNumberOfPages();for(let i=1;i<=hal;i++){pdf.setPage(i);pdf.setFontSize(8);pdf.text(`Dicetak ${pTgl(dISO(new Date()))} · Halaman ${i} dari ${hal}`,198,291,{align:'right'})}
     pdf.save(`${L.judul.replace(/ /g,'_')}_${dISO(new Date())}.pdf`);
   }catch(e){kabar('Gagal membuat PDF: '+e.message,null,8000)}
+  tombol.disabled=false;
+}
+
+/* Isi tabel berupa teks ("1.250.000", "12,5%", "30/12/2026"); di Excel dijadikan angka dan tanggal asli supaya bisa dihitung. */
+const FMT_UANG='#,##0;-#,##0;"-"';
+function selExcel(v,angka,judul){
+  const t=String(v===undefined||v===null?'':v).trim(),uang=FMT_UANG;
+  if(typeof v==='number')return {v,f:uang};
+  if(angka&&t==='-')return {v:0,f:uang};
+  if(/^-?\d{1,3}(\.\d{3})*$/.test(t)&&(angka||!/^No\.|Referensi|PO/.test(judul)))return {v:Number(t.replace(/\./g,'')),f:uang};
+  if(/^No\. (Nota|SJ)$/.test(judul)&&/^[1-9]\d{0,14}$/.test(t))return {v:Number(t),f:'0'};
+  let m=/^([+-]?\d+(?:,\d+)?)\s?%$/.exec(t);if(m)return {v:Number(m[1].replace(',','.'))/100,f:m[1].includes(',')?'0.0%':'0%'};
+  m=/^(\d{2})[\/-](\d{2})[\/-](\d{4})$/.exec(t);if(m)return {v:new Date(Date.UTC(+m[3],m[2]-1,+m[1])),f:'dd/mm/yyyy'};
+  return {v:t};
+}
+async function simpanExcel(){if(!$('lp_kertas'))return kabar('Laporan belum siap.');
+  const L=LAP,tombol=$('r_excel');tombol.disabled=true;
+  try{
+    if(!window.ExcelJS)await muat('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js').catch(()=>{throw new Error('Periksa internet.')});
+    const wb=new window.ExcelJS.Workbook(),ws=wb.addWorksheet('Laporan'),b=L.isi[0],kol=b.kol.length;
+    const garis={style:'thin',color:{argb:'FF8C96A8'}},kotak={top:garis,left:garis,bottom:garis,right:garis};
+    const judul=(teks,ukuran,tebal)=>{const r=ws.addRow([teks]);ws.mergeCells(r.number,1,r.number,kol);r.getCell(1).font={bold:tebal,size:ukuran};r.getCell(1).alignment={horizontal:'center',wrapText:true};return r};
+    judul(CO.nama||'CV. MERDEKA JAYA',14,true);judul(L.judul,12,true);judul(L.periode,10,false).height=28;ws.addRow([]);
+    const lebar=b.kol.map(t=>Math.max(5,String(t).length+2));
+    const tulis=(isi,jenis)=>{const r=ws.addRow([]);isi.forEach((v,i)=>{const c=r.getCell(i+1),angka=b.angka.includes(i);
+      const x=jenis==='kepala'?{v:String(v)}:selExcel(v,angka,String(b.kol[i]));c.value=x.v;if(x.f)c.numFmt=x.f;c.border=kotak;
+      c.alignment={vertical:'middle',horizontal:jenis==='kepala'||b.besar||(b.tengah||[]).includes(i)?'center':angka?'right':'left'};
+      if(jenis==='kepala'){c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF2858C7'}}}
+      if(jenis==='total'){c.font={bold:true};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE9F0FD'}}}
+      const panjang=x.f===FMT_UANG?Math.round(x.v).toLocaleString('id-ID').length:x.v instanceof Date?10:String(x.v).length;
+      lebar[i]=Math.min(45,Math.max(lebar[i],panjang+2))});return r};
+    const kepala=tulis(b.kol,'kepala');
+    b.baris.forEach(x=>tulis(x,'isi'));
+    if(!b.baris.length)judul('Tidak ada data.',10,false);
+    else if(b.kaki){const r=tulis(b.kaki,'total'),g=lebarJumlah(b.kaki);
+      if(g){r.getCell(1).value='TOTAL';r.getCell(1).alignment={horizontal:'center'};if(g>1)ws.mergeCells(r.number,1,r.number,g)}}
+    lebar.forEach((w,i)=>{ws.getColumn(i+1).width=w});
+    ws.views=[{state:'frozen',ySplit:kepala.number}];
+    ws.pageSetup={paperSize:9,orientation:kol>7?'landscape':'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:kepala.number+':'+kepala.number,margins:{left:.4,right:.4,top:.5,bottom:.5,header:.2,footer:.2}};
+    const u=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    const a=document.createElement('a');a.href=u;a.download=`${L.judul.replace(/ /g,'_')}_${dISO(new Date())}.xlsx`;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),60000);
+  }catch(e){kabar('Gagal membuat Excel: '+e.message,null,8000)}
   tombol.disabled=false;
 }
 })();
