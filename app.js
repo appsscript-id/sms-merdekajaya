@@ -146,7 +146,9 @@ document.addEventListener('input',e=>{const el=e.target;if(!el.matches||!el.matc
   let i=0,n=0;while(i<el.value.length&&n<posisi){if(el.value[i]!=='.')n++;i++}el.setSelectionRange(i,i)},true);
 function money(v){return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(v||0))}
 /* ===== Sesi: tetap masuk saat halaman di-refresh ===== */
-function store(k,v){try{if(v===undefined)return sessionStorage.getItem(k);v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}return null}
+// Di HP, login diingat walau aplikasi ditutup (sampai tombol Keluar ditekan atau sesi server habis). Di komputer tidak berubah.
+const diHp=(()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){return false}})();
+function store(k,v){try{const s=diHp&&(k==='mj_token'||k==='mj_page')?localStorage:sessionStorage;if(v===undefined)return s.getItem(k);v===null?s.removeItem(k):s.setItem(k,v)}catch(e){}return null}
 function pref(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null}
 async function enterApp(page){BOOT=await api('webBootstrap',TOKEN);USER=BOOT.user||USER;document.documentElement.classList.remove('memulihkan');$('loginScreen').classList.add('hidden');$('appScreen').classList.remove('hidden');$('userLabel').textContent=(USER.nama||USER.username)+' · '+USER.role;$('sideUser').textContent=(USER.nama||USER.username)+' · '+USER.role;if(!TITLES[page])page='dashboard';await go(page,document.querySelector('.nav button[data-page="'+page+'"]'));siapkanData()}
 function showLogin(msg){SJ_ITEM={};document.documentElement.classList.remove('memulihkan');segarkan();piutangKosongkan();TOKEN='';USER=null;BOOT=null;store('mj_token',null);store('mj_page',null);closePrint();$('appScreen').classList.add('hidden');$('loginScreen').classList.remove('hidden');$('password').value='';$('loginError').textContent=msg||''}
@@ -2181,3 +2183,24 @@ async function simpanPdf(){
 document.addEventListener('click',e=>{const s=document.getElementById('sidebar');
   if(!s||!s.classList.contains('open')||s.contains(e.target)||e.target.closest('.mobilemenu'))return;
   s.classList.remove('open');e.preventDefault();e.stopPropagation()},true);
+
+/* HP: tombol kembali bawaan mundur satu langkah di dalam aplikasi, tidak langsung menutupnya. */
+(function(){if(!diHp)return;let tunggu=0;
+  const jaga=()=>{if(TOKEN&&!(history.state&&history.state.mj))history.pushState({mj:1},'')};
+  const tampak=el=>!!el&&el.getClientRects().length>0;
+  // Menutup/mundur satu lapis. Hasilnya false bila sudah di Dashboard dan tidak ada yang perlu ditutup.
+  function mundur(){
+    const d=[...document.querySelectorAll('.mjdlg')].pop();if(d){d.querySelector('.btns button').click();return true}
+    const s=$('sidebar');if(s.classList.contains('open')){s.classList.remove('open');return true}
+    if(!$('printOverlay').classList.contains('hidden')){closePrint();return true}
+    if($('rg_pop')){rgTutup();return true}
+    const b=[...$('content').querySelectorAll('button')].find(x=>x.id!=='im_batal'&&/^(← )?(Batal|Kembali)$/.test(x.textContent.trim())&&tampak(x));
+    if(b){b.click();return true}
+    if(store('mj_page')!=='dashboard'){go('dashboard',dbNav('dashboard'));return true}
+    return false}
+  addEventListener('popstate',()=>{if(!TOKEN)return;
+    if(mundur())return jaga();
+    kabar('Tekan sekali lagi untuk keluar.',null,2500);clearTimeout(tunggu);tunggu=setTimeout(jaga,2500)});
+  // Browser HP hanya menghitung riwayat yang dibuat setelah layar disentuh.
+  addEventListener('click',()=>{clearTimeout(tunggu);setTimeout(jaga,0)},true);
+  addEventListener('touchend',()=>setTimeout(jaga,0),{passive:true,capture:true})})();

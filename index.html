@@ -25,7 +25,7 @@
 .nav button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px}
 .nav button svg{flex:0 0 18px;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 </style>
-<script>try{if(sessionStorage.getItem('mj_token'))document.documentElement.classList.add('memulihkan')}catch(e){}</script></head>
+<script>try{if((matchMedia('(pointer:coarse)').matches?localStorage:sessionStorage).getItem('mj_token'))document.documentElement.classList.add('memulihkan')}catch(e){}</script></head>
 <body>
 <div id="muat" role="status" aria-label="Memuat"><div class="plat"><svg viewBox="0 0 80 80" aria-hidden="true"><defs><linearGradient id="ldg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7aa5f7"/><stop offset="1" stop-color="#2858c7"/></linearGradient></defs><circle class="trk" cx="40" cy="40" r="30"/><circle class="busur" cx="40" cy="40" r="30"/></svg></div><div class="pb" aria-hidden="true"><i id="muatBar"></i></div><div class="pt" id="muatPct">Memuat... 0%</div></div>
 <script>
@@ -65,4 +65,4 @@ new MutationObserver(function(_,o){if(done||h.classList.contains("memulihkan"))r
 <main class="main"><header class="top"><div style="display:flex;gap:9px;align-items:center"><button class="alt mobilemenu" onclick="$('sidebar').classList.toggle('open')">☰</button><b id="title">Dashboard</b></div><div><span id="userLabel" class="muted"></span> &nbsp; <button class="alt" onclick="logout()">Keluar</button></div></header><div id="content" class="content"></div></main>
 </section>
 <div id="printOverlay" class="hidden"><div class="ptool noprint"><button onclick="window.print()">Cetak</button><button id="pdfBtn" class="alt" onclick="simpanPdf()">Simpan PDF</button><button class="alt" onclick="closePrint()">Tutup</button></div><div id="printBody"></div></div>
-<script src="app.js?v=204"></script><script src="cepat.js?v=3"></script><script src="antre.js?v=2"></script><script src="offline.js?v=1"></script><script src="loading.js?v=1"></script><script src="bayar.js?v=8"></script><script src="impor.js?v=15"></script><script src="sopir.js?v=3"></script><script src="laporan.js?v=29"></script><script src="kombo.js?v=10"></script><script src="latar.js?v=1"></script></body></html>
+<script src="app.js?v=205"></script><script src="cepat.js?v=3"></script><script src="antre.js?v=2"></script><script src="offline.js?v=1"></script><script src="loading.js?v=1"></script><script src="bayar.js?v=8"></script><script src="impor.js?v=15"></script><script src="sopir.js?v=3"></script><script src="laporan.js?v=29"></script><script src="kombo.js?v=10"></script><script src="latar.js?v=1"></script></body></html>
