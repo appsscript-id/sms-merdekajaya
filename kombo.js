@@ -71,7 +71,7 @@ function gambar(){
   var cari=norm(q.value).toLowerCase(),semua=sumber(aktif);
   var cocok=semua.filter(function(t){return !cari||t.toLowerCase().indexOf(cari)>=0});
   var tampil=cocok.slice(0,200),html='';
-  if(norm(aktif.value)&&aktif.id!=='p_cust_cari'&&aktif.id!=='d_cust_cari')html+='<div class="kb-opt semua" data-v="">(Semua)</div>';
+  if(!cari&&norm(aktif.value)&&aktif.id!=='p_cust_cari'&&aktif.id!=='d_cust_cari')html+='<div class="kb-opt semua" data-v="">(Semua)</div>';
   html+=tampil.map(function(t){return '<div class="kb-opt" role="option" title="'+esc(t)+'" data-v="'+esc(t)+'">'+esc(t)+'</div>'}).join('');
   if(!tampil.length)html+='<div class="kb-kosong">'+(semua.length?'Tidak ada yang cocok':'Belum ada data')+'</div>';
   if(cocok.length>tampil.length)html+='<div class="kb-kosong">Ketik untuk mempersempit ('+cocok.length+' data)</div>';
