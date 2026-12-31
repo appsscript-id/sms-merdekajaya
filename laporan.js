@@ -23,7 +23,7 @@ const css=document.createElement('style');css.textContent=`
 .lp th,.lp td,.lp tr:last-child td{border:1px solid #555;padding:4px 5px;font-size:10px;background:#fff;color:#000}
 .lp table.sm th,.lp table.sm td{font-size:8.5px;padding:3px 3px}
 .lp th{font-weight:bold;text-align:center}.lp .r{text-align:right;white-space:nowrap}.lp td.c{text-align:center}
-@media screen{.lp th[data-k]{cursor:pointer;user-select:none}.lp th[data-k]:hover{background:#eef3fc}.lp th[data-arah]::after{content:' ▲'}.lp th[data-arah="-1"]::after{content:' ▼'}}.lp tr.jml td{font-weight:bold;border-top:2px solid #000}
+@media screen{.lp th[data-k]{cursor:pointer;user-select:none}.lp th[data-k]:hover{background:#eef3fc}.lp th[data-k]::after{content:' ⇅';font-size:14px;line-height:1;opacity:.5}.lp th[data-arah]::after{content:' ▲';font-size:12px;opacity:1}.lp th[data-arah="-1"]::after{content:' ▼'}}.lp tr.jml td{font-weight:bold;border-top:2px solid #000}
 .lp h3{font-size:11px;margin:14px 0 5px}
 .lp table.rk tbody td{text-align:center;font-weight:bold;font-size:20px;padding:7px 5px}
 #printBody:has(>.lp){background:none;box-shadow:none;padding:0;max-width:none}
