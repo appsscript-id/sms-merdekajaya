@@ -1794,8 +1794,19 @@ function kbRingkas(t,jenis){
   const m=t.match(/^(\d+) customer dihapus\. (\d+) tidak dihapus/);
   if(m)return m[1]+' dihapus, '+m[2]+' tidak bisa (ada transaksi).';
   return t.length<=32?t:hapus?'Berhasil dihapus.':/dinonaktifkan/.test(t)?'Berhasil dinonaktifkan.':/diaktifkan/.test(t)?'Berhasil diaktifkan.':'Berhasil disimpan.'}
+// Bunyi setelah simpan/hapus: dibuat langsung oleh browser, tanpa file suara.
+let KB_AUDIO=null,KB_BUNYI_T=0;
+// Browser hanya mengizinkan suara setelah pengguna pernah mengklik atau mengetik.
+function kbSiapSuara(){try{KB_AUDIO=KB_AUDIO||new (window.AudioContext||window.webkitAudioContext)();if(KB_AUDIO.state!=='running')KB_AUDIO.resume().catch(()=>{})}catch(e){}}
+['pointerdown','keydown'].forEach(n=>addEventListener(n,kbSiapSuara,true));
+function kbBunyi(jenis){const a=KB_AUDIO;if(!a||a.state!=='running'||Date.now()-KB_BUNYI_T<600)return;KB_BUNYI_T=Date.now();
+  // berhasil: "ting-ting" naik. gagal: nada rendah turun.
+  try{(jenis==='berhasil'?[[880,0,.18],[1318.5,.11,.35]]:[[330,0,.2],[220,.18,.35]]).forEach(([f,mulai,lama])=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+mulai;
+    o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+lama);
+    o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+lama+.02)})}catch(e){}}
 function kabar(teks,aksi,ms){let el=$('kabar');if(!el){el=document.createElement('div');el.id='kabar';el.setAttribute('role','status');document.body.appendChild(el)}
   clearTimeout(el.timer);const jenis=kbJenis(teks);teks=kbRingkas(teks,jenis);
+  if(jenis==='berhasil'||jenis==='gagal')kbBunyi(jenis);
   // Saat prosesnya masih berjalan (mis. "2 dari 5"), hanya teksnya diganti supaya garis tidak mengulang dari awal.
   if(jenis==='proses'&&el.classList.contains('k-proses')&&!el.classList.contains('hidden'))el.querySelector('.kb-teks').textContent=teks;
   else{el.className='noprint k-'+jenis;
