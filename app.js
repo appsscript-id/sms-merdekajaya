@@ -1191,7 +1191,7 @@ if(typeof document!=='undefined'&&document.head)document.head.insertAdjacentHTML
 .by-kpi .kps-t strong{font-size:clamp(16px,1.55vw,22px)}
 .by-kpi .kps-t small{letter-spacing:.4px}
 @media(max-width:1000px){.kps.by-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.kps.by-kpi{grid-template-columns:1fr}#sj_kartu.kps.by-kpi{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#sj_kartu .kps-k{flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border-radius:16px}#sj_kartu .kps-i{width:36px;height:36px;border-radius:11px}#sj_kartu .kps-i svg{width:18px;height:18px}#sj_kartu .kps-t{width:100%}#sj_kartu .kps-t strong{font-size:18px;margin:4px 0 2px}#sj_kartu .kps-t span{font-size:11px}}</style>`);
+@media(max-width:600px){.kps,.kps.by-kpi{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kps .kps-k{flex-direction:column;align-items:flex-start;gap:8px;min-height:0;padding:14px;border-radius:16px}.kps>.kps-k:last-child:nth-child(odd){grid-column:1/-1}.kps:has(#pl_non)>.kps-k:first-child{grid-column:1/-1}.kps:has(#pl_non)>.kps-k:last-child{grid-column:auto}.kps .kps-i{width:36px;height:36px;border-radius:11px}.kps .kps-i svg{width:18px;height:18px}.kps .kps-t{width:100%;flex:none}.kps .kps-t strong{font-size:clamp(14px,4vw,18px);margin:4px 0 2px;letter-spacing:-.2px}.kps .kps-t span{font-size:11px}}</style>`);
 /* ===== Kartu Piutang (daftar pelanggan): tampilan sama seperti Riwayat Pembayaran ===== */
 let KP_FLT={},KP_SEL='',KP_SEMUA=false,KP_PG={page:1,size:0};
 function kpDaftar(){KP.pilih=null;rgTutup();
