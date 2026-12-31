@@ -2013,6 +2013,8 @@ html body #content table:has(#pl_rows) thead tr:not(.cf) th{height:44px;padding-
 #content table:has(#pl_rows) tbody td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:46px}
 #pl_rows .pl-nol{color:var(--muted)}#pl_rows .pl-sisa{font-weight:700;color:var(--red)}
 #pl_rows tr:hover td{background:#f6f9ff}
+#content th.pl-urut{cursor:pointer;user-select:none}#content th.pl-urut::after{content:"⇅";margin-left:6px;opacity:.45}
+#content th.pl-urut[aria-sort="ascending"]::after{content:"▲";opacity:1;font-size:9px}#content th.pl-urut[aria-sort="descending"]::after{content:"▼";opacity:1;font-size:9px}
 html body #content #pl_all{flex:none;width:18px;height:18px;min-height:0;margin:0 0 0 3px!important;padding:0;accent-color:var(--blue);cursor:pointer}</style>`+
     header('Data Customer','<span id="pl_info"></span>',`<button onclick="masterForm('customer')">+ Tambah Customer</button>`)+
     `<div class="kps"><div class="kps-k kps-total"><div class="kps-i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 8M18 15c2.5.8 4 3 4 6"/></svg></div><div class="kps-t"><small>Total customer</small><strong id="pl_semua"></strong><span>Semua data di daftar</span></div></div>
@@ -2023,6 +2025,10 @@ html body #content #pl_all{flex:none;width:18px;height:18px;min-height:0;margin:
     <tr class="cf"><th><div class="byr-pilih"><input type="checkbox" id="pl_all" title="Centang semua" aria-label="Centang semua customer" onchange="plSemua(this.checked)"><input class="cf-in" id="pl_f_nama" placeholder="Filter" autocomplete="off" aria-label="Filter Nama" oninput="plSaring()"></div></th>${f('npwp','NPWP')}${f('alamat','Alamat')}${f('kelurahan','Kelurahan')}${f('kecamatan','Kecamatan')}${f('kota','Kota')}${f('provinsi','Provinsi')}${f('kodepos','Kode Pos')}${f('kontak','Kontak')}<th><select class="cf-in" id="pl_f_status" aria-label="Filter Status" onchange="plSaring()"></select></th></tr></thead><tbody id="pl_rows"></tbody></table></div>
     <div class="dl-pager byr-pager" id="pl_pg"></div></div>`;
     PL_TEKS.forEach(k=>{$('pl_f_'+k).value=PL_FLT[k]||''});
+    // Judul kolom bisa diklik untuk mengurutkan; klik lagi untuk membalik urutan.
+    $('pl_rows').closest('table').querySelectorAll('thead tr:not(.cf) th').forEach((th,i)=>{const k=['nama','npwp','alamat','kelurahan','kecamatan','kota','provinsi','kodepos','kontak','status'][i];
+      th.className='pl-urut';th.dataset.k=k;th.tabIndex=0;th.title='Klik untuk mengurutkan';
+      th.onclick=()=>plUrut(k);th.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();plUrut(k)}}});
     const b=$('pl_rows');
     b.onclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;
       pilihPel(tr.dataset.id,e.target.classList.contains('pil')?e.target.checked:!PL_SEL.has(tr.dataset.id))};
@@ -2048,7 +2054,7 @@ function plLebar(){
     fTd=font(td),fTh=font(th0),pt=getComputedStyle(td),padTd=(parseFloat(pt.paddingLeft)||0)+(parseFloat(pt.paddingRight)||0),
     ukur=(s,f)=>{cv.font=f;return cv.measureText(String(s??'')).width};
   const kunci=['nama','npwp','alamat','kelurahan','kecamatan','kota','provinsi','kodepos'],
-    judul=[...tbl.querySelectorAll('thead tr:not(.cf) th')].map(th=>ukur(th.textContent.trim().toUpperCase(),fTh)*1.12+28),lebar=[];
+    judul=[...tbl.querySelectorAll('thead tr:not(.cf) th')].map(th=>ukur(th.textContent.trim().toUpperCase(),fTh)*1.12+44),lebar=[];
   kunci.forEach((k,i)=>{let m=0;PELANGGAN.forEach(r=>{m=Math.max(m,ukur(r[k],fTd))});
     lebar.push(Math.min(900,Math.ceil(Math.max(m+padTd+(i===0?36:0)+14,judul[i]||0,96))))});
   let k=0;PELANGGAN.forEach(r=>{k=Math.max(k,ukur(r.nama_kontak,fTd),ukur(r.no_telp,fTd))});
@@ -2064,6 +2070,10 @@ function plSaring(tetap){if(!$('pl_rows'))return;
   const F=PL_FLT;
   const has=(a,b)=>String(a??'').toLowerCase().includes(b.toLowerCase()),polos=t=>String(t).toLowerCase().replace(/[^0-9a-z]/g,''),f=v=>v.toLocaleString('id-ID');
   const rows=PELANGGAN.filter(r=>PL_TEKS.every(c=>!F[c]||has(r[c],F[c]))&&(!F.status||String(r.status||'').trim()===F.status));
+  // Urutkan seluruh hasil (semua halaman). Isian kosong selalu di bawah.
+  const isi=r=>String(r[PL_SRT.k]??'').trim()||(PL_SRT.k==='status'?'AKTIF':''),banding=(a,b)=>a.localeCompare(b,'id',{numeric:true,sensitivity:'base'});
+  rows.sort((x,y)=>{const a=isi(x),b=isi(y);return (!a)-(!b)||banding(a,b)*PL_SRT.d||banding(String(x.nama||''),String(y.nama||''))});
+  document.querySelectorAll('#content th.pl-urut').forEach(th=>th.setAttribute('aria-sort',th.dataset.k===PL_SRT.k?(PL_SRT.d>0?'ascending':'descending'):'none'));
   const s=PL_PG,n=rows.length;s.size=s.size||Number(pref('mj_size'))||10;
   const pages=Math.max(1,Math.ceil(n/s.size));s.page=Math.min(Math.max(1,s.page),pages);
   const awal=(s.page-1)*s.size,td=(v,t)=>`<td title="${esc(t??v??'')}">${v}</td>`;
@@ -2127,9 +2137,11 @@ async function pelStatus(id,aktif){
     lain:()=>{BOOT.customers=(BOOT.customers||[]).map(x=>String(x.customer_id)===String(id)?Object.assign({},x,{status}):x)},
     urung:()=>{BOOT.customers=bootLama},
     kirim:t=>send('webStatusPelanggan',t,id,aktif)})}
+let PL_SRT={k:'nama',d:1};
+function plUrut(k){PL_SRT={k,d:PL_SRT.k===k?-PL_SRT.d:1};PL_PG.page=1;plSaring(true)}
 function plGo(n){PL_PG.page+=n;plSaring(true)}
 function plSize(v){pref('mj_size',v);PL_PG.size=Number(v);PL_PG.page=1;plSaring(true)}
-function plReset(){PL_FLT={};PL_SEL=new Set();PL_PG.page=1;PL_TEKS.forEach(c=>{const e=$('pl_f_'+c);if(e)e.value=''});plSaring()}
+function plReset(){PL_SRT={k:'nama',d:1};PL_FLT={};PL_SEL=new Set();PL_PG.page=1;PL_TEKS.forEach(c=>{const e=$('pl_f_'+c);if(e)e.value=''});plSaring()}
 function plMuatUlang(){segarkan();listPelanggan()}
 
 restoreSession();
