@@ -885,7 +885,7 @@ function lebarTetap(body){
     td0=bar[0].cells[0],cs=getComputedStyle(td0),fTd=font(td0),fTh=font(heads[0]),
     pad=(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0),
     ukur=(s,f)=>{cv.font=f;return cv.measureText(String(s??'')).width};
-  const lebar=heads.map(th=>Math.max(96,Math.ceil(ukur(th.textContent.trim().toUpperCase(),fTh)*1.12+48)));
+  const lebar=heads.map(th=>Math.max(96,Math.ceil(ukur(th.textContent.trim().toUpperCase(),fTh)*1.12+54)));
   bar.forEach(tr=>[...tr.cells].forEach((td,i)=>{if(i>=lebar.length)return;
     let m=0;[...td.childNodes].forEach(n=>{if(n.nodeType===1&&/^(INPUT|BUTTON)$/.test(n.tagName))return;m=Math.max(m,ukur(String(n.textContent||'').trim(),fTd))});
     m=m*1.05+(td.querySelector('.pil')?32:0)+(td.querySelector('.bdg')?22:0);
@@ -1571,9 +1571,11 @@ if(page==='invoices')api('webInvoiceHarga',TOKEN,{invoice_id:'#'}).then(()=>{if(
 catch(e){$('content').innerHTML=`<div class="panel">Gagal mengambil data: ${esc(e.message)}</div>`}}
 /* ===== Urutkan tabel dengan klik judul kolom ===== */
 const URUT={};
+const urutIkon=(d,tebal,pekat)=>'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="'+d+'" fill="none" stroke="white" stroke-opacity="'+pekat+'" stroke-width="'+tebal+'" stroke-linecap="round" stroke-linejoin="round"/></svg>').replace(/'/g,'%27')+'")';
 (function(){const st=document.createElement('style');st.textContent=
- '#content th.urut{cursor:pointer;user-select:none}#content th.urut::after{content:"⇅";margin-left:6px;font-size:16px;line-height:1;opacity:.55;text-transform:none}'+
- '#content th.urut[aria-sort="ascending"]::after{content:"▲";font-size:13px;opacity:1}#content th.urut[aria-sort="descending"]::after{content:"▼";font-size:13px;opacity:1}';
+ '#content th.urut{cursor:pointer;user-select:none}#content th.urut::after{content:"";display:inline-block;width:18px;height:18px;margin-left:6px;vertical-align:middle;border-radius:50%;background:'+urutIkon('M5 6l3-3 3 3M5 10l3 3 3-3',1.8,.75)+' center/14px no-repeat rgba(128,150,190,.3)}'+
+ '#content th.urut[aria-sort="ascending"]::after{background:'+urutIkon('M8 13V3M4 7l4-4 4 4',2.2,1)+' center/13px no-repeat #3d74e8}'+
+ '#content th.urut[aria-sort="descending"]::after{background:'+urutIkon('M8 3v10M4 9l4 4 4-4',2.2,1)+' center/13px no-repeat #3d74e8}';
  document.head.appendChild(st)})();
 function urutNilai(v){const t=String(v??'').trim();if(!t||t==='-'||t==='…')return null;
   const tg=t.match(/^(\d{2})\/(\d{2})\/(\d{4})(.*)$/);if(tg)return tg[3]+'-'+tg[2]+'-'+tg[1]+tg[4];
@@ -2063,8 +2065,6 @@ html body #content table:has(#pl_rows) thead tr:not(.cf) th{height:44px;padding-
 #content table:has(#pl_rows) tbody td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:46px}
 #pl_rows .pl-nol{color:var(--muted)}#pl_rows .pl-sisa{font-weight:700;color:var(--red)}
 #pl_rows tr:hover td{background:#f6f9ff}
-#content th.pl-urut{cursor:pointer;user-select:none}#content th.pl-urut::after{content:"⇅";margin-left:6px;font-size:16px;line-height:1;opacity:.55}
-#content th.pl-urut[aria-sort="ascending"]::after{content:"▲";opacity:1;font-size:13px}#content th.pl-urut[aria-sort="descending"]::after{content:"▼";opacity:1;font-size:13px}
 html body #content #pl_all{flex:none;width:18px;height:18px;min-height:0;margin:0 0 0 3px!important;padding:0;accent-color:var(--blue);cursor:pointer}</style>`+
     header('Data Customer','<span id="pl_info"></span>',`<button onclick="masterForm('customer')">+ Tambah Customer</button>`)+
     `<div class="kps"><div class="kps-k kps-total"><div class="kps-i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 8M18 15c2.5.8 4 3 4 6"/></svg></div><div class="kps-t"><small>Total customer</small><strong id="pl_semua"></strong><span>Semua data di daftar</span></div></div>
@@ -2077,7 +2077,7 @@ html body #content #pl_all{flex:none;width:18px;height:18px;min-height:0;margin:
     PL_TEKS.forEach(k=>{$('pl_f_'+k).value=PL_FLT[k]||''});
     // Judul kolom bisa diklik untuk mengurutkan; klik lagi untuk membalik urutan.
     $('pl_rows').closest('table').querySelectorAll('thead tr:not(.cf) th').forEach((th,i)=>{const k=['nama','npwp','alamat','kelurahan','kecamatan','kota','provinsi','kodepos','kontak','status'][i];
-      th.className='pl-urut';th.dataset.k=k;th.tabIndex=0;th.title='Klik untuk mengurutkan';
+      th.className='pl-urut urut';th.dataset.k=k;th.tabIndex=0;th.title='Klik untuk mengurutkan';
       th.onclick=()=>plUrut(k);th.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();plUrut(k)}}});
     const b=$('pl_rows');
     b.onclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;
@@ -2104,7 +2104,7 @@ function plLebar(){
     fTd=font(td),fTh=font(th0),pt=getComputedStyle(td),padTd=(parseFloat(pt.paddingLeft)||0)+(parseFloat(pt.paddingRight)||0),
     ukur=(s,f)=>{cv.font=f;return cv.measureText(String(s??'')).width};
   const kunci=['nama','npwp','alamat','kelurahan','kecamatan','kota','provinsi','kodepos'],
-    judul=[...tbl.querySelectorAll('thead tr:not(.cf) th')].map(th=>ukur(th.textContent.trim().toUpperCase(),fTh)*1.12+44),lebar=[];
+    judul=[...tbl.querySelectorAll('thead tr:not(.cf) th')].map(th=>ukur(th.textContent.trim().toUpperCase(),fTh)*1.12+54),lebar=[];
   kunci.forEach((k,i)=>{let m=0;PELANGGAN.forEach(r=>{m=Math.max(m,ukur(r[k],fTd))});
     lebar.push(Math.min(900,Math.ceil(Math.max(m+padTd+(i===0?36:0)+14,judul[i]||0,96))))});
   let k=0;PELANGGAN.forEach(r=>{k=Math.max(k,ukur(r.nama_kontak,fTd),ukur(r.no_telp,fTd))});
