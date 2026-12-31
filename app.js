@@ -2187,11 +2187,11 @@ async function pelStatus(id,aktif){
     lain:()=>{BOOT.customers=(BOOT.customers||[]).map(x=>String(x.customer_id)===String(id)?Object.assign({},x,{status}):x)},
     urung:()=>{BOOT.customers=bootLama},
     kirim:t=>send('webStatusPelanggan',t,id,aktif)})}
-let PL_SRT={k:'nama',d:1};
+let PL_SRT={k:'',d:1}; // '' = urutan awal (menurut nama), tidak ada panah yang menyala
 function plUrut(k){PL_SRT={k,d:PL_SRT.k===k?-PL_SRT.d:1};PL_PG.page=1;plSaring(true)}
 function plGo(n){PL_PG.page+=n;plSaring(true)}
 function plSize(v){pref('mj_size',v);PL_PG.size=Number(v);PL_PG.page=1;plSaring(true)}
-function plReset(){PL_SRT={k:'nama',d:1};PL_FLT={};PL_SEL=new Set();PL_PG.page=1;PL_TEKS.forEach(c=>{const e=$('pl_f_'+c);if(e)e.value=''});plSaring()}
+function plReset(){PL_SRT={k:'',d:1};PL_FLT={};PL_SEL=new Set();PL_PG.page=1;PL_TEKS.forEach(c=>{const e=$('pl_f_'+c);if(e)e.value=''});plSaring()}
 function plMuatUlang(){segarkan();listPelanggan()}
 
 restoreSession();
