@@ -1800,9 +1800,9 @@ let KB_AUDIO=null,KB_BUNYI_T=0;
 function kbSiapSuara(){try{KB_AUDIO=KB_AUDIO||new (window.AudioContext||window.webkitAudioContext)();if(KB_AUDIO.state!=='running')KB_AUDIO.resume().catch(()=>{})}catch(e){}}
 ['pointerdown','keydown'].forEach(n=>addEventListener(n,kbSiapSuara,true));
 function kbBunyi(jenis){const a=KB_AUDIO;if(!a||a.state!=='running'||Date.now()-KB_BUNYI_T<600)return;KB_BUNYI_T=Date.now();
-  // berhasil: "ting-ting" naik. gagal: nada rendah turun.
-  try{(jenis==='berhasil'?[[880,0,.18],[1318.5,.11,.35]]:[[330,0,.2],[220,.18,.35]]).forEach(([f,mulai,lama])=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+mulai;
-    o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+lama);
+  // berhasil: "ting-ting" naik. gagal: empat nada turun ("game over"). [frekuensi, mulai, lama]
+  try{const ok=jenis==='berhasil';(ok?[[880,0,.18],[1318.5,.11,.35]]:[[523,0,.13],[392,.14,.13],[330,.28,.13],[262,.42,.45]]).forEach(([f,mulai,lama])=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+mulai;
+    o.type=ok?'sine':'square';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(ok?.25:.1,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+lama);
     o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+lama+.02)})}catch(e){}}
 function kabar(teks,aksi,ms){let el=$('kabar');if(!el){el=document.createElement('div');el.id='kabar';el.setAttribute('role','status');document.body.appendChild(el)}
   clearTimeout(el.timer);const jenis=kbJenis(teks);teks=kbRingkas(teks,jenis);
